@@ -1,0 +1,2 @@
+# kau-affiliate-center
+affiliate

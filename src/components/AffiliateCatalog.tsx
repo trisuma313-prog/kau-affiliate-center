@@ -1,0 +1,240 @@
+"use client";
+
+import { useMemo, useState } from "react";
+import Link from "next/link";
+import type { Product } from "@/src/types/product";
+
+function normalizeUrl(url?: string | null): string | null {
+  if (!url) return null;
+  const trimmed = url.trim();
+  if (!trimmed) return null;
+  if (/^https?:\/\//i.test(trimmed)) return trimmed;
+  return `https://${trimmed}`;
+}
+
+function buildPromoCaption(product: Product, safeUrl: string): string {
+  const lines = [`🔥 Rekomendasi: ${product.name}`];
+  if (product.category?.trim()) {
+    lines.push(`📂 Kategori: ${product.category.trim()}`);
+  }
+  if (product.description?.trim()) {
+    lines.push(`\n${product.description.trim()}`);
+  }
+  lines.push(`\n🛒 Cek produk & promo di sini:\n${safeUrl}`);
+  return lines.join("\n");
+}
+
+export default function AffiliateCatalog({ products }: { products: Product[] }) {
+  const [search, setSearch] = useState("");
+  const [selectedCategory, setSelectedCategory] = useState("ALL");
+  const [copiedState, setCopiedState] = useState<{
+    id: string | number;
+    type: "link" | "caption";
+  } | null>(null);
+
+  const categories = useMemo(() => {
+    const set = new Set<string>();
+    products.forEach((item) => {
+      if (item.category && item.category.trim()) {
+        set.add(item.category.trim());
+      }
+    });
+    return ["ALL", ...Array.from(set)];
+  }, [products]);
+
+  const filteredProducts = useMemo(() => {
+    return products.filter((item) => {
+      const matchesCategory =
+        selectedCategory === "ALL" ||
+        (item.category ?? "").trim().toLowerCase() ===
+          selectedCategory.toLowerCase();
+
+      const q = search.trim().toLowerCase();
+      const matchesSearch =
+        !q ||
+        item.name.toLowerCase().includes(q) ||
+        (item.category ?? "").toLowerCase().includes(q) ||
+        (item.description ?? "").toLowerCase().includes(q);
+
+      return matchesCategory && matchesSearch;
+    });
+  }, [products, search, selectedCategory]);
+
+  async function copyText(
+    id: string | number,
+    type: "link" | "caption",
+    text: string
+  ) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedState({ id, type });
+      setTimeout(() => setCopiedState(null), 2000);
+    } catch {
+      // Abaikan jika izin clipboard dibatasi browser
+    }
+  }
+
+  return (
+    <section className="bg-slate-900 rounded-xl p-6 border border-slate-800">
+      <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
+        <div>
+          <h2 className="text-2xl font-bold">🛍️ Katalog Rekomendasi Affiliate</h2>
+          <p className="text-sm text-slate-400 mt-0.5">
+            Klik produk untuk melihat promo, atau salin link/caption untuk dibagikan.
+          </p>
+        </div>
+
+        <Link
+          href="/products"
+          className="bg-orange-500 hover:bg-orange-600 transition-colors px-4 py-2.5 rounded-lg font-semibold text-sm"
+        >
+          + Kelola Produk
+        </Link>
+      </div>
+
+      {/* Pencarian & Filter Kategori */}
+      <div className="flex flex-col md:flex-row gap-3 mb-6">
+        <input
+          type="text"
+          value={search}
+          onChange={(e) => setSearch(e.target.value)}
+          placeholder="Cari nama produk atau deskripsi..."
+          className="flex-1 rounded-lg px-4 py-2.5 bg-slate-800 border border-slate-700 text-sm focus:outline-none focus:border-orange-500"
+        />
+
+        <div className="flex flex-wrap gap-2">
+          {categories.map((cat) => {
+            const active = selectedCategory === cat;
+            return (
+              <button
+                key={cat}
+                type="button"
+                onClick={() => setSelectedCategory(cat)}
+                className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                  active
+                    ? "bg-orange-500 text-white"
+                    : "bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700"
+                }`}
+              >
+                {cat === "ALL" ? "Semua Kategori" : cat}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
+      {/* Daftar Produk */}
+      {filteredProducts.length === 0 ? (
+        <div className="text-center py-10 text-slate-400 bg-slate-800/50 rounded-lg border border-slate-800">
+          <p className="mb-3">
+            Tidak ada produk yang cocok dengan pencarian atau filter saat ini.
+          </p>
+          {products.length === 0 && (
+            <Link
+              href="/products/new"
+              className="inline-block bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg text-sm font-semibold"
+            >
+              ➕ Tambah Produk Pertama
+            </Link>
+          )}
+        </div>
+      ) : (
+        <div className="grid md:grid-cols-2 gap-4">
+          {filteredProducts.map((product) => {
+            const safeUrl = normalizeUrl(product.affiliate_url);
+            const safeImg = normalizeUrl(product.image_url);
+            const isLinkCopied =
+              copiedState?.id === product.id && copiedState.type === "link";
+            const isCaptionCopied =
+              copiedState?.id === product.id && copiedState.type === "caption";
+
+            return (
+              <article
+                key={product.id}
+                className="bg-slate-800 rounded-xl p-4 border border-slate-700 flex flex-col justify-between gap-4"
+              >
+                <div className="flex gap-4">
+                  {safeImg ? (
+                    <img
+                      src={safeImg}
+                      alt={product.name}
+                      className="w-24 h-24 object-cover rounded-lg border border-slate-700 shrink-0 bg-slate-900"
+                    />
+                  ) : (
+                    <div className="w-24 h-24 rounded-lg border border-slate-700 bg-slate-900 flex items-center justify-center text-2xl shrink-0">
+                      🎁
+                    </div>
+                  )}
+
+                  <div className="min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <h3 className="text-lg font-semibold leading-snug">
+                        {product.name}
+                      </h3>
+                      <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 shrink-0">
+                        {product.status || "active"}
+                      </span>
+                    </div>
+
+                    <p className="text-slate-400 text-xs mt-1">
+                      Kategori: {product.category || "Umum"}
+                    </p>
+
+                    {product.description && (
+                      <p className="text-slate-300 text-sm mt-2 line-clamp-2">
+                        {product.description}
+                      </p>
+                    )}
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-2 pt-1">
+                  {safeUrl ? (
+                    <>
+                      <a
+                        href={safeUrl}
+                        target="_blank"
+                        rel="noopener noreferrer nofollow"
+                        className="flex-1 min-w-[160px] text-center bg-orange-500 hover:bg-orange-600 transition-colors py-2.5 px-3 rounded-lg text-sm font-semibold"
+                      >
+                        🛒 Lihat Produk
+                      </a>
+
+                      <button
+                        type="button"
+                        onClick={() => copyText(product.id, "link", safeUrl)}
+                        className="bg-slate-700 hover:bg-slate-600 transition-colors py-2.5 px-3 rounded-lg text-xs font-semibold shrink-0"
+                        title="Salin link affiliate saja"
+                      >
+                        {isLinkCopied ? "✅ Link" : "📋 Link"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          copyText(
+                            product.id,
+                            "caption",
+                            buildPromoCaption(product, safeUrl)
+                          )
+                        }
+                        className="bg-indigo-600 hover:bg-indigo-500 transition-colors py-2.5 px-3 rounded-lg text-xs font-semibold shrink-0"
+                        title="Salin caption promosi lengkap + link"
+                      >
+                        {isCaptionCopied ? "✅ Caption" : "📣 Caption"}
+                      </button>
+                    </>
+                  ) : (
+                    <span className="w-full text-center text-xs text-slate-400 bg-slate-900/70 py-2.5 px-3 rounded-lg border border-slate-700/70">
+                      Link affiliate belum diisi — klik Kelola Produk untuk menambahkan
+                    </span>
+                  )}
+                </div>
+              </article>
+            );
+          })}
+        </div>
+      )}
+    </section>
+  );
+}

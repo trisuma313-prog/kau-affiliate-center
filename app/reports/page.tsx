@@ -1,14 +1,20 @@
 "use client";
 
+import { useCallback, useEffect, useMemo, useState } from "react";
 import ControlNav from "../../src/components/ControlNav";
-import { useEffect, useMemo, useState } from "react";
-import { supabase } from "../../src/lib/supabase";
 import AuthGuard from "../../src/components/AuthGuard";
-import type { Product } from "../../src/types/product";
+import { supabase } from "../../src/lib/supabase";
+
+interface ProductRow {
+  id: number | string;
+  name: string;
+  category: string | null;
+  click_count: number | null;
+}
 
 interface ClickLogItem {
   id: number | string;
-  product_id: number | string;
+  product_id: number | string | null;
   source: string | null;
   created_at?: string | null;
 }
@@ -25,100 +31,100 @@ interface SaleLogItem {
 
 type ReportScope = "all" | "today";
 
-function isSameLocalDay(dateStr?: string | null, referenceDate?: Date | null) {
-  if (!dateStr || !referenceDate) return false;
-  const parsed = new Date(dateStr);
-  if (Number.isNaN(parsed.getTime())) return false;
+function isSameLocalDay(dateStr?: string | null, ref?: Date | null) {
+  if (!dateStr || !ref) return false;
+  const d = new Date(dateStr);
+  if (Number.isNaN(d.getTime())) return false;
   return (
-    parsed.getFullYear() === referenceDate.getFullYear() &&
-    parsed.getMonth() === referenceDate.getMonth() &&
-    parsed.getDate() === referenceDate.getDate()
+    d.getFullYear() === ref.getFullYear() &&
+    d.getMonth() === ref.getMonth() &&
+    d.getDate() === ref.getDate()
   );
 }
 
+const rupiah = (n: number) => "Rp " + Number(n || 0).toLocaleString("id-ID");
+
 export default function ReportsPage() {
-  const [products, setProducts] = useState<Product[]>([]);
+  const [products, setProducts] = useState<ProductRow[]>([]);
   const [logs, setLogs] = useState<ClickLogItem[]>([]);
   const [sales, setSales] = useState<SaleLogItem[]>([]);
-  const [phone, setPhone] = useState<string>("");
+  const [phone, setPhone] = useState("");
   const [scope, setScope] = useState<ReportScope>("all");
   const [todayRef, setTodayRef] = useState<Date | null>(null);
-  const [reportDate, setReportDate] = useState<string>("");
-  const [loading, setLoading] = useState<boolean>(true);
-  const [copied, setCopied] = useState<boolean>(false);
+  const [reportDate, setReportDate] = useState("");
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
+  const [copied, setCopied] = useState(false);
 
-  useEffect(() => {
-    const current = new Date();
-    setTodayRef(current);
+  const refreshAnalytics = useCallback(async () => {
+    setLoading(true);
+    setErrorMsg(null);
+
+    const now = new Date();
+    setTodayRef(now);
     setReportDate(
-      current.toLocaleDateString("id-ID", {
+      now.toLocaleDateString("id-ID", {
         day: "2-digit",
         month: "long",
         year: "numeric",
       })
     );
 
-    async function loadAnalytics() {
-      setLoading(true);
+    const [prodRes, logRes, saleRes] = await Promise.all([
+      supabase
+        .from("products")
+        .select("id, name, category, click_count")
+        .order("click_count", { ascending: false }),
+      supabase
+        .from("click_logs")
+        .select("id, product_id, source, created_at")
+        .order("id", { ascending: false })
+        .limit(300),
+      supabase
+        .from("sales_logs")
+        .select("*")
+        .order("id", { ascending: false })
+        .limit(300),
+    ]);
 
-      const [{ data: prodData }, { data: logData }, { data: saleData }] =
-        await Promise.all([
-          supabase
-            .from("products")
-            .select("*")
-            .order("click_count", { ascending: false }),
-          supabase
-            .from("click_logs")
-            .select("*")
-            .order("id", { ascending: false })
-            .limit(300),
-          supabase
-            .from("sales_logs")
-            .select("*")
-            .order("id", { ascending: false })
-            .limit(300),
-        ]);
-
-      if (prodData) setProducts(prodData);
-      if (logData) setLogs(logData);
-      if (saleData) setSales(saleData);
-      setLoading(false);
+    const firstError = prodRes.error || logRes.error || saleRes.error;
+    if (firstError) {
+      setErrorMsg(
+        `Sebagian data gagal dimuat: ${firstError.message}. Pastikan kamu sudah login sebagai admin.`
+      );
     }
 
-    loadAnalytics();
+    setProducts((prodRes.data as ProductRow[]) ?? []);
+    setLogs((logRes.data as ClickLogItem[]) ?? []);
+    setSales((saleRes.data as SaleLogItem[]) ?? []);
+    setLoading(false);
   }, []);
 
-  const scopedData = useMemo(() => {
-    const filteredLogs =
-      scope === "today"
-        ? logs.filter((item) => isSameLocalDay(item.created_at, todayRef))
-        : logs;
-
-    const filteredSales =
-      scope === "today"
-        ? sales.filter((item) => isSameLocalDay(item.created_at, todayRef))
-        : sales;
-
-    return { filteredLogs, filteredSales };
-  }, [logs, sales, scope, todayRef]);
+  useEffect(() => {
+    refreshAnalytics();
+  }, [refreshAnalytics]);
 
   const analytics = useMemo(() => {
-    const { filteredLogs, filteredSales } = scopedData;
+    const filteredLogs =
+      scope === "today"
+        ? logs.filter((i) => isSameLocalDay(i.created_at, todayRef))
+        : logs;
+    const filteredSales =
+      scope === "today"
+        ? sales.filter((i) => isSameLocalDay(i.created_at, todayRef))
+        : sales;
 
     const sourceMap: Record<string, number> = {};
     const clicksByProductId: Record<string, number> = {};
 
     for (const log of filteredLogs) {
-      const srcKey = (log.source || "direct").toLowerCase();
-      sourceMap[srcKey] = (sourceMap[srcKey] || 0) + 1;
-
+      const key = (log.source || "direct").toLowerCase();
+      sourceMap[key] = (sourceMap[key] || 0) + 1;
       const pid = String(log.product_id ?? "");
-      if (pid) {
-        clicksByProductId[pid] = (clicksByProductId[pid] || 0) + 1;
-      }
+      if (pid) clicksByProductId[pid] = (clicksByProductId[pid] || 0) + 1;
     }
 
-    const salesByProductKey: Record<
+    const salesByKey: Record<
       string,
       { units: number; commission: number; transactions: number }
     > = {};
@@ -126,80 +132,70 @@ export default function ReportsPage() {
     for (const sale of filteredSales) {
       const key = sale.product_id
         ? `id:${String(sale.product_id)}`
-        : `name:${sale.product_name.trim().toLowerCase()}`;
-
-      if (!salesByProductKey[key]) {
-        salesByProductKey[key] = { units: 0, commission: 0, transactions: 0 };
+        : `name:${(sale.product_name || "").trim().toLowerCase()}`;
+      if (!salesByKey[key]) {
+        salesByKey[key] = { units: 0, commission: 0, transactions: 0 };
       }
-      salesByProductKey[key].units += Number(sale.quantity ?? 0);
-      salesByProductKey[key].commission += Number(sale.commission ?? 0);
-      salesByProductKey[key].transactions += 1;
+      salesByKey[key].units += Number(sale.quantity ?? 0);
+      salesByKey[key].commission += Number(sale.commission ?? 0);
+      salesByKey[key].transactions += 1;
     }
 
-    const productRows = products.map((prod) => {
-      const pidStr = String(prod.id);
-      const logClicks = clicksByProductId[pidStr] || 0;
+    const rows = products.map((prod) => {
+      const pid = String(prod.id);
+      const logClicks = clicksByProductId[pid] || 0;
       const catalogClicks = Number(prod.click_count ?? 0);
-      const clicks = scope === "today" ? logClicks : Math.max(catalogClicks, logClicks);
+      const clicks =
+        scope === "today" ? logClicks : Math.max(catalogClicks, logClicks);
 
-      const byId = salesByProductKey[`id:${pidStr}`];
-      const byName =
-        salesByProductKey[`name:${(prod.name || "").trim().toLowerCase()}`];
-      const saleInfo = byId || byName || {
-        units: 0,
-        commission: 0,
-        transactions: 0,
-      };
-
-      const conversionRate =
-        clicks > 0 ? ((saleInfo.units / clicks) * 100).toFixed(1) : "0.0";
+      const info =
+        salesByKey[`id:${pid}`] ||
+        salesByKey[`name:${(prod.name || "").trim().toLowerCase()}`] || {
+          units: 0,
+          commission: 0,
+          transactions: 0,
+        };
 
       return {
         id: prod.id,
         name: prod.name,
         category: prod.category || "Umum",
         clicks,
-        units: saleInfo.units,
-        commission: saleInfo.commission,
-        transactions: saleInfo.transactions,
-        conversionRate,
+        units: info.units,
+        commission: info.commission,
+        conversionRate:
+          clicks > 0 ? ((info.units / clicks) * 100).toFixed(1) : "0.0",
       };
     });
 
-    const sortedRows = [...productRows].sort((a, b) => {
+    rows.sort((a, b) => {
       if (b.commission !== a.commission) return b.commission - a.commission;
       if (b.units !== a.units) return b.units - a.units;
       return b.clicks - a.clicks;
     });
 
-    const totalClicks =
-      scope === "today"
-        ? filteredLogs.length
-        : Math.max(
-            products.reduce((acc, p) => acc + Number(p.click_count ?? 0), 0),
-            filteredLogs.length
-          );
-
-    const totalSoldUnits = filteredSales.reduce(
-      (acc, s) => acc + Number(s.quantity ?? 0),
-      0
-    );
-
-    const totalCommission = filteredSales.reduce(
-      (acc, s) => acc + Number(s.commission ?? 0),
-      0
-    );
-
     return {
       totalProducts: products.length,
-      totalClicks,
+      totalClicks:
+        scope === "today"
+          ? filteredLogs.length
+          : Math.max(
+              products.reduce((a, p) => a + Number(p.click_count ?? 0), 0),
+              filteredLogs.length
+            ),
       totalSalesCount: filteredSales.length,
-      totalSoldUnits,
-      totalCommission,
+      totalSoldUnits: filteredSales.reduce(
+        (a, s) => a + Number(s.quantity ?? 0),
+        0
+      ),
+      totalCommission: filteredSales.reduce(
+        (a, s) => a + Number(s.commission ?? 0),
+        0
+      ),
       sourceMap,
-      productRows: sortedRows,
+      productRows: rows,
     };
-  }, [products, scopedData, scope]);
+  }, [products, logs, sales, scope, todayRef]);
 
   const waReportText = useMemo(() => {
     const scopeLabel =
@@ -209,11 +205,11 @@ export default function ReportsPage() {
       .map(([src, count]) => `- ${src.toUpperCase()}: ${count} klik`)
       .join("\n");
 
-    const topBreakdown = analytics.productRows
+    const top = analytics.productRows
       .slice(0, 5)
       .map(
-        (row, idx) =>
-          `${idx + 1}. ${row.name}\n   Klik: ${row.clicks} | Terjual: ${row.units} unit | Komisi: Rp ${row.commission.toLocaleString("id-ID")} (CVR ${row.conversionRate}%)`
+        (r, i) =>
+          `${i + 1}. ${r.name}\n   Klik: ${r.clicks} | Terjual: ${r.units} unit | Komisi: ${rupiah(r.commission)} (CVR ${r.conversionRate}%)`
       )
       .join("\n");
 
@@ -224,122 +220,130 @@ export default function ReportsPage() {
       `Total Produk: ${analytics.totalProducts}`,
       `Total Klik: ${analytics.totalClicks}`,
       `Penjualan: ${analytics.totalSalesCount} transaksi (${analytics.totalSoldUnits} unit)`,
-      `Total Komisi: Rp ${analytics.totalCommission.toLocaleString("id-ID")}`,
+      `Total Komisi: ${rupiah(analytics.totalCommission)}`,
       ``,
       `*Klik per Sumber:*`,
       sourceLines || "- Belum ada data klik",
       ``,
       `*Performa Produk Unggulan:*`,
-      topBreakdown || "- Belum ada data produk",
+      top || "- Belum ada data produk",
     ].join("\n");
   }, [analytics, reportDate, scope]);
 
-  const cleanPhone = phone.replace(/\D/g, "");
+  // 08xxx -> 628xxx
+  let cleanPhone = phone.replace(/\D/g, "");
+  if (cleanPhone.startsWith("0")) cleanPhone = "62" + cleanPhone.slice(1);
+
   const waShareUrl = cleanPhone
     ? `https://wa.me/${cleanPhone}?text=${encodeURIComponent(waReportText)}`
     : `https://wa.me/?text=${encodeURIComponent(waReportText)}`;
 
   async function handleCopyReport() {
-    await navigator.clipboard.writeText(waReportText);
-    setCopied(true);
-    setTimeout(() => setCopied(false), 1800);
+    try {
+      await navigator.clipboard.writeText(waReportText);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      window.prompt("Salin laporan ini:", waReportText);
+    }
   }
+
+  const stats = [
+    { label: "Total Produk", value: String(analytics.totalProducts), color: "text-white" },
+    { label: "Total Klik", value: analytics.totalClicks.toLocaleString("id-ID"), color: "text-amber-400" },
+    { label: "Unit Terjual", value: analytics.totalSoldUnits.toLocaleString("id-ID"), color: "text-sky-400" },
+    { label: "Total Komisi", value: rupiah(analytics.totalCommission), color: "text-emerald-400" },
+  ];
 
   return (
     <AuthGuard>
-      <div className="min-h-screen bg-[#020617] text-slate-100">
+      <div className="min-h-screen bg-[#05070f] text-slate-100">
         <ControlNav />
-        <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-7">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-800/80 pb-6">
-            <div className="space-y-1.5">
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-emerald-500/10 text-emerald-300 border border-emerald-500/20">
+        <main className="mx-auto max-w-5xl space-y-7 px-4 py-8 sm:px-6">
+          <div className="flex flex-col justify-between gap-5 border-b border-slate-800/80 pb-6 sm:flex-row sm:items-end">
+            <div className="space-y-2">
+              <span className="inline-flex items-center rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
                 Analitik & Pelaporan
               </span>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
                 Laporan Klik, Komisi & WhatsApp
               </h1>
-              <p className="text-sm text-slate-400 max-w-2xl">
-                Analisis performa klik, unit terjual, komisi, dan rasio konversi per produk dalam format laporan WhatsApp.
+              <p className="max-w-2xl text-sm leading-relaxed text-slate-400">
+                Performa klik, unit terjual, komisi, dan rasio konversi per
+                produk dalam format laporan WhatsApp.
               </p>
             </div>
 
-            <div className="inline-flex rounded-xl bg-slate-900 border border-slate-800 p-1 self-start sm:self-auto">
+            <div className="flex flex-wrap items-center gap-3">
+              <div className="inline-flex rounded-xl border border-slate-800 bg-slate-900/80 p-1">
+                {(
+                  [
+                    { key: "all", label: "Semua Waktu" },
+                    { key: "today", label: "Hari Ini" },
+                  ] as const
+                ).map((o) => (
+                  <button
+                    key={o.key}
+                    type="button"
+                    onClick={() => setScope(o.key)}
+                    className={`rounded-lg px-3.5 py-1.5 text-xs font-medium transition ${
+                      scope === o.key
+                        ? "bg-gradient-to-r from-amber-400 to-amber-500 font-semibold text-slate-950"
+                        : "text-slate-300 hover:text-white"
+                    }`}
+                  >
+                    {o.label}
+                  </button>
+                ))}
+              </div>
+
               <button
                 type="button"
-                onClick={() => setScope("all")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                  scope === "all"
-                    ? "bg-amber-500 text-slate-950"
-                    : "text-slate-300 hover:text-white"
-                }`}
+                onClick={refreshAnalytics}
+                disabled={loading}
+                className="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-amber-400/40 hover:bg-slate-800 disabled:opacity-50"
               >
-                Semua Waktu
-              </button>
-              <button
-                type="button"
-                onClick={() => setScope("today")}
-                className={`px-3 py-1.5 rounded-lg text-xs font-semibold transition-colors ${
-                  scope === "today"
-                    ? "bg-amber-500 text-slate-950"
-                    : "text-slate-300 hover:text-white"
-                }`}
-              >
-                Hari Ini
+                {loading ? "Memuat..." : "🔄 Refresh"}
               </button>
             </div>
           </div>
 
+          {errorMsg && (
+            <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+              {errorMsg}
+            </div>
+          )}
+
           {loading ? (
-            <div className="bg-slate-900/65 border border-slate-800/80 rounded-2xl p-6 text-sm text-slate-400">
+            <div className="rounded-3xl border border-slate-800/80 bg-slate-900/50 p-8 text-center text-sm text-slate-400">
               Memuat analitik klik dan penjualan...
             </div>
           ) : (
             <>
-              <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-                <div className="bg-slate-900/65 border border-slate-800/80 rounded-2xl p-5 space-y-1.5">
-                  <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-                    Total Produk
-                  </p>
-                  <p className="text-3xl font-bold tracking-tight text-white">
-                    {analytics.totalProducts}
-                  </p>
-                </div>
-                <div className="bg-slate-900/65 border border-slate-800/80 rounded-2xl p-5 space-y-1.5">
-                  <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-                    Total Klik
-                  </p>
-                  <p className="text-3xl font-bold tracking-tight text-amber-400">
-                    {analytics.totalClicks}
-                  </p>
-                </div>
-                <div className="bg-slate-900/65 border border-slate-800/80 rounded-2xl p-5 space-y-1.5">
-                  <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-                    Unit Terjual
-                  </p>
-                  <p className="text-3xl font-bold tracking-tight text-sky-400">
-                    {analytics.totalSoldUnits}
-                  </p>
-                </div>
-                <div className="bg-slate-900/65 border border-slate-800/80 rounded-2xl p-5 space-y-1.5">
-                  <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-                    Total Komisi
-                  </p>
-                  <p className="text-2xl sm:text-3xl font-bold tracking-tight text-emerald-400">
-                    Rp {analytics.totalCommission.toLocaleString("id-ID")}
-                  </p>
-                </div>
-              </section>
-
-              <section className="bg-slate-900/65 border border-slate-800/80 rounded-2xl p-5 sm:p-6 space-y-4 shadow-lg shadow-black/20">
-                <div className="flex items-center justify-between gap-2">
-                  <div>
-                    <h2 className="text-base font-semibold text-white">
-                      Rincian Performa per Produk
-                    </h2>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      Diurutkan berdasarkan komisi tertinggi, unit terjual, dan jumlah klik.
+              <section className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+                {stats.map((s) => (
+                  <div
+                    key={s.label}
+                    className="rounded-2xl border border-slate-800/80 bg-gradient-to-b from-slate-900/80 to-slate-950/80 p-4 sm:p-5"
+                  >
+                    <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400 sm:text-xs">
+                      {s.label}
+                    </p>
+                    <p className={`mt-1 text-xl font-bold tracking-tight sm:text-3xl ${s.color}`}>
+                      {s.value}
                     </p>
                   </div>
+                ))}
+              </section>
+
+              <section className="space-y-4 rounded-3xl border border-slate-800/80 bg-gradient-to-b from-slate-900/70 to-slate-950/80 p-5 shadow-xl shadow-black/20 sm:p-6">
+                <div>
+                  <h2 className="text-base font-semibold text-white">
+                    Rincian Performa per Produk
+                  </h2>
+                  <p className="mt-0.5 text-xs text-slate-400">
+                    Diurutkan berdasarkan komisi, unit terjual, lalu klik.
+                  </p>
                 </div>
 
                 {analytics.productRows.length === 0 ? (
@@ -348,38 +352,38 @@ export default function ReportsPage() {
                   </p>
                 ) : (
                   <div className="overflow-x-auto">
-                    <table className="w-full text-left border-collapse text-xs sm:text-sm">
+                    <table className="w-full border-collapse text-left text-xs sm:text-sm">
                       <thead>
-                        <tr className="border-b border-slate-800 text-slate-400 text-xs uppercase tracking-wider">
+                        <tr className="border-b border-slate-800 text-[11px] uppercase tracking-wider text-slate-400">
+                          <th className="py-2.5 pr-3">#</th>
                           <th className="py-2.5 pr-4">Produk</th>
-                          <th className="py-2.5 px-3">Klik</th>
-                          <th className="py-2.5 px-3">Terjual</th>
-                          <th className="py-2.5 px-3">CVR</th>
+                          <th className="px-3 py-2.5 text-right">Klik</th>
+                          <th className="px-3 py-2.5 text-right">Terjual</th>
+                          <th className="px-3 py-2.5 text-right">CVR</th>
                           <th className="py-2.5 pl-3 text-right">Komisi</th>
                         </tr>
                       </thead>
                       <tbody className="divide-y divide-slate-800/60">
-                        {analytics.productRows.map((row) => (
-                          <tr key={row.id} className="hover:bg-slate-900/50">
-                            <td className="py-3 pr-4">
-                              <div className="font-semibold text-white">
-                                {row.name}
-                              </div>
-                              <div className="text-xs text-slate-400">
-                                {row.category}
-                              </div>
+                        {analytics.productRows.map((row, i) => (
+                          <tr key={row.id} className="transition hover:bg-slate-900/50">
+                            <td className="py-3 pr-3 font-semibold text-amber-300">
+                              {i + 1}
                             </td>
-                            <td className="py-3 px-3 text-amber-300 font-medium">
+                            <td className="py-3 pr-4">
+                              <div className="font-semibold text-white">{row.name}</div>
+                              <div className="text-xs text-slate-500">{row.category}</div>
+                            </td>
+                            <td className="px-3 py-3 text-right font-medium text-amber-300">
                               {row.clicks}
                             </td>
-                            <td className="py-3 px-3 text-sky-300 font-medium">
-                              {row.units} unit
+                            <td className="px-3 py-3 text-right font-medium text-sky-300">
+                              {row.units}
                             </td>
-                            <td className="py-3 px-3 text-slate-300">
+                            <td className="px-3 py-3 text-right text-slate-300">
                               {row.conversionRate}%
                             </td>
-                            <td className="py-3 pl-3 text-right font-semibold text-emerald-400">
-                              Rp {row.commission.toLocaleString("id-ID")}
+                            <td className="whitespace-nowrap py-3 pl-3 text-right font-semibold text-emerald-400">
+                              {rupiah(row.commission)}
                             </td>
                           </tr>
                         ))}
@@ -389,29 +393,29 @@ export default function ReportsPage() {
                 )}
               </section>
 
-              <section className="bg-slate-900/65 border border-slate-800/80 rounded-2xl p-5 sm:p-6 space-y-5 shadow-lg shadow-black/20">
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+              <section className="space-y-5 rounded-3xl border border-slate-800/80 bg-gradient-to-b from-slate-900/70 to-slate-950/80 p-5 shadow-xl shadow-black/20 sm:p-6">
+                <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
                   <div>
                     <h2 className="text-base font-semibold text-white">
                       Draf Laporan WhatsApp
                     </h2>
-                    <p className="text-xs text-slate-400 mt-0.5">
-                      Salin teks atau buka langsung ke WhatsApp untuk dibagikan.
+                    <p className="mt-0.5 text-xs text-slate-400">
+                      Salin teks atau buka langsung ke WhatsApp.
                     </p>
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex flex-wrap items-center gap-2">
                     <button
                       type="button"
                       onClick={handleCopyReport}
-                      className="bg-slate-950 hover:bg-slate-800 text-slate-200 border border-slate-800 px-3.5 py-2 rounded-xl text-xs font-semibold transition-colors"
+                      className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs font-semibold text-slate-200 transition hover:border-amber-400/40 hover:bg-slate-900"
                     >
-                      {copied ? "✓ Laporan Tersalin" : "Salin Teks"}
+                      {copied ? "✓ Tersalin" : "Salin Teks"}
                     </button>
                     <a
                       href={waShareUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="bg-emerald-500 hover:bg-emerald-400 text-slate-950 px-4 py-2 rounded-xl text-xs font-semibold transition-colors"
+                      className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
                     >
                       Kirim ke WhatsApp →
                     </a>
@@ -419,19 +423,23 @@ export default function ReportsPage() {
                 </div>
 
                 <div className="space-y-1.5">
-                  <label className="block text-xs font-medium text-slate-400">
-                    Nomor WA Tujuan (Opsional, format 628xxxx)
+                  <label
+                    htmlFor="wa-phone"
+                    className="block text-xs font-medium text-slate-400"
+                  >
+                    Nomor WA tujuan (opsional, contoh 081234567890)
                   </label>
                   <input
-                    type="text"
+                    id="wa-phone"
+                    type="tel"
                     value={phone}
                     onChange={(e) => setPhone(e.target.value)}
-                    placeholder="Contoh: 6281234567890"
-                    className="w-full sm:w-72 rounded-xl px-3.5 py-2 bg-slate-950/90 border border-slate-800 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-emerald-500/70 transition-colors"
+                    placeholder="081234567890"
+                    className="w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition focus:border-emerald-500/60 focus:outline-none sm:w-72"
                   />
                 </div>
 
-                <pre className="bg-slate-950/90 border border-slate-800/80 rounded-xl p-4 sm:p-5 text-xs sm:text-sm text-slate-200 whitespace-pre-wrap font-sans leading-relaxed">
+                <pre className="whitespace-pre-wrap rounded-2xl border border-slate-800/80 bg-slate-950/80 p-4 font-sans text-xs leading-relaxed text-slate-200 sm:p-5 sm:text-sm">
                   {waReportText}
                 </pre>
               </section>

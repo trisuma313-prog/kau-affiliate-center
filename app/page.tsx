@@ -1,100 +1,248 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import Link from "next/link";
-import { supabase } from "../src/lib/supabase";
-import type { Product } from "../src/types/product";
+import { useEffect, useMemo, useState } from "react";
+import { supabasePublic as supabase } from "../src/lib/supabase";
 
-export default function HomePage() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [loading, setLoading] = useState(true);
+type PublicProduct = {
+  id: number;
+  name: string;
+  category: string | null;
+  marketplace: string | null;
+  description: string | null;
+  image_url: string | null;
+  created_at: string | null;
+};
 
-  useEffect(() => {
-    async function loadCatalog() {
-      setLoading(true);
-      const { data, error } = await supabase
-        .from("products")
-        .select("*")
-        .eq("status", "active")
-        .order("id", { ascending: false });
+function imageSrc(url?: string | null): string | null {
+  if (!url) return null;
+  const t = url.trim();
+  if (!t) return null;
+  if (t.startsWith("/") || /^https?:\/\//i.test(t)) return t;
+  return `https://${t}`;
+}
 
-      if (!error && data) {
-        setProducts(data);
-      }
-      setLoading(false);
-    }
-
-    loadCatalog();
-  }, []);
+function ProductCard({
+  item,
+  onShare,
+  shared,
+}: {
+  item: PublicProduct;
+  onShare: (item: PublicProduct) => void;
+  shared: boolean;
+}) {
+  const [broken, setBroken] = useState(false);
+  const src = imageSrc(item.image_url);
+  const store = item.marketplace || "Marketplace";
 
   return (
-    <main className="min-h-screen bg-[#020617] text-slate-100 px-4 sm:px-6 py-10">
-      <div className="max-w-5xl mx-auto space-y-8">
-        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-slate-800/80 pb-6">
-          <div className="space-y-1.5">
-            <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-300 border border-amber-500/20">
-              Kurasi Produk Pilihan
-            </span>
-            <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
-              Etalase Rekomendasi
-            </h1>
-            <p className="text-sm text-slate-400 max-w-xl">
-              Pilihan produk aktif yang terhubung langsung dengan sistem pelacak klik.
-            </p>
+    <article className="group flex flex-col overflow-hidden rounded-3xl border border-amber-500/10 bg-gradient-to-b from-slate-900/80 to-slate-950/90 shadow-xl shadow-black/30 transition duration-300 hover:-translate-y-1 hover:border-amber-400/30">
+      <div className="relative aspect-square w-full overflow-hidden bg-slate-900">
+        {src && !broken ? (
+          // eslint-disable-next-line @next/next/no-img-element
+          <img
+            src={src}
+            alt={item.name}
+            loading="lazy"
+            onError={() => setBroken(true)}
+            className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
+          />
+        ) : (
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-900 to-slate-800 text-5xl opacity-60">
+            🛍️
           </div>
+        )}
+        <span className="absolute left-3 top-3 rounded-full bg-slate-950/80 px-3 py-1 text-[11px] font-medium text-amber-200 backdrop-blur">
+          {item.category || "Umum"}
+        </span>
+      </div>
 
-          <Link
-            href="/products"
-            className="self-start sm:self-auto bg-slate-900/80 hover:bg-slate-800 text-slate-200 border border-slate-800 px-4 py-2 rounded-xl text-xs sm:text-sm font-medium transition-colors"
+      <div className="flex flex-1 flex-col gap-3 p-5">
+        <h2 className="text-base font-semibold leading-snug text-white">
+          {item.name}
+        </h2>
+
+        {item.description && (
+          <p className="line-clamp-2 text-sm leading-relaxed text-slate-400">
+            {item.description}
+          </p>
+        )}
+
+        <div className="mt-auto flex gap-2 pt-3">
+          {/* <a> biasa agar tidak diprefetch dan tidak menghitung klik palsu */}
+          <a
+            href={`/go/${item.id}?src=catalog`}
+            target="_blank"
+            rel="noopener noreferrer nofollow"
+            className="flex-1 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-3 text-center text-sm font-semibold text-slate-950 transition hover:from-amber-300 hover:to-amber-400"
           >
-            Control Center →
-          </Link>
+            Lanjut ke {store} →
+          </a>
+          <button
+            type="button"
+            onClick={() => onShare(item)}
+            title="Salin link untuk dibagikan"
+            className="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-3 text-sm text-slate-200 transition hover:border-amber-400/40 hover:bg-slate-800"
+          >
+            {shared ? "✓" : "🔗"}
+          </button>
+        </div>
+      </div>
+    </article>
+  );
+}
+
+export default function HomePage() {
+  const [products, setProducts] = useState<PublicProduct[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [errorMessage, setErrorMessage] = useState("");
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("ALL");
+  const [sharedId, setSharedId] = useState<number | null>(null);
+
+  useEffect(() => {
+    let mounted = true;
+    supabase
+      .from("public_products")
+      .select("id, name, category, marketplace, description, image_url, created_at")
+      .order("id", { ascending: false })
+      .then(({ data, error }) => {
+        if (!mounted) return;
+        if (error) {
+          setErrorMessage("Katalog belum bisa dimuat. Coba muat ulang halaman.");
+        } else {
+          setProducts((data as PublicProduct[]) ?? []);
+        }
+        setLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  const categories = useMemo(() => {
+    const set = new Set<string>();
+    products.forEach((p) => p.category && set.add(p.category));
+    return ["ALL", ...Array.from(set)];
+  }, [products]);
+
+  const visible = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    return products.filter((p) => {
+      if (category !== "ALL" && p.category !== category) return false;
+      if (!q) return true;
+      return [p.name, p.category, p.description]
+        .filter(Boolean)
+        .some((v) => String(v).toLowerCase().includes(q));
+    });
+  }, [products, search, category]);
+
+  async function share(item: PublicProduct) {
+    const base = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
+    const link = `${base}/go/${item.id}?src=share`;
+    try {
+      await navigator.clipboard.writeText(link);
+      setSharedId(item.id);
+      setTimeout(() => setSharedId(null), 1800);
+    } catch {
+      window.prompt("Salin link ini:", link);
+    }
+  }
+
+  return (
+    <main className="relative min-h-screen overflow-hidden bg-[#05070f] text-slate-100">
+      <div className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-gradient-to-b from-amber-500/10 via-transparent to-transparent" />
+      <div className="relative mx-auto max-w-6xl space-y-10 px-4 py-12 sm:px-6">
+        <header className="space-y-4 text-center">
+          <span className="inline-flex items-center rounded-full border border-amber-500/20 bg-amber-500/10 px-4 py-1.5 text-xs font-medium tracking-wide text-amber-300">
+            Kurasi Produk Pilihan
+          </span>
+          <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl">
+            Rekomendasi{" "}
+            <span className="bg-gradient-to-r from-amber-200 to-amber-500 bg-clip-text text-transparent">
+              Terbaik
+            </span>
+          </h1>
+          <p className="mx-auto max-w-xl text-sm leading-relaxed text-slate-400 sm:text-base">
+            Produk pilihan yang sudah dikurasi. Klik tombol untuk melihat
+            detail, harga, dan promo terbaru langsung di marketplace.
+          </p>
         </header>
 
-        {loading ? (
-          <div className="bg-slate-900/65 border border-slate-800/80 rounded-2xl p-6 text-sm text-slate-400">
-            Memuat katalog produk...
+        <div className="mx-auto flex max-w-3xl flex-col gap-3">
+          <input
+            type="text"
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Cari produk..."
+            className="w-full rounded-2xl border border-slate-800 bg-slate-900/70 px-5 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400/50 focus:outline-none"
+          />
+          {categories.length > 2 && (
+            <div className="flex flex-wrap justify-center gap-2">
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  type="button"
+                  onClick={() => setCategory(cat)}
+                  className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
+                    category === cat
+                      ? "bg-amber-400 text-slate-950"
+                      : "border border-slate-800 bg-slate-900/70 text-slate-300 hover:border-amber-400/40"
+                  }`}
+                >
+                  {cat === "ALL" ? "Semua" : cat}
+                </button>
+              ))}
+            </div>
+          )}
+        </div>
+
+        {errorMessage && (
+          <div className="rounded-2xl border border-red-500/20 bg-red-500/10 p-4 text-center text-sm text-red-300">
+            {errorMessage}
           </div>
-        ) : products.length === 0 ? (
-          <div className="bg-slate-900/65 border border-slate-800/80 rounded-2xl p-6 text-sm text-slate-400">
-            Belum ada produk aktif yang ditampilkan saat ini.
+        )}
+
+        {loading ? (
+          <p className="text-center text-sm text-slate-400">Memuat produk...</p>
+        ) : visible.length === 0 ? (
+          <div className="rounded-3xl border border-slate-800 bg-slate-900/50 p-10 text-center">
+            <p className="font-semibold text-white">
+              {products.length === 0
+                ? "Produk segera hadir"
+                : "Tidak ada produk yang cocok"}
+            </p>
+            <p className="mt-2 text-sm text-slate-400">
+              {products.length === 0
+                ? "Kunjungi lagi sebentar lagi untuk melihat rekomendasi terbaru."
+                : "Coba kata kunci atau kategori lain."}
+            </p>
           </div>
         ) : (
-          <section className="grid sm:grid-cols-2 lg:grid-cols-3 gap-4 sm:gap-5">
-            {products.map((item) => (
-              <article
+          <section className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
+            {visible.map((item) => (
+              <ProductCard
                 key={item.id}
-                className="group bg-slate-900/65 hover:bg-slate-900/90 border border-slate-800/80 hover:border-slate-700/80 rounded-2xl p-5 flex flex-col justify-between gap-5 transition-all"
-              >
-                <div className="space-y-2.5">
-                  <div className="flex items-center justify-between gap-2 text-[11px] font-medium">
-                    <span className="px-2.5 py-0.5 rounded-full bg-slate-800/90 text-slate-300">
-                      {item.category || "Umum"}
-                    </span>
-                    <span className="text-slate-400">
-                      {item.marketplace || "Marketplace"}
-                    </span>
-                  </div>
-                  <h2 className="text-base font-bold text-white group-hover:text-amber-300 transition-colors">
-                    {item.name}
-                  </h2>
-                  {item.description && (
-                    <p className="text-xs text-slate-400 leading-relaxed line-clamp-3">
-                      {item.description}
-                    </p>
-                  )}
-                </div>
-
-                <Link
-                  href={`/go/${item.id}?src=catalog`}
-                  className="inline-flex items-center justify-center w-full bg-amber-500 hover:bg-amber-400 text-slate-950 transition-colors px-4 py-2.5 rounded-xl text-xs sm:text-sm font-semibold"
-                >
-                  Buka Produk →
-                </Link>
-              </article>
+                item={item}
+                onShare={share}
+                shared={sharedId === item.id}
+              />
             ))}
           </section>
         )}
+
+        <footer className="border-t border-slate-800/80 pt-6 text-center text-xs text-slate-500">
+          <p>
+            Beberapa tautan adalah tautan afiliasi. Kami dapat menerima komisi
+            tanpa biaya tambahan untuk kamu. Harga dan promo mengikuti
+            marketplace.
+          </p>
+          <a
+            href="/login"
+            className="mt-3 inline-block text-slate-700 transition hover:text-slate-400"
+          >
+            Admin
+          </a>
+        </footer>
       </div>
     </main>
   );

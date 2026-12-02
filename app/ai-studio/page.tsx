@@ -1,118 +1,416 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import ControlNav from "../../src/components/ControlNav";
 import AuthGuard from "../../src/components/AuthGuard";
 import { supabase } from "../../src/lib/supabase";
-import type { Product } from "../../src/types/product";
 
-type PromoAngle = "problem-solution" | "promo-urgency" | "honest-review";
-type ChannelSource = "wa" | "fb" | "video" | "catalog";
+type PromoAngle =
+  | "problem-solution"
+  | "promo-urgency"
+  | "honest-review"
+  | "short-video";
+
+interface StudioProduct {
+  id: number;
+  name: string;
+  category: string | null;
+  marketplace: string | null;
+  description: string | null;
+  image_url: string | null;
+  price: number | null;
+}
+
+interface AiCopyResult {
+  productId: number;
+  angle: PromoAngle;
+  channel: string;
+  hook: string;
+  caption: string;
+  visualPrompt: string;
+}
+
+const CHANNELS = [
+  { key: "wa", label: "WhatsApp" },
+  { key: "tiktok", label: "TikTok" },
+  { key: "ig", label: "Instagram" },
+  { key: "fb", label: "Facebook" },
+  { key: "tg", label: "Telegram" },
+  { key: "video", label: "Shopee Video" },
+  { key: "catalog", label: "Etalase" },
+  { key: "share", label: "Bagikan umum" },
+];
+
+const fieldClass =
+  "w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition focus:border-amber-400/60 focus:outline-none";
+const labelClass =
+  "block text-xs font-medium uppercase tracking-wider text-slate-400";
+const cardClass =
+  "space-y-3 rounded-3xl border border-slate-800/80 bg-gradient-to-b from-slate-900/70 to-slate-950/80 p-5 shadow-xl shadow-black/20";
+const copyBtn =
+  "rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-amber-400/40 hover:bg-slate-900";
+
+function parseRupiahInput(raw: string): number {
+  const digits = raw.replace(/[^\d]/g, "");
+  return digits ? Number(digits) : 0;
+}
+
+function compressImageToDataUrl(file: File, maxSize = 800): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => {
+      const img = new Image();
+      img.onload = () => {
+        const ratio = Math.min(1, maxSize / Math.max(img.width, img.height));
+        const width = Math.round(img.width * ratio);
+        const height = Math.round(img.height * ratio);
+        const canvas = document.createElement("canvas");
+        canvas.width = width;
+        canvas.height = height;
+        const ctx = canvas.getContext("2d");
+        if (!ctx) {
+          reject(new Error("Canvas tidak tersedia"));
+          return;
+        }
+        ctx.drawImage(img, 0, 0, width, height);
+        resolve(canvas.toDataURL("image/jpeg", 0.85));
+      };
+      img.onerror = () => reject(new Error("Gagal membaca file gambar"));
+      img.src = String(reader.result);
+    };
+    reader.onerror = () => reject(new Error("Gagal memuat file"));
+    reader.readAsDataURL(file);
+  });
+}
+
+function composeFallbackCopy(params: {
+  product: StudioProduct;
+  angle: PromoAngle;
+  link: string;
+  customNote: string;
+  disclosure: boolean;
+  price: number;
+}) {
+  const { product, angle, link, customNote, disclosure, price } = params;
+  const name = product.name;
+  const category = (product.category || "kebutuhan harian").trim();
+  const catLower = category.toLowerCase();
+  const store = product.marketplace || "marketplace";
+  const desc =
+    product.description?.trim() ||
+    `Pilihan praktis di kategori ${category} untuk dipakai sehari-hari.`;
+  const extra = customNote.trim();
+  const priceLine =
+    price > 0 ? `💰 Kisaran harga: Rp ${price.toLocaleString("id-ID")}` : null;
+  const note = disclosure ? "_(Tautan afiliasi)_" : null;
+
+  let hook = "";
+  let caption = "";
+
+  if (angle === "promo-urgency") {
+    hook = `Lagi cari ${catLower}? Cek ${name} di ${store}, lihat harga dan promo terbarunya.`;
+    caption = [
+      `🔥 *Rekomendasi Hari Ini: ${name}*`,
+      ``,
+      desc,
+      priceLine,
+      extra ? extra : null,
+      ``,
+      `Harga dan promo bisa berubah sewaktu-waktu. Cek yang terbaru di sini:`,
+      link,
+      note,
+    ]
+      .filter((l) => l !== null)
+      .join("\n");
+  } else if (angle === "honest-review") {
+    hook = `Cari ${catLower} yang praktis? ${name} bisa jadi pertimbangan.`;
+    caption = [
+      `✨ *Catatan Singkat: ${name}*`,
+      ``,
+      `Yang menarik dari produk ini: ${desc}`,
+      priceLine,
+      extra ? `Poin penting: ${extra}` : null,
+      ``,
+      `Baca ulasan pembeli lain dan cek detailnya di sini:`,
+      link,
+      note,
+    ]
+      .filter((l) => l !== null)
+      .join("\n");
+  } else if (angle === "short-video") {
+    hook = `Stop scroll dulu! Yang sering ribet soal ${catLower}, wajib lihat ${name} ini sampai habis.`;
+    caption = [
+      `🎬 *${name}*`,
+      ``,
+      `Kenapa banyak yang cari? ${desc}`,
+      priceLine,
+      extra ? `Catatan: ${extra}` : null,
+      ``,
+      `Cek detail & promonya langsung di ${store}:`,
+      link,
+      note,
+    ]
+      .filter((l) => l !== null)
+      .join("\n");
+  } else {
+    hook = `Urusan ${catLower} bikin repot? ${name} bisa jadi solusi ringkas untuk sehari-hari.`;
+    caption = [
+      `💡 *Solusi Praktis: ${name}*`,
+      ``,
+      desc,
+      priceLine,
+      extra ? extra : null,
+      ``,
+      `Lihat detail dan penawarannya di sini:`,
+      link,
+      note,
+    ]
+      .filter((l) => l !== null)
+      .join("\n");
+  }
+
+  return { hook, caption };
+}
 
 export default function AiStudioPage() {
-  const [products, setProducts] = useState<Product[]>([]);
-  const [selectedId, setSelectedId] = useState<string>("");
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
+
+  const [products, setProducts] = useState<StudioProduct[]>([]);
+  const [selectedId, setSelectedId] = useState("");
   const [angle, setAngle] = useState<PromoAngle>("problem-solution");
-  const [channel, setChannel] = useState<ChannelSource>("wa");
-  const [customNote, setCustomNote] = useState<string>("");
-  const [origin, setOrigin] = useState<string>("http://localhost:3000");
-  const [loading, setLoading] = useState<boolean>(true);
+  const [channel, setChannel] = useState("wa");
+  const [customNote, setCustomNote] = useState("");
+  const [disclosure, setDisclosure] = useState(true);
+  const [origin, setOrigin] = useState(
+    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
+  );
+  const [loading, setLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [shareNotice, setShareNotice] = useState<string | null>(null);
+
+  // State Harga Cepat
+  const [priceInput, setPriceInput] = useState<string>("");
+  const [savingPrice, setSavingPrice] = useState<boolean>(false);
+  const [priceNotice, setPriceNotice] = useState<string | null>(null);
+
+  // State Gemini AI
+  const [aiGenerating, setAiGenerating] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [aiResult, setAiResult] = useState<AiCopyResult | null>(null);
+
+  // State Media (Gambar / Video Terkait), Link Video Produk, Tempel URL, & Upload Foto Asli
+  const [mediaMode, setMediaMode] = useState<"image" | "video">("image");
+  const [videoKeyword, setVideoKeyword] = useState<string>("");
+  const [videoRefUrl, setVideoRefUrl] = useState<string>("");
+  const [videoRefreshKey, setVideoRefreshKey] = useState<number>(1);
+  const [pastedImageUrl, setPastedImageUrl] = useState<string>("");
+  const [customVisualPrompt, setCustomVisualPrompt] = useState<string>("");
+  const [uploadedPreview, setUploadedPreview] = useState<string | null>(null);
+  const [imageSeed, setImageSeed] = useState<number>(303);
+  const [imageLoading, setImageLoading] = useState<boolean>(false);
+  const [imageBroken, setImageBroken] = useState<boolean>(false);
+  const [savingImage, setSavingImage] = useState<boolean>(false);
+  const [imageSavedMsg, setImageSavedMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    if (typeof window !== "undefined") {
+    if (!process.env.NEXT_PUBLIC_SITE_URL) {
       setOrigin(window.location.origin);
     }
 
-    async function loadProducts() {
-      setLoading(true);
-      const { data } = await supabase
-        .from("products")
-        .select("*")
-        .order("id", { ascending: false });
-
-      if (data && data.length > 0) {
-        setProducts(data);
-        setSelectedId((prev) => prev || String(data[0].id));
-      }
-      setLoading(false);
-    }
-
-    loadProducts();
+    let mounted = true;
+    supabase
+      .from("products")
+      .select("id, name, category, marketplace, description, image_url, price")
+      .order("id", { ascending: false })
+      .then(({ data, error }) => {
+        if (!mounted) return;
+        if (error) {
+          setErrorMsg(
+            `Gagal memuat produk: ${error.message}. Pastikan kamu sudah login sebagai admin.`
+          );
+        } else if (data && data.length > 0) {
+          const list = data as StudioProduct[];
+          setProducts(list);
+          setSelectedId((prev) => prev || String(list[0].id));
+          setPriceInput(
+            list[0].price && list[0].price > 0 ? String(list[0].price) : ""
+          );
+        }
+        setLoading(false);
+      });
+    return () => {
+      mounted = false;
+    };
   }, []);
 
-  const selectedProduct = useMemo(() => {
-    return products.find((p) => String(p.id) === selectedId) || null;
-  }, [products, selectedId]);
+  const selected = useMemo(
+    () => products.find((p) => String(p.id) === selectedId) || null,
+    [products, selectedId]
+  );
 
-  const trackingLink = useMemo(() => {
-    if (!selectedProduct) return `${origin}/go/1?src=${channel}`;
-    return `${origin}/go/${selectedProduct.id}?src=${channel}`;
-  }, [selectedProduct, origin, channel]);
+  const numericPrice = useMemo(() => parseRupiahInput(priceInput), [priceInput]);
 
-  const generated = useMemo(() => {
-    const prodName = selectedProduct?.name || "Produk Pilihan";
-    const category = selectedProduct?.category || "kebutuhan harian";
-    const marketplace = selectedProduct?.marketplace || "marketplace";
-    const desc =
-      selectedProduct?.description?.trim() ||
-      `Solusi praktis di kategori ${category} yang mudah dipakai sehari-hari.`;
-    const commissionInfo = selectedProduct?.commission_note?.trim();
-    const extra = customNote.trim();
+  const trackingLink = useMemo(
+    () => (selected ? `${origin}/go/${selected.id}?src=${channel}` : ""),
+    [selected, origin, channel]
+  );
 
-    let hook = "";
-    let caption = "";
+  const activeAi = useMemo(() => {
+    if (!selected || !aiResult) return null;
+    if (aiResult.productId !== selected.id || aiResult.angle !== angle) {
+      return null;
+    }
+    return aiResult;
+  }, [selected, angle, aiResult]);
 
-    if (angle === "promo-urgency") {
-      hook = `Jangan sampai kehabisan! ${prodName} lagi banyak dicari di ${marketplace} karena bantu urusan ${category.toLowerCase()} jadi lebih cepat.`;
-      caption = [
-        `🔥 *Rekomendasi Favorit Hari Ini: ${prodName}*`,
-        ``,
-        `${desc}`,
-        extra ? `Catatan tambahan: ${extra}` : null,
-        commissionInfo ? `Info program: ${commissionInfo}` : null,
-        ``,
-        `Stok & promo bisa berubah sewaktu-waktu. Cek detail produknya di sini:`,
-        trackingLink,
-      ]
-        .filter(Boolean)
-        .join("\n");
-    } else if (angle === "honest-review") {
-      hook = `Jujur, setelah lihat fungsi ${prodName}, ini termasuk item ${category.toLowerCase()} yang masuk akal banget buat dipakai rutin.`;
-      caption = [
-        `✨ *Catatan Singkat: ${prodName}*`,
-        ``,
-        `Kelebihan utamanya ada di kepraktisan: ${desc}`,
-        extra ? `Poin penting: ${extra}` : null,
-        ``,
-        `Cocok buat kamu yang cari ${category.toLowerCase()} fungsional tanpa ribet. Lihat info lengkapnya:`,
-        trackingLink,
-      ]
-        .filter(Boolean)
-        .join("\n");
-    } else {
-      hook = `Capek urusan ${category.toLowerCase()} terasa makan waktu? ${prodName} bisa jadi solusi ringkas buat dipakai sehari-hari.`;
-      caption = [
-        `💡 *Solusi Praktis: ${prodName}*`,
-        ``,
-        `${desc}`,
-        extra ? `Highlight: ${extra}` : null,
-        ``,
-        `Praktis, efisien, dan siap bantu aktivitasmu. Intip detail & penawarannya di sini:`,
-        trackingLink,
-      ]
-        .filter(Boolean)
-        .join("\n");
+  const videoSearchQuery = useMemo(() => {
+    if (!selected) return "";
+    const custom = videoKeyword.trim();
+    if (custom) return `${selected.name} ${custom}`;
+    return `${selected.name} review demo`;
+  }, [selected, videoKeyword]);
+
+  const videoEmbedUrl = useMemo(() => {
+    if (!videoSearchQuery) return "";
+    return `https://www.youtube.com/embed?listType=search&list=${encodeURIComponent(
+      videoSearchQuery
+    )}&v=${videoRefreshKey}`;
+  }, [videoSearchQuery, videoRefreshKey]);
+
+  const youtubeSearchUrl = useMemo(() => {
+    if (!videoSearchQuery) return "https://www.youtube.com";
+    return `https://www.youtube.com/results?search_query=${encodeURIComponent(
+      videoSearchQuery
+    )}`;
+  }, [videoSearchQuery]);
+
+  async function handleSavePrice() {
+    if (!selected) return;
+    setSavingPrice(true);
+    setPriceNotice(null);
+
+    const { error } = await supabase
+      .from("products")
+      .update({ price: numericPrice })
+      .eq("id", selected.id);
+
+    setSavingPrice(false);
+
+    if (error) {
+      setPriceNotice(`Gagal menyimpan harga: ${error.message}`);
+      return;
     }
 
-    const visualPrompt = [
-      `Editorial commercial product photography of "${prodName}" (${category} category),`,
-      `clean modern tabletop setup with subtle warm ambient lighting and moody dark-slate accents,`,
-      `sharp focus on product texture and build quality, high-detail studio aesthetic, no clutter, no text overlay.`,
-      extra ? `Additional visual detail: ${extra}.` : "",
-    ]
-      .filter(Boolean)
-      .join(" ");
+    setProducts((prev) =>
+      prev.map((p) =>
+        p.id === selected.id ? { ...p, price: numericPrice } : p
+      )
+    );
+    setPriceNotice(
+      numericPrice > 0
+        ? `✓ Harga Rp ${numericPrice.toLocaleString("id-ID")} tersimpan ke etalase!`
+        : "✓ Harga produk dikosongkan (Rp 0)."
+    );
+    setTimeout(() => setPriceNotice(null), 3500);
+  }
+
+  async function handleGenerateWithGemini() {
+    if (!selected) return;
+    setAiGenerating(true);
+    setAiError(null);
+    setImageSavedMsg(null);
+    setUploadedPreview(null);
+    setPastedImageUrl("");
+
+    try {
+      const { data } = await supabase.auth.getSession();
+      const res = await fetch("/api/ai-copy", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${data.session?.access_token ?? ""}`,
+        },
+        body: JSON.stringify({
+          name: selected.name,
+          category: selected.category,
+          marketplace: selected.marketplace,
+          description: selected.description,
+          price: numericPrice,
+          customNote,
+          trackingLink,
+          disclosure,
+          angle,
+        }),
+      });
+
+      const json = await res.json().catch(() => null);
+      if (!res.ok || !json?.hook || !json?.caption) {
+        setAiError(
+          json?.error || "Gagal meracik teks dengan Gemini AI. Coba lagi."
+        );
+      } else {
+        setAiResult({
+          productId: selected.id,
+          angle,
+          channel,
+          hook: json.hook,
+          caption: json.caption,
+          visualPrompt: json.visualPrompt || "",
+        });
+        setCustomVisualPrompt("");
+        setImageSeed(Math.floor(Math.random() * 90000) + 1000);
+        setImageBroken(false);
+        setImageLoading(true);
+      }
+    } catch {
+      setAiError("Koneksi terputus saat menghubungi Gemini AI.");
+    } finally {
+      setAiGenerating(false);
+    }
+  }
+
+  const generated = useMemo(() => {
+    if (!selected) return null;
+
+    const extra = customNote.trim();
+
+    const fallback = composeFallbackCopy({
+      product: selected,
+      angle,
+      link: trackingLink,
+      customNote,
+      disclosure,
+      price: numericPrice,
+    });
+
+    let hook = fallback.hook;
+    let caption = fallback.caption;
+    let baseVisualPrompt = [
+      `${selected.name}${extra ? `, ${extra}` : ""},`,
+      `isolated empty product appliance on pure white studio background, commercial e-commerce product photo, sharp focus, no food, no liquid, no text`,
+    ].join(" ");
+
+    if (activeAi) {
+      hook = activeAi.hook;
+      const prevLink = `${origin}/go/${selected.id}?src=${activeAi.channel}`;
+      caption = activeAi.caption.includes(prevLink)
+        ? activeAi.caption.replaceAll(prevLink, trackingLink)
+        : activeAi.caption;
+      if (activeAi.visualPrompt) {
+        baseVisualPrompt = activeAi.visualPrompt;
+      }
+    }
+
+    const visualPrompt = customVisualPrompt.trim() || baseVisualPrompt;
+
+    const aiImageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(
+      visualPrompt
+    )}?width=800&height=800&seed=${imageSeed}&model=flux&nologo=true`;
+
+    const cleanPasted = pastedImageUrl.trim();
+    const activeImageUrl = cleanPasted || uploadedPreview || aiImageUrl;
+    const activeVideoLink = videoRefUrl.trim() || youtubeSearchUrl;
 
     const fullPackage = [
       `[HOOK]`,
@@ -123,64 +421,300 @@ export default function AiStudioPage() {
       ``,
       `[PROMPT VISUAL]`,
       visualPrompt,
+      ``,
+      `[LINK VIDEO PRODUK]`,
+      activeVideoLink,
     ].join("\n");
 
-    return { hook, caption, visualPrompt, fullPackage };
-  }, [selectedProduct, angle, customNote, trackingLink]);
+    const swapSource = (targetSrc: string) => {
+      const targetLink = `${origin}/go/${selected.id}?src=${targetSrc}`;
+      if (activeAi) {
+        const prevLink = `${origin}/go/${selected.id}?src=${activeAi.channel}`;
+        const swappedCaption = activeAi.caption.includes(prevLink)
+          ? activeAi.caption.replaceAll(prevLink, targetLink)
+          : `${activeAi.caption}\n${targetLink}`;
+        return { hook: activeAi.hook, caption: swappedCaption, link: targetLink };
+      }
+      const fb = composeFallbackCopy({
+        product: selected,
+        angle,
+        link: targetLink,
+        customNote,
+        disclosure,
+        price: numericPrice,
+      });
+      return { hook: fb.hook, caption: fb.caption, link: targetLink };
+    };
+
+    const waPayload = swapSource("wa");
+    const tgPayload = swapSource("tg");
+    const fbPayload = swapSource("fb");
+
+    const shareUrls = {
+      whatsapp: `https://wa.me/?text=${encodeURIComponent(waPayload.caption)}`,
+      telegram: `https://t.me/share/url?url=${encodeURIComponent(
+        tgPayload.link
+      )}&text=${encodeURIComponent(tgPayload.caption)}`,
+      facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
+        fbPayload.link
+      )}&quote=${encodeURIComponent(fbPayload.hook)}`,
+    };
+
+    return {
+      hook,
+      caption,
+      visualPrompt,
+      activeImageUrl,
+      activeVideoLink,
+      fullPackage,
+      shareUrls,
+      isAiPowered: Boolean(activeAi),
+    };
+  }, [
+    selected,
+    angle,
+    customNote,
+    trackingLink,
+    disclosure,
+    origin,
+    activeAi,
+    imageSeed,
+    customVisualPrompt,
+    uploadedPreview,
+    pastedImageUrl,
+    numericPrice,
+    youtubeSearchUrl,
+    videoRefUrl,
+  ]);
+
+  function handlePastedUrlChange(val: string) {
+    setMediaMode("image");
+    setPastedImageUrl(val);
+    setImageSavedMsg(null);
+    setImageBroken(false);
+    setImageLoading(Boolean(val.trim()));
+  }
+
+  async function handlePasteFromClipboard() {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        handlePastedUrlChange(text.trim());
+      }
+    } catch {
+      setImageSavedMsg(
+        "Izin tempel otomatis ditolak browser—klik kolom URL lalu tekan Ctrl+V / Tempel."
+      );
+    }
+  }
+
+  async function handlePasteVideoUrlFromClipboard() {
+    try {
+      const text = await navigator.clipboard.readText();
+      if (text) {
+        setVideoRefUrl(text.trim());
+      }
+    } catch {
+      setImageSavedMsg(
+        "Izin tempel otomatis ditolak browser—klik kolom Link Video lalu tekan Ctrl+V / Tempel."
+      );
+    }
+  }
+
+  function handleRegenerateImage() {
+    setMediaMode("image");
+    setPastedImageUrl("");
+    setUploadedPreview(null);
+    setImageSavedMsg(null);
+    setImageBroken(false);
+    setImageLoading(true);
+    setImageSeed(Math.floor(Math.random() * 90000) + 1000);
+  }
+
+  async function handleFileUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setMediaMode("image");
+    setPastedImageUrl("");
+    setImageSavedMsg(null);
+    setImageBroken(false);
+    setImageLoading(true);
+
+    try {
+      const compressed = await compressImageToDataUrl(file, 800);
+      setUploadedPreview(compressed);
+      setImageLoading(false);
+      setImageSavedMsg(
+        'Foto lokal siap! Klik "Jadikan Foto Produk Ini" di bawah untuk menyimpannya ke etalase.'
+      );
+    } catch (err) {
+      setImageLoading(false);
+      setImageSavedMsg(
+        `Gagal memproses gambar: ${(err as Error)?.message || "Format tidak didukung"}`
+      );
+    } finally {
+      e.target.value = "";
+    }
+  }
+
+  async function handleSaveImageToProduct() {
+    if (!selected || !generated) return;
+    setSavingImage(true);
+    setImageSavedMsg(null);
+
+    const { error } = await supabase
+      .from("products")
+      .update({ image_url: generated.activeImageUrl })
+      .eq("id", selected.id);
+
+    setSavingImage(false);
+
+    if (error) {
+      setImageSavedMsg(`Gagal menyimpan gambar: ${error.message}`);
+      return;
+    }
+
+    setProducts((prev) =>
+      prev.map((p) =>
+        p.id === selected.id
+          ? { ...p, image_url: generated.activeImageUrl }
+          : p
+      )
+    );
+    setImageSavedMsg(
+      "✓ Berhasil! Gambar ini sekarang menjadi foto utama produk di etalase & katalog."
+    );
+  }
 
   async function copyText(key: string, value: string) {
-    await navigator.clipboard.writeText(value);
-    setCopiedKey(key);
-    setTimeout(() => setCopiedKey(null), 1800);
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedKey(key);
+      setTimeout(() => setCopiedKey(null), 1800);
+    } catch {
+      window.prompt("Salin teks ini:", value);
+    }
+  }
+
+  async function handleNativeShare() {
+    if (!selected || !generated) return;
+    setShareNotice(null);
+
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title: selected.name,
+          text: generated.caption,
+          url: trackingLink,
+        });
+        return;
+      } catch (err) {
+        if ((err as Error)?.name === "AbortError") return;
+      }
+    }
+
+    await copyText("native-fallback", generated.caption);
+    setShareNotice(
+      "Browser ini belum mendukung menu Share langsung—caption + link sudah disalin ke clipboard, tinggal tempel di medsos!"
+    );
+    setTimeout(() => setShareNotice(null), 4000);
   }
 
   return (
     <AuthGuard>
-      <div className="min-h-screen bg-[#020617] text-slate-100">
+      <div className="min-h-screen bg-[#05070f] text-slate-100">
         <ControlNav />
-        <main className="max-w-5xl mx-auto px-4 sm:px-6 py-8 space-y-7">
-          <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-slate-800/80 pb-6">
-            <div className="space-y-1.5">
-              <span className="inline-flex items-center px-3 py-1 rounded-full text-xs font-medium bg-amber-500/10 text-amber-300 border border-amber-500/20">
-                Studio Konten & Visual
+        <main className="mx-auto max-w-5xl space-y-7 px-4 py-8 sm:px-6">
+          <div className="flex flex-col justify-between gap-5 border-b border-slate-800/80 pb-6 sm:flex-row sm:items-end">
+            <div className="space-y-2">
+              <span className="inline-flex items-center rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
+                Studio Konten, Visual & Video • Gemini AI
               </span>
-              <h1 className="text-2xl sm:text-3xl font-bold tracking-tight text-white">
+              <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
                 AI Studio Promosi
               </h1>
-              <p className="text-sm text-slate-400">
-                Rakit hook, caption promosi ber-link pelacak, dan prompt visual siap pakai untuk tiap produk.
+              <p className="max-w-xl text-sm leading-relaxed text-slate-400">
+                Racik hook, caption luwes, atur harga, pasang foto produk, dan
+                sisipkan link video produk terkait dari satu halaman.
               </p>
             </div>
 
-            <button
-              type="button"
-              onClick={() => copyText("all", generated.fullPackage)}
-              className="self-start sm:self-auto bg-amber-500 hover:bg-amber-400 text-slate-950 font-semibold px-4 py-2.5 rounded-xl text-xs sm:text-sm transition-colors shadow-sm shadow-amber-500/20"
-            >
-              {copiedKey === "all" ? "✓ Paket Lengkap Tersalin" : "Salin Paket Lengkap"}
-            </button>
+            <div className="flex flex-wrap items-center gap-2.5">
+              <button
+                type="button"
+                disabled={!selected || aiGenerating}
+                onClick={handleGenerateWithGemini}
+                className="rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-amber-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:opacity-95 disabled:opacity-50"
+              >
+                {aiGenerating
+                  ? "⏳ Meracik dengan Gemini..."
+                  : activeAi
+                  ? "✨ Racik Ulang (Gemini AI)"
+                  : "✨ Buat dengan Gemini AI"}
+              </button>
+
+              <button
+                type="button"
+                disabled={!generated}
+                onClick={() => generated && copyText("all", generated.fullPackage)}
+                className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-4 py-2.5 text-sm font-semibold text-amber-200 transition hover:bg-amber-500/20 disabled:opacity-50"
+              >
+                {copiedKey === "all" ? "✓ Paket Tersalin" : "Salin Paket"}
+              </button>
+            </div>
           </div>
 
+          {errorMsg && (
+            <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+              {errorMsg}
+            </div>
+          )}
+
+          {aiError && (
+            <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+              {aiError}
+            </div>
+          )}
+
           {loading ? (
-            <div className="bg-slate-900/65 border border-slate-800/80 rounded-2xl p-6 text-sm text-slate-400">
+            <div className="rounded-3xl border border-slate-800/80 bg-slate-900/50 p-8 text-center text-sm text-slate-400">
               Memuat katalog produk...
             </div>
-          ) : products.length === 0 ? (
-            <div className="bg-slate-900/65 border border-slate-800/80 rounded-2xl p-6 text-sm text-slate-300">
-              Belum ada produk di katalog. Tambahkan produk terlebih dahulu di menu <strong>Produk</strong>.
+          ) : !generated || !selected ? (
+            <div className="rounded-3xl border border-slate-800/80 bg-slate-900/50 p-8 text-center text-sm text-slate-300">
+              Belum ada produk. Tambahkan dulu di menu <strong>Produk</strong>.
             </div>
           ) : (
             <>
-              <section className="bg-slate-900/65 border border-slate-800/80 rounded-2xl p-5 sm:p-6 space-y-4 shadow-lg shadow-black/20">
-                <div className="grid sm:grid-cols-3 gap-4">
+              <section className={cardClass}>
+                <div className="grid gap-4 sm:grid-cols-3">
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-medium uppercase tracking-wider text-slate-400">
-                      Pilih Produk Katalog
-                    </label>
+                    <label className={labelClass}>Produk</label>
                     <select
                       value={selectedId}
-                      onChange={(e) => setSelectedId(e.target.value)}
-                      className="w-full rounded-xl px-3.5 py-2.5 bg-slate-950/90 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-amber-500/70"
+                      onChange={(e) => {
+                        const nextId = e.target.value;
+                        const found = products.find(
+                          (p) => String(p.id) === nextId
+                        );
+                        setSelectedId(nextId);
+                        setPriceInput(
+                          found?.price && found.price > 0
+                            ? String(found.price)
+                            : ""
+                        );
+                        setPriceNotice(null);
+                        setPastedImageUrl("");
+                        setVideoRefUrl("");
+                        setCustomVisualPrompt("");
+                        setUploadedPreview(null);
+                        setAiError(null);
+                        setImageSavedMsg(null);
+                        setImageBroken(false);
+                        setImageLoading(true);
+                        setVideoRefreshKey((k) => k + 1);
+                      }}
+                      className={fieldClass}
                     >
                       {products.map((p) => (
                         <option key={p.id} value={String(p.id)}>
@@ -191,67 +725,194 @@ export default function AiStudioPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-medium uppercase tracking-wider text-slate-400">
-                      Angle Promosi
-                    </label>
+                    <label className={labelClass}>Gaya Promosi</label>
                     <select
                       value={angle}
-                      onChange={(e) => setAngle(e.target.value as PromoAngle)}
-                      className="w-full rounded-xl px-3.5 py-2.5 bg-slate-950/90 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-amber-500/70"
+                      onChange={(e) => {
+                        setAngle(e.target.value as PromoAngle);
+                        setCustomVisualPrompt("");
+                        setAiError(null);
+                      }}
+                      className={fieldClass}
                     >
-                      <option value="problem-solution">Problem & Solusi Harian</option>
-                      <option value="promo-urgency">Promo & Urgensi</option>
-                      <option value="honest-review">Ulasan Singkat & Praktis</option>
+                      <option value="problem-solution">Masalah & Solusi</option>
+                      <option value="promo-urgency">Promo & Cek Harga</option>
+                      <option value="honest-review">Catatan Singkat</option>
+                      <option value="short-video">
+                        Naskah Shopee Video / TikTok
+                      </option>
                     </select>
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className="block text-xs font-medium uppercase tracking-wider text-slate-400">
-                      Kanal Link Pelacak
-                    </label>
+                    <label className={labelClass}>Kanal Link Utama</label>
                     <select
                       value={channel}
-                      onChange={(e) => setChannel(e.target.value as ChannelSource)}
-                      className="w-full rounded-xl px-3.5 py-2.5 bg-slate-950/90 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-amber-500/70"
+                      onChange={(e) => setChannel(e.target.value)}
+                      className={fieldClass}
                     >
-                      <option value="wa">WhatsApp (?src=wa)</option>
-                      <option value="fb">Facebook / IG (?src=fb)</option>
-                      <option value="video">Video / Reels (?src=video)</option>
-                      <option value="catalog">Etalase (?src=catalog)</option>
+                      {CHANNELS.map((c) => (
+                        <option key={c.key} value={c.key}>
+                          {c.label} (?src={c.key})
+                        </option>
+                      ))}
                     </select>
                   </div>
                 </div>
 
-                <div className="space-y-1.5">
-                  <label className="block text-xs font-medium uppercase tracking-wider text-slate-400">
-                    Catatan Tambahan / Fokus Konten (Opsional)
-                  </label>
-                  <input
-                    type="text"
-                    value={customNote}
-                    onChange={(e) => setCustomNote(e.target.value)}
-                    placeholder="Contoh: Cocok untuk ibu rumah tangga, ukuran ringkas, hemat waktu"
-                    className="w-full rounded-xl px-3.5 py-2.5 bg-slate-950/90 border border-slate-800 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-amber-500/70"
-                  />
+                {/* Kolom Harga Produk & Simpan Cepat */}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label className={labelClass}>
+                      Harga Produk Marketplace (Rp)
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        type="text"
+                        inputMode="numeric"
+                        value={priceInput}
+                        onChange={(e) => setPriceInput(e.target.value)}
+                        placeholder="Contoh: 75000"
+                        className={fieldClass}
+                      />
+                      <button
+                        type="button"
+                        disabled={savingPrice}
+                        onClick={handleSavePrice}
+                        className="shrink-0 rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25 disabled:opacity-50"
+                      >
+                        {savingPrice ? "Menyimpan..." : "Simpan Harga"}
+                      </button>
+                    </div>
+                    {numericPrice > 0 && (
+                      <p className="text-[11px] text-slate-400">
+                        Format tampil:{" "}
+                        <span className="font-semibold text-amber-300">
+                          Rp {numericPrice.toLocaleString("id-ID")}
+                        </span>
+                      </p>
+                    )}
+                    {priceNotice && (
+                      <p className="text-xs text-emerald-300">{priceNotice}</p>
+                    )}
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className={labelClass}>
+                      Catatan Tambahan / Fokus (Opsional)
+                    </label>
+                    <input
+                      type="text"
+                      value={customNote}
+                      onChange={(e) => setCustomNote(e.target.value)}
+                      placeholder="Contoh: warna putih, 6 mata pisau stainless, port USB-C"
+                      className={fieldClass}
+                    />
+                  </div>
                 </div>
 
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 pt-2 border-t border-slate-800/80 text-xs">
-                  <span className="text-slate-400 truncate">
-                    Link Pelacak Aktif:{" "}
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <label className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-300">
+                    <input
+                      type="checkbox"
+                      checked={disclosure}
+                      onChange={(e) => setDisclosure(e.target.checked)}
+                      className="h-4 w-4 accent-amber-400"
+                    />
+                    Tambahkan keterangan &quot;Tautan afiliasi&quot; di caption
+                  </label>
+
+                  <span
+                    className={`rounded-full px-3 py-1 text-[11px] font-medium ${
+                      generated.isAiPowered
+                        ? "border border-indigo-400/30 bg-indigo-500/15 text-indigo-200"
+                        : "border border-slate-700 bg-slate-900 text-slate-400"
+                    }`}
+                  >
+                    {generated.isAiPowered
+                      ? "✨ Mode: Racikan Gemini AI"
+                      : "⚡ Mode: Template Cepat Bawaan"}
+                  </span>
+                </div>
+
+                <div className="flex flex-col justify-between gap-2 border-t border-slate-800/80 pt-4 text-xs sm:flex-row sm:items-center">
+                  <span className="min-w-0 break-all text-slate-400">
+                    Link aktif:{" "}
                     <code className="text-amber-300">{trackingLink}</code>
                   </span>
                   <button
                     type="button"
                     onClick={() => copyText("link", trackingLink)}
-                    className="self-start sm:self-auto text-amber-300 hover:text-amber-200 font-semibold"
+                    className="self-start font-semibold text-amber-300 transition hover:text-amber-200 sm:self-auto"
                   >
-                    {copiedKey === "link" ? "✓ Link Tersalin" : "Salin Link"}
+                    {copiedKey === "link" ? "✓ Tersalin" : "Salin Link"}
                   </button>
                 </div>
+
+                {/* Tombol 1-Klik Bagikan Langsung ke Media Sosial */}
+                <div className="space-y-2.5 border-t border-slate-800/80 pt-4">
+                  <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
+                    1-Klik Bagikan Langsung ke Medsos
+                  </p>
+                  <div className="flex flex-wrap gap-2.5">
+                    <a
+                      href={generated.shareUrls.whatsapp}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
+                    >
+                      WhatsApp →
+                    </a>
+
+                    <a
+                      href={generated.shareUrls.telegram}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
+                    >
+                      Telegram →
+                    </a>
+
+                    <a
+                      href={generated.shareUrls.facebook}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-500"
+                    >
+                      Facebook →
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={handleNativeShare}
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
+                    >
+                      📱 Share HP / Aplikasi Lain
+                    </button>
+                  </div>
+                  <p className="text-[11px] text-slate-500">
+                    Tombol WhatsApp, Telegram, dan Facebook otomatis menyisipkan
+                    tag sumber masing-masing (?src=wa, ?src=tg, ?src=fb) agar
+                    laporan klik per medsos tetap akurat.
+                  </p>
+                  {shareNotice && (
+                    <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+                      {shareNotice}
+                    </p>
+                  )}
+                </div>
+
+                {origin.includes("localhost") && (
+                  <p className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
+                    Link masih memakai localhost, jadi belum bisa dibuka orang
+                    lain. Isi NEXT_PUBLIC_SITE_URL dengan domain publik setelah
+                    deploy.
+                  </p>
+                )}
               </section>
 
               <section className="grid gap-4">
-                <div className="bg-slate-900/65 border border-slate-800/80 rounded-2xl p-5 space-y-3">
+                <div className={cardClass}>
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="text-sm font-semibold uppercase tracking-wider text-amber-300">
                       Hook Pembuka
@@ -259,17 +920,17 @@ export default function AiStudioPage() {
                     <button
                       type="button"
                       onClick={() => copyText("hook", generated.hook)}
-                      className="bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
+                      className={copyBtn}
                     >
                       {copiedKey === "hook" ? "✓ Tersalin" : "Salin Hook"}
                     </button>
                   </div>
-                  <p className="text-sm text-slate-200 leading-relaxed">
+                  <p className="text-sm leading-relaxed text-slate-200">
                     {generated.hook}
                   </p>
                 </div>
 
-                <div className="bg-slate-900/65 border border-slate-800/80 rounded-2xl p-5 space-y-3">
+                <div className={cardClass}>
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="text-sm font-semibold uppercase tracking-wider text-emerald-300">
                       Caption + Link Pelacak
@@ -277,32 +938,286 @@ export default function AiStudioPage() {
                     <button
                       type="button"
                       onClick={() => copyText("caption", generated.caption)}
-                      className="bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
+                      className={copyBtn}
                     >
                       {copiedKey === "caption" ? "✓ Tersalin" : "Salin Caption"}
                     </button>
                   </div>
-                  <pre className="bg-slate-950/90 border border-slate-800/80 rounded-xl p-4 text-xs sm:text-sm text-slate-200 whitespace-pre-wrap font-sans leading-relaxed">
+                  <pre className="whitespace-pre-wrap rounded-2xl border border-slate-800/80 bg-slate-950/80 p-4 font-sans text-xs leading-relaxed text-slate-200 sm:text-sm">
                     {generated.caption}
                   </pre>
                 </div>
 
-                <div className="bg-slate-900/65 border border-slate-800/80 rounded-2xl p-5 space-y-3">
-                  <div className="flex items-center justify-between gap-2">
-                    <h2 className="text-sm font-semibold uppercase tracking-wider text-sky-300">
-                      Prompt Visual (AI Image / Storyboard)
-                    </h2>
-                    <button
-                      type="button"
-                      onClick={() => copyText("prompt", generated.visualPrompt)}
-                      className="bg-slate-950 hover:bg-slate-800 border border-slate-800 text-slate-200 px-3 py-1.5 rounded-lg text-xs font-medium transition-colors"
-                    >
-                      {copiedKey === "prompt" ? "✓ Tersalin" : "Salin Prompt"}
-                    </button>
+                {/* Foto Produk, Video Terkait & Link Video Produk */}
+                <div className={cardClass}>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setMediaMode("image")}
+                        className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                          mediaMode === "image"
+                            ? "bg-sky-500 text-slate-950"
+                            : "border border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-900"
+                        }`}
+                      >
+                        🖼️ Foto Produk
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setMediaMode("video")}
+                        className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
+                          mediaMode === "video"
+                            ? "bg-amber-400 text-slate-950"
+                            : "border border-slate-700 bg-slate-950 text-slate-300 hover:bg-slate-900"
+                        }`}
+                      >
+                        🎬 Video Produk Terkait
+                      </button>
+                    </div>
+
+                    <div className="flex flex-wrap gap-2">
+                      <input
+                        ref={fileInputRef}
+                        type="file"
+                        accept="image/*"
+                        onChange={handleFileUpload}
+                        className="hidden"
+                      />
+                      <button
+                        type="button"
+                        onClick={() => fileInputRef.current?.click()}
+                        className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-1.5 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25"
+                      >
+                        📁 Upload File
+                      </button>
+                      <button
+                        type="button"
+                        onClick={handleRegenerateImage}
+                        className={copyBtn}
+                      >
+                        🔄 Variasi AI
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => copyText("prompt", generated.visualPrompt)}
+                        className={copyBtn}
+                      >
+                        {copiedKey === "prompt" ? "✓ Tersalin" : "Salin Prompt"}
+                      </button>
+                    </div>
                   </div>
-                  <pre className="bg-slate-950/90 border border-slate-800/80 rounded-xl p-4 text-xs sm:text-sm text-slate-200 whitespace-pre-wrap font-mono leading-relaxed">
-                    {generated.visualPrompt}
-                  </pre>
+
+                  {/* Kolom Sisipan Link Video Produk (Selalu Tersedia & Ikut Tersalin di Paket) */}
+                  <div className="space-y-1.5 rounded-2xl border border-amber-500/25 bg-amber-950/15 p-3.5">
+                    <label className="block text-xs font-semibold uppercase tracking-wider text-amber-300">
+                      🎥 Sisipkan Link Video Produk (Shopee Video / TikTok / YouTube)
+                    </label>
+                    <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+                      <input
+                        type="url"
+                        value={videoRefUrl}
+                        onChange={(e) => setVideoRefUrl(e.target.value)}
+                        placeholder="Tempel link video produk terkait di sini (opsional)..."
+                        className={fieldClass}
+                      />
+                      <button
+                        type="button"
+                        onClick={handlePasteVideoUrlFromClipboard}
+                        className="shrink-0 rounded-xl border border-amber-400/40 bg-amber-500/20 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/30"
+                      >
+                        Tempel
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() =>
+                          copyText("video-link", generated.activeVideoLink)
+                        }
+                        className={`${copyBtn} shrink-0`}
+                      >
+                        {copiedKey === "video-link"
+                          ? "✓ Tersalin"
+                          : "Salin Link Video"}
+                      </button>
+                      {videoRefUrl && (
+                        <button
+                          type="button"
+                          onClick={() => setVideoRefUrl("")}
+                          className="shrink-0 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800"
+                        >
+                          Hapus
+                        </button>
+                      )}
+                    </div>
+                  </div>
+
+                  {mediaMode === "image" ? (
+                    <div className="grid gap-5 md:grid-cols-[260px_1fr] md:items-start">
+                      <div className="space-y-2.5">
+                        <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-slate-800 bg-slate-950">
+                          {imageLoading && !imageBroken && (
+                            <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-950/85 p-4 text-center text-xs text-slate-400">
+                              <span className="animate-pulse text-xl">🖼️</span>
+                              <span>Memuat pratinjau gambar...</span>
+                            </div>
+                          )}
+                          {!imageBroken ? (
+                            // eslint-disable-next-line @next/next/no-img-element
+                            <img
+                              src={generated.activeImageUrl}
+                              alt={selected.name}
+                              onLoad={() => setImageLoading(false)}
+                              onError={() => {
+                                setImageLoading(false);
+                                setImageBroken(true);
+                              }}
+                              className="h-full w-full object-cover"
+                            />
+                          ) : (
+                            <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center text-xs text-slate-400">
+                              <span>
+                                Gambar gagal dimuat. Pastikan alamat gambar valid
+                                atau coba variasi lain.
+                              </span>
+                              <button
+                                type="button"
+                                onClick={handleRegenerateImage}
+                                className="rounded-lg bg-slate-800 px-3 py-1.5 text-slate-200 hover:bg-slate-700"
+                              >
+                                Reset ke Gambar AI
+                              </button>
+                            </div>
+                          )}
+                        </div>
+
+                        <div className="flex flex-col gap-2">
+                          <button
+                            type="button"
+                            disabled={savingImage || imageBroken}
+                            onClick={handleSaveImageToProduct}
+                            className="w-full rounded-xl bg-sky-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400 disabled:opacity-50"
+                          >
+                            {savingImage
+                              ? "Menyimpan..."
+                              : "💾 Jadikan Foto Produk Ini"}
+                          </button>
+                          <a
+                            href={generated.activeImageUrl}
+                            download={`${selected.name
+                              .toLowerCase()
+                              .replace(/\s+/g, "-")}.jpg`}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="w-full rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-center text-xs font-medium text-slate-200 transition hover:border-sky-400/40 hover:bg-slate-900"
+                          >
+                            Buka Gambar Asli ↗
+                          </a>
+                        </div>
+                      </div>
+
+                      <div className="space-y-4">
+                        <div className="space-y-1.5 rounded-2xl border border-sky-500/25 bg-sky-950/20 p-3.5">
+                          <label className="block text-xs font-semibold uppercase tracking-wider text-sky-300">
+                            🔗 Tempel Alamat Gambar (Tanpa Download)
+                          </label>
+                          <div className="flex gap-2">
+                            <input
+                              type="url"
+                              value={pastedImageUrl}
+                              onChange={(e) =>
+                                handlePastedUrlChange(e.target.value)
+                              }
+                              placeholder="Klik kanan foto produk di Shopee/Google → Salin alamat gambar → Tempel di sini..."
+                              className={fieldClass}
+                            />
+                            <button
+                              type="button"
+                              onClick={handlePasteFromClipboard}
+                              className="shrink-0 rounded-xl border border-sky-400/40 bg-sky-500/20 px-3.5 py-2 text-xs font-semibold text-sky-200 transition hover:bg-sky-500/30"
+                            >
+                              Tempel
+                            </button>
+                            {pastedImageUrl && (
+                              <button
+                                type="button"
+                                onClick={() => handlePastedUrlChange("")}
+                                className="shrink-0 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800"
+                              >
+                                Hapus
+                              </button>
+                            )}
+                          </div>
+                        </div>
+
+                        {imageSavedMsg && (
+                          <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-300">
+                            {imageSavedMsg}
+                          </div>
+                        )}
+
+                        <div className="space-y-1.5">
+                          <label className={labelClass}>
+                            Prompt Visual AI (Opsional)
+                          </label>
+                          <textarea
+                            rows={3}
+                            value={generated.visualPrompt}
+                            onChange={(e) => {
+                              setPastedImageUrl("");
+                              setCustomVisualPrompt(e.target.value);
+                            }}
+                            className="w-full rounded-2xl border border-slate-800/80 bg-slate-950/80 p-3.5 font-mono text-xs leading-relaxed text-slate-200 focus:border-sky-400/60 focus:outline-none"
+                          />
+                        </div>
+                      </div>
+                    </div>
+                  ) : (
+                    <div className="space-y-4">
+                      <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                        <input
+                          type="text"
+                          value={videoKeyword}
+                          onChange={(e) => setVideoKeyword(e.target.value)}
+                          placeholder={`Kata kunci tambahan (default: "${selected.name} review demo")...`}
+                          className={fieldClass}
+                        />
+                        <div className="flex shrink-0 gap-2">
+                          <button
+                            type="button"
+                            onClick={() => setVideoRefreshKey((k) => k + 1)}
+                            className={copyBtn}
+                          >
+                            🔄 Muat Ulang Video
+                          </button>
+                          <a
+                            href={youtubeSearchUrl}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="rounded-xl bg-amber-400 px-3.5 py-1.5 text-xs font-semibold text-slate-950 transition hover:bg-amber-300"
+                          >
+                            Buka di YouTube ↗
+                          </a>
+                        </div>
+                      </div>
+
+                      <div className="overflow-hidden rounded-2xl border border-slate-800 bg-slate-950">
+                        <iframe
+                          key={videoEmbedUrl}
+                          title={`Video produk ${selected.name}`}
+                          src={videoEmbedUrl}
+                          className="aspect-video w-full"
+                          allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                          allowFullScreen
+                        />
+                      </div>
+
+                      <p className="text-xs text-slate-400">
+                        Gunakan video referensi di atas untuk melihat cara pakai
+                        produk sebelum merekam konten Shopee Video / TikTok atau
+                        menempelkan tautan videonya di kolom atas.
+                      </p>
+                    </div>
+                  )}
                 </div>
               </section>
             </>

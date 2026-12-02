@@ -4,15 +4,28 @@ import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { Product } from "@/src/types/product";
 
-function normalizeUrl(url?: string | null): string | null {
-  if (!url) return null;
-  const trimmed = url.trim();
-  if (!trimmed) return null;
-  if (/^https?:\/\//i.test(trimmed)) return trimmed;
-  return `https://${trimmed}`;
+function hasUrl(url?: string | null): boolean {
+  return !!url && url.trim().length > 0;
 }
 
-function buildPromoCaption(product: Product, safeUrl: string): string {
+function safeImage(url?: string | null): string | null {
+  if (!url) return null;
+  const t = url.trim();
+  if (!t) return null;
+  if (t.startsWith("/")) return t;
+  if (/^https?:\/\//i.test(t)) return t;
+  return `https://${t}`;
+}
+
+function siteBase(): string {
+  return process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
+}
+
+function trackedLink(id: string | number, src: string): string {
+  return `${siteBase()}/go/${id}?src=${src}`;
+}
+
+function buildPromoCaption(product: Product, link: string): string {
   const lines = [`🔥 Rekomendasi: ${product.name}`];
   if (product.category?.trim()) {
     lines.push(`📂 Kategori: ${product.category.trim()}`);
@@ -20,7 +33,7 @@ function buildPromoCaption(product: Product, safeUrl: string): string {
   if (product.description?.trim()) {
     lines.push(`\n${product.description.trim()}`);
   }
-  lines.push(`\n🛒 Cek produk & promo di sini:\n${safeUrl}`);
+  lines.push(`\n🛒 Cek produk & promo di sini:\n${link}`);
   return lines.join("\n");
 }
 
@@ -70,7 +83,7 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
       setCopiedState({ id, type });
       setTimeout(() => setCopiedState(null), 2000);
     } catch {
-      // Abaikan jika izin clipboard dibatasi browser
+      window.prompt("Salin teks ini:", text);
     }
   }
 
@@ -92,7 +105,6 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
         </Link>
       </div>
 
-      {/* Pencarian & Filter Kategori */}
       <div className="flex flex-col md:flex-row gap-3 mb-6">
         <input
           type="text"
@@ -123,7 +135,6 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
         </div>
       </div>
 
-      {/* Daftar Produk */}
       {filteredProducts.length === 0 ? (
         <div className="text-center py-10 text-slate-400 bg-slate-800/50 rounded-lg border border-slate-800">
           <p className="mb-3">
@@ -141,8 +152,8 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
       ) : (
         <div className="grid md:grid-cols-2 gap-4">
           {filteredProducts.map((product) => {
-            const safeUrl = normalizeUrl(product.affiliate_url);
-            const safeImg = normalizeUrl(product.image_url);
+            const available = hasUrl(product.affiliate_url);
+            const img = safeImage(product.image_url);
             const isLinkCopied =
               copiedState?.id === product.id && copiedState.type === "link";
             const isCaptionCopied =
@@ -154,9 +165,10 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
                 className="bg-slate-800 rounded-xl p-4 border border-slate-700 flex flex-col justify-between gap-4"
               >
                 <div className="flex gap-4">
-                  {safeImg ? (
+                  {img ? (
+                    // eslint-disable-next-line @next/next/no-img-element
                     <img
-                      src={safeImg}
+                      src={img}
                       alt={product.name}
                       className="w-24 h-24 object-cover rounded-lg border border-slate-700 shrink-0 bg-slate-900"
                     />
@@ -189,10 +201,11 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
                 </div>
 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
-                  {safeUrl ? (
+                  {available ? (
                     <>
+                      {/* <a> biasa (bukan Link) agar tidak diprefetch dan menghitung klik palsu */}
                       <a
-                        href={safeUrl}
+                        href={`/go/${product.id}?src=catalog`}
                         target="_blank"
                         rel="noopener noreferrer nofollow"
                         className="flex-1 min-w-[160px] text-center bg-orange-500 hover:bg-orange-600 transition-colors py-2.5 px-3 rounded-lg text-sm font-semibold"
@@ -202,9 +215,15 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
 
                       <button
                         type="button"
-                        onClick={() => copyText(product.id, "link", safeUrl)}
+                        onClick={() =>
+                          copyText(
+                            product.id,
+                            "link",
+                            trackedLink(product.id, "share")
+                          )
+                        }
                         className="bg-slate-700 hover:bg-slate-600 transition-colors py-2.5 px-3 rounded-lg text-xs font-semibold shrink-0"
-                        title="Salin link affiliate saja"
+                        title="Salin link produk"
                       >
                         {isLinkCopied ? "✅ Link" : "📋 Link"}
                       </button>
@@ -215,7 +234,10 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
                           copyText(
                             product.id,
                             "caption",
-                            buildPromoCaption(product, safeUrl)
+                            buildPromoCaption(
+                              product,
+                              trackedLink(product.id, "share")
+                            )
                           )
                         }
                         className="bg-indigo-600 hover:bg-indigo-500 transition-colors py-2.5 px-3 rounded-lg text-xs font-semibold shrink-0"

@@ -1,10 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useState, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/src/lib/supabase";
 
-export default function AuthGuard({ children }: { children: React.ReactNode }) {
+// Opsional: isi NEXT_PUBLIC_ADMIN_EMAIL di .env.local (hanya untuk tampilan UI,
+// keamanan data tetap dijaga oleh RLS di database).
+const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.trim().toLowerCase();
+
+export default function AuthGuard({ children }: { children: ReactNode }) {
   const router = useRouter();
   const [checking, setChecking] = useState(true);
   const [authenticated, setAuthenticated] = useState(false);
@@ -12,24 +16,42 @@ export default function AuthGuard({ children }: { children: React.ReactNode }) {
   useEffect(() => {
     let mounted = true;
 
-    supabase.auth.getSession().then(({ data }) => {
-      if (!mounted) return;
-      if (!data.session) {
-        router.replace("/login");
-      } else {
-        setAuthenticated(true);
-      }
-      setChecking(false);
-    });
+    function isAllowed(email?: string | null): boolean {
+      if (!ADMIN_EMAIL) return true;
+      return (email ?? "").toLowerCase() === ADMIN_EMAIL;
+    }
 
-    const { data: listener } = supabase.auth.onAuthStateChange((_event, session) => {
-      if (!session) {
-        setAuthenticated(false);
-        router.replace("/login");
-      } else {
-        setAuthenticated(true);
+    async function check() {
+      try {
+        const { data, error } = await supabase.auth.getUser();
+        if (!mounted) return;
+
+        if (error || !data.user || !isAllowed(data.user.email)) {
+          setAuthenticated(false);
+          router.replace("/login");
+        } else {
+          setAuthenticated(true);
+        }
+      } catch {
+        if (mounted) router.replace("/login");
+      } finally {
+        if (mounted) setChecking(false);
       }
-    });
+    }
+
+    check();
+
+    const { data: listener } = supabase.auth.onAuthStateChange(
+      (_event, session) => {
+        if (!mounted) return;
+        if (!session || !isAllowed(session.user.email)) {
+          setAuthenticated(false);
+          router.replace("/login");
+        } else {
+          setAuthenticated(true);
+        }
+      }
+    );
 
     return () => {
       mounted = false;

@@ -1,31 +1,55 @@
-import type { Metadata, Viewport } from "next";
+import type { Metadata } from "next";
+import { Geist, Geist_Mono } from "next/font/google";
 import "./globals.css";
 
-const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
+const geistSans = Geist({
+  variable: "--font-geist-sans",
+  subsets: ["latin"],
+});
+
+const geistMono = Geist_Mono({
+  variable: "--font-geist-mono",
+  subsets: ["latin"],
+});
+
+const DEFAULT_SITE_URL = "https://kau-affiliate-center.vercel.app";
+
+function resolveSafeSiteUrl(rawValue?: string): URL {
+  const cleaned = (rawValue || "")
+    .trim()
+    .replace(/^["']+|["']+$/g, "")
+    .replace(/\/+$/, "");
+
+  if (cleaned.startsWith("http://") || cleaned.startsWith("https://")) {
+    try {
+      return new URL(cleaned);
+    } catch {
+      return new URL(DEFAULT_SITE_URL);
+    }
+  }
+
+  return new URL(DEFAULT_SITE_URL);
+}
+
+const siteUrl = resolveSafeSiteUrl(process.env.NEXT_PUBLIC_SITE_URL);
 
 export const metadata: Metadata = {
-  metadataBase: new URL(siteUrl),
+  metadataBase: siteUrl,
   title: {
     default: "KAU Affiliate Center",
     template: "%s | KAU Affiliate Center",
   },
   description:
-    "Pusat kurasi produk pilihan, promo harian, dan rekomendasi belanja terpercaya.",
+    "Pusat kendali promosi afiliasi, AI Studio konten & video, pelacakan klik, dan laporan KAU Affiliate Center.",
   openGraph: {
-    type: "website",
-    locale: "id_ID",
-    siteName: "KAU Affiliate Center",
     title: "KAU Affiliate Center",
     description:
-      "Pusat kurasi produk pilihan, promo harian, dan rekomendasi belanja terpercaya.",
+      "Pusat kendali promosi afiliasi, AI Studio konten & video, pelacakan klik, dan laporan KAU Affiliate Center.",
+    url: siteUrl.toString(),
+    siteName: "KAU Affiliate Center",
+    locale: "id_ID",
+    type: "website",
   },
-};
-
-export const viewport: Viewport = {
-  width: "device-width",
-  initialScale: 1,
-  themeColor: "#05070f",
-  colorScheme: "dark",
 };
 
 export default function RootLayout({
@@ -34,8 +58,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="id" className="bg-[#05070f]">
-      <body className="min-h-screen bg-[#05070f] text-slate-100 antialiased">
+    <html lang="id" className="dark">
+      <body
+        className={`${geistSans.variable} ${geistMono.variable} bg-[#05070f] text-slate-100 antialiased`}
+      >
         {children}
       </body>
     </html>

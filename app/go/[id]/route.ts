@@ -7,6 +7,12 @@ function isValidHttpUrl(value: unknown): value is string {
   return trimmed.startsWith("https://") || trimmed.startsWith("http://");
 }
 
+function parseProductId(rawId: string): number {
+  const match = rawId.trim().match(/^(\d+)/);
+  if (!match?.[1]) return NaN;
+  return Number(match[1]);
+}
+
 export async function GET(
   request: NextRequest,
   context: { params: Promise<{ id: string }> }
@@ -14,7 +20,7 @@ export async function GET(
   const { id } = await context.params;
   const homeUrl = new URL("/", request.url);
 
-  const productId = Number(id);
+  const productId = parseProductId(id);
   if (!Number.isFinite(productId) || productId <= 0) {
     console.warn("[/go] ID tidak valid:", id);
     return NextResponse.redirect(homeUrl, { status: 302 });
@@ -41,7 +47,11 @@ export async function GET(
     .maybeSingle();
 
   if (error || !product) {
-    console.error("[/go] Gagal baca produk ID", productId, error?.message || "Row null / RLS");
+    console.error(
+      "[/go] Gagal baca produk ID",
+      productId,
+      error?.message || "Row null / RLS"
+    );
     return NextResponse.redirect(homeUrl, { status: 302 });
   }
 
@@ -73,7 +83,10 @@ export async function GET(
   const candidateUrl = candidates.find(isValidHttpUrl)?.trim() ?? null;
 
   if (!candidateUrl) {
-    console.warn("[/go] Link tujuan kosong pada produk:", Object.keys(product));
+    console.warn(
+      "[/go] Link tujuan kosong pada produk:",
+      Object.keys(product)
+    );
     return NextResponse.redirect(homeUrl, { status: 302 });
   }
 
@@ -84,7 +97,10 @@ export async function GET(
       product_id: productId,
       source: src,
     })
-    .then(() => null, () => null);
+    .then(
+      () => null,
+      () => null
+    );
 
   return NextResponse.redirect(candidateUrl, { status: 302 });
 }

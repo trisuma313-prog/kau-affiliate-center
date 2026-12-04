@@ -75,6 +75,31 @@ function formatRupiahDigits(value: number): string {
   return value.toLocaleString("id-ID");
 }
 
+function slugifySegment(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+}
+
+function buildCatalogSlugUrl(params: {
+  origin: string;
+  product: StudioProduct;
+  source: string;
+}): string {
+  const nameSlug = slugifySegment(params.product.name) || "produk";
+  const storeSlug = slugifySegment(params.product.marketplace || "shopee");
+  const fullSlug =
+    storeSlug && !nameSlug.endsWith(storeSlug)
+      ? `${nameSlug}-${storeSlug}`
+      : nameSlug;
+
+  return `${params.origin}/go/${params.product.id}-${fullSlug}?src=${params.source}`;
+}
+
 function resolveTargetLink(params: {
   linkTarget: LinkTargetMode;
   catalogLink: string;
@@ -135,15 +160,17 @@ function composeFallbackCopy(params: {
   product: StudioProduct;
   angle: PromoAngle;
   link: string;
+  linkTarget: LinkTargetMode;
   customNote: string;
   disclosure: boolean;
   price: number;
 }) {
-  const { product, angle, link, customNote, disclosure, price } = params;
+  const { product, angle, link, linkTarget, customNote, disclosure, price } =
+    params;
   const name = product.name;
   const category = (product.category || "kebutuhan harian").trim();
   const catLower = category.toLowerCase();
-  const store = product.marketplace || "marketplace";
+  const store = (product.marketplace || "Shopee").trim();
   const desc =
     product.description?.trim() ||
     `Pilihan praktis di kategori ${category} untuk dipakai sehari-hari.`;
@@ -151,6 +178,10 @@ function composeFallbackCopy(params: {
   const priceLine =
     price > 0 ? `💰 Kisaran harga: Rp ${price.toLocaleString("id-ID")}` : null;
   const note = disclosure ? "_(Tautan afiliasi)_" : null;
+  const ctaLine =
+    linkTarget === "marketplace"
+      ? `Link resmi ${store}:`
+      : `Halaman produk resmi ${store}:`;
 
   let hook = "";
   let caption = "";
@@ -164,7 +195,7 @@ function composeFallbackCopy(params: {
       priceLine,
       extra ? extra : null,
       ``,
-      `Harga dan promo bisa berubah sewaktu-waktu. Cek yang terbaru di sini:`,
+      `Harga dan promo bisa berubah sewaktu-waktu. ${ctaLine}`,
       link,
       note,
     ]
@@ -179,7 +210,7 @@ function composeFallbackCopy(params: {
       priceLine,
       extra ? `Poin penting: ${extra}` : null,
       ``,
-      `Baca ulasan pembeli lain dan cek detailnya di sini:`,
+      `Baca ulasan pembeli lain dan cek detailnya (${ctaLine})`,
       link,
       note,
     ]
@@ -194,7 +225,7 @@ function composeFallbackCopy(params: {
       priceLine,
       extra ? `Catatan: ${extra}` : null,
       ``,
-      `Cek detail & promonya langsung di ${store}:`,
+      `${ctaLine}`,
       link,
       note,
     ]
@@ -209,7 +240,7 @@ function composeFallbackCopy(params: {
       priceLine,
       extra ? extra : null,
       ``,
-      `Lihat detail dan penawarannya di sini:`,
+      `${ctaLine}`,
       link,
       note,
     ]
@@ -223,12 +254,21 @@ function composeFallbackCopy(params: {
 function composeWaStatusCopy(params: {
   product: StudioProduct;
   link: string;
+  linkTarget: LinkTargetMode;
   customNote: string;
   disclosure: boolean;
   price: number;
   hookOverride?: string;
 }) {
-  const { product, link, customNote, disclosure, price, hookOverride } = params;
+  const {
+    product,
+    link,
+    linkTarget,
+    customNote,
+    disclosure,
+    price,
+    hookOverride,
+  } = params;
 
   const cleanLine = (text: string) =>
     text
@@ -237,6 +277,7 @@ function composeWaStatusCopy(params: {
       .replace(/[ \t]+/g, " ")
       .trim();
 
+  const store = cleanLine(product.marketplace || "Shopee");
   const title = cleanLine(product.name);
   const summary = cleanLine(
     hookOverride ||
@@ -246,16 +287,13 @@ function composeWaStatusCopy(params: {
   const extra = cleanLine(customNote);
   const priceText =
     price > 0 ? `Harga sekitar Rp ${price.toLocaleString("id-ID")}` : null;
+  const linkLabel =
+    linkTarget === "marketplace"
+      ? `Link resmi ${store}: ${link}`
+      : `Halaman produk ${store}: ${link}`;
   const disclosureText = disclosure ? "Tautan afiliasi" : null;
 
-  return [
-    title,
-    summary,
-    priceText,
-    extra || null,
-    `Cek di sini: ${link}`,
-    disclosureText,
-  ]
+  return [title, summary, priceText, extra || null, linkLabel, disclosureText]
     .filter((line): line is string => Boolean(line))
     .join("\n");
 }
@@ -267,7 +305,7 @@ export default function AiStudioPage() {
   const [selectedId, setSelectedId] = useState("");
   const [angle, setAngle] = useState<PromoAngle>("problem-solution");
   const [channel, setChannel] = useState("wa");
-  const [linkTarget, setLinkTarget] = useState<LinkTargetMode>("catalog");
+  const [linkTarget, setLinkTarget] = useState<LinkTargetMode>("marketplace");
   const [customNote, setCustomNote] = useState("");
   const [disclosure, setDisclosure] = useState(true);
   const [origin, setOrigin] = useState(
@@ -346,7 +384,14 @@ export default function AiStudioPage() {
   const numericPrice = useMemo(() => parseRupiahInput(priceInput), [priceInput]);
 
   const catalogTrackingLink = useMemo(
-    () => (selected ? `${origin}/go/${selected.id}?src=${channel}` : ""),
+    () =>
+      selected
+        ? buildCatalogSlugUrl({
+            origin,
+            product: selected,
+            source: channel,
+          })
+        : "",
     [selected, origin, channel]
   );
 
@@ -518,6 +563,7 @@ export default function AiStudioPage() {
       product: selected,
       angle,
       link: activeLink,
+      linkTarget,
       customNote,
       disclosure,
       price: numericPrice,
@@ -533,15 +579,24 @@ export default function AiStudioPage() {
     if (activeAi) {
       hook = activeAi.hook;
       caption = activeAi.caption;
-      const prevCatalogLink = `${origin}/go/${selected.id}?src=${activeAi.channel}`;
-      if (caption.includes(prevCatalogLink)) {
-        caption = caption.replaceAll(prevCatalogLink, activeLink);
+      const prevLegacyLink = `${origin}/go/${selected.id}?src=${activeAi.channel}`;
+      const prevSlugLink = buildCatalogSlugUrl({
+        origin,
+        product: selected,
+        source: activeAi.channel,
+      });
+
+      if (caption.includes(prevSlugLink)) {
+        caption = caption.replaceAll(prevSlugLink, activeLink);
+      } else if (caption.includes(prevLegacyLink)) {
+        caption = caption.replaceAll(prevLegacyLink, activeLink);
       } else if (
         selected.affiliate_url?.trim() &&
         caption.includes(selected.affiliate_url.trim())
       ) {
         caption = caption.replaceAll(selected.affiliate_url.trim(), activeLink);
       }
+
       if (activeAi.visualPrompt) {
         baseVisualPrompt = activeAi.visualPrompt;
       }
@@ -549,13 +604,18 @@ export default function AiStudioPage() {
 
     const waStatusLink = resolveTargetLink({
       linkTarget,
-      catalogLink: `${origin}/go/${selected.id}?src=wa`,
+      catalogLink: buildCatalogSlugUrl({
+        origin,
+        product: selected,
+        source: "wa",
+      }),
       affiliateUrl: selected.affiliate_url,
     });
 
     const waStatusCopy = composeWaStatusCopy({
       product: selected,
       link: waStatusLink,
+      linkTarget,
       customNote,
       disclosure,
       price: numericPrice,
@@ -582,7 +642,7 @@ export default function AiStudioPage() {
       `[STATUS WA POLOS]`,
       waStatusCopy,
       ``,
-      `[LINK AKTIF (${linkTarget === "marketplace" ? "MARKETPLACE" : "KATALOG"})]`,
+      `[LINK AKTIF (${linkTarget === "marketplace" ? "RESMI MARKETPLACE" : "KATALOG SHOPEE"})]`,
       activeLink,
       ``,
       `[PROMPT VISUAL]`,
@@ -593,7 +653,11 @@ export default function AiStudioPage() {
     ].join("\n");
 
     const swapSource = (targetSrc: string) => {
-      const targetCatalog = `${origin}/go/${selected.id}?src=${targetSrc}`;
+      const targetCatalog = buildCatalogSlugUrl({
+        origin,
+        product: selected,
+        source: targetSrc,
+      });
       const targetLink = resolveTargetLink({
         linkTarget,
         catalogLink: targetCatalog,
@@ -601,10 +665,17 @@ export default function AiStudioPage() {
       });
 
       if (activeAi) {
-        const prevCatalog = `${origin}/go/${selected.id}?src=${activeAi.channel}`;
+        const prevLegacy = `${origin}/go/${selected.id}?src=${activeAi.channel}`;
+        const prevSlug = buildCatalogSlugUrl({
+          origin,
+          product: selected,
+          source: activeAi.channel,
+        });
         let swappedCaption = activeAi.caption;
-        if (swappedCaption.includes(prevCatalog)) {
-          swappedCaption = swappedCaption.replaceAll(prevCatalog, targetLink);
+        if (swappedCaption.includes(prevSlug)) {
+          swappedCaption = swappedCaption.replaceAll(prevSlug, targetLink);
+        } else if (swappedCaption.includes(prevLegacy)) {
+          swappedCaption = swappedCaption.replaceAll(prevLegacy, targetLink);
         } else if (
           selected.affiliate_url?.trim() &&
           swappedCaption.includes(selected.affiliate_url.trim())
@@ -623,6 +694,7 @@ export default function AiStudioPage() {
         product: selected,
         angle,
         link: targetLink,
+        linkTarget,
         customNote,
         disclosure,
         price: numericPrice,
@@ -851,8 +923,8 @@ export default function AiStudioPage() {
               </h1>
               <p className="max-w-xl text-sm leading-relaxed text-slate-400">
                 Racik hook, caption luwes, teks Status WA polos, atur harga,
-                pilih tujuan link katalog atau langsung marketplace, lalu bagikan
-                ke WA, FB, IG, dan TikTok.
+                pilih tujuan link resmi Shopee/marketplace atau katalog
+                terbaca, lalu bagikan ke WA, FB, IG, dan TikTok.
               </p>
             </div>
 
@@ -978,22 +1050,11 @@ export default function AiStudioPage() {
                   </div>
                 </div>
 
-                {/* Pilihan Jenis Link: Katalog vs Langsung Marketplace */}
+                {/* Pilihan Jenis Link: Langsung Resmi Marketplace vs Katalog Terbaca */}
                 <div className="space-y-2 rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className={labelClass}>Tujuan Link yang Dikirim</span>
                     <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setLinkTarget("catalog")}
-                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                          linkTarget === "catalog"
-                            ? "bg-amber-400 text-slate-950"
-                            : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
-                        }`}
-                      >
-                        Link Katalog (?src={channel})
-                      </button>
                       <button
                         type="button"
                         onClick={() => setLinkTarget("marketplace")}
@@ -1003,7 +1064,18 @@ export default function AiStudioPage() {
                             : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
                         }`}
                       >
-                        Langsung Shopee / Marketplace
+                        Link Resmi {selected.marketplace || "Shopee"}
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLinkTarget("catalog")}
+                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                          linkTarget === "catalog"
+                            ? "bg-amber-400 text-slate-950"
+                            : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                        }`}
+                      >
+                        Link Katalog + Tracking (?src={channel})
                       </button>
                     </div>
                   </div>
@@ -1115,8 +1187,8 @@ export default function AiStudioPage() {
                   <span className="min-w-0 break-all text-slate-400">
                     Link aktif (
                     {linkTarget === "marketplace"
-                      ? "Langsung Marketplace"
-                      : "Katalog"}
+                      ? `Resmi ${selected.marketplace || "Shopee"}`
+                      : "Katalog Terbaca"}
                     ): <code className="text-amber-300">{activeLink}</code>
                   </span>
                   <button
@@ -1231,8 +1303,9 @@ export default function AiStudioPage() {
                     </button>
                   </div>
                   <p className="text-[11px] text-slate-500">
-                    Gunakan <strong>Status / Post FB (Salin & Buka)</strong> jika
-                    dialog Sharer FB menolak tautan pendek atau sedang error.
+                    Default memakai <strong>Link Resmi Marketplace</strong> agar
+                    calon pembeli langsung melihat domain resmi Shopee tanpa
+                    rasa curiga.
                   </p>
                   {shareNotice && (
                     <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">

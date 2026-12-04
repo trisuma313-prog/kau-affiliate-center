@@ -12,6 +12,7 @@ type PromoAngle =
   | "short-video";
 
 type LinkTargetMode = "catalog" | "marketplace";
+type StudioWorkMode = "single" | "multi";
 
 interface StudioProduct {
   id: number;
@@ -126,6 +127,14 @@ function sanitizeShareUrl(raw: string): string {
     // Abaikan jika bukan URL valid
   }
   return "";
+}
+
+function stripDecorators(text: string): string {
+  return text
+    .replace(/[*_`~#]+/g, "")
+    .replace(/[^\p{L}\p{N}\p{P}\p{Z}\n]/gu, "")
+    .replace(/[ \t]+/g, " ")
+    .trim();
 }
 
 function compressImageToDataUrl(file: File, maxSize = 800): Promise<string> {
@@ -270,21 +279,14 @@ function composeWaStatusCopy(params: {
     hookOverride,
   } = params;
 
-  const cleanLine = (text: string) =>
-    text
-      .replace(/[*_`~#]+/g, "")
-      .replace(/[^\p{L}\p{N}\p{P}\p{Z}\n]/gu, "")
-      .replace(/[ \t]+/g, " ")
-      .trim();
-
-  const store = cleanLine(product.marketplace || "Shopee");
-  const title = cleanLine(product.name);
-  const summary = cleanLine(
+  const store = stripDecorators(product.marketplace || "Shopee");
+  const title = stripDecorators(product.name);
+  const summary = stripDecorators(
     hookOverride ||
       product.description ||
       `Pilihan praktis di kategori ${product.category || "kebutuhan harian"}.`
   );
-  const extra = cleanLine(customNote);
+  const extra = stripDecorators(customNote);
   const priceText =
     price > 0 ? `Harga sekitar Rp ${price.toLocaleString("id-ID")}` : null;
   const linkLabel =
@@ -298,11 +300,77 @@ function composeWaStatusCopy(params: {
     .join("\n");
 }
 
+function composeMultiProductCopy(params: {
+  items: StudioProduct[];
+  headline: string;
+  origin: string;
+  source: string;
+  linkTarget: LinkTargetMode;
+  disclosure: boolean;
+  plainMode: boolean;
+}) {
+  const {
+    items,
+    headline,
+    origin,
+    source,
+    linkTarget,
+    disclosure,
+    plainMode,
+  } = params;
+
+  const rawTitle =
+    headline.trim() || `Rekomendasi ${items.length} Produk Pilihan Hari Ini`;
+  const title = plainMode
+    ? stripDecorators(rawTitle)
+    : `✨ *${rawTitle}*`;
+
+  const blocks = items.map((item, idx) => {
+    const store = (item.marketplace || "Shopee").trim();
+    const catalogUrl = buildCatalogSlugUrl({
+      origin,
+      product: item,
+      source,
+    });
+    const finalUrl = resolveTargetLink({
+      linkTarget,
+      catalogLink: catalogUrl,
+      affiliateUrl: item.affiliate_url,
+    });
+    const cleanName = plainMode ? stripDecorators(item.name) : `*${item.name}*`;
+    const pricePart =
+      item.price && item.price > 0
+        ? ` — Rp ${item.price.toLocaleString("id-ID")}`
+        : "";
+    const prefix =
+      linkTarget === "marketplace"
+        ? `Link resmi ${store}: `
+        : `Halaman produk ${store}: `;
+
+    return `${idx + 1}. ${cleanName}${pricePart}\n${prefix}${finalUrl}`;
+  });
+
+  const footer = disclosure
+    ? plainMode
+      ? "Tautan afiliasi • Harga & promo dapat berubah sewaktu-waktu."
+      : "_(Tautan afiliasi • Harga & promo dapat berubah sewaktu-waktu)_"
+    : null;
+
+  return [title, "", ...blocks, footer ? "" : null, footer]
+    .filter((line): line is string => line !== null)
+    .join("\n");
+}
+
 export default function AiStudioPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  const [workMode, setWorkMode] = useState<StudioWorkMode>("single");
   const [products, setProducts] = useState<StudioProduct[]>([]);
   const [selectedId, setSelectedId] = useState("");
+  const [multiSelectedIds, setMultiSelectedIds] = useState<number[]>([]);
+  const [multiHeadline, setMultiHeadline] = useState("");
+  const [multiSearch, setMultiSearch] = useState("");
+
   const [angle, setAngle] = useState<PromoAngle>("problem-solution");
   const [channel, setChannel] = useState("wa");
   const [linkTarget, setLinkTarget] = useState<LinkTargetMode>("marketplace");
@@ -363,6 +431,7 @@ export default function AiStudioPage() {
           const list = data as StudioProduct[];
           setProducts(list);
           setSelectedId((prev) => prev || String(list[0].id));
+          setMultiSelectedIds(list.slice(0, Math.min(3, list.length)).map((p) => p.id));
           setPriceInput(
             list[0].price && list[0].price > 0
               ? formatRupiahDigits(list[0].price)
@@ -380,6 +449,22 @@ export default function AiStudioPage() {
     () => products.find((p) => String(p.id) === selectedId) || null,
     [products, selectedId]
   );
+
+  const multiSelectedProducts = useMemo(() => {
+    const idSet = new Set(multiSelectedIds);
+    return products.filter((p) => idSet.has(p.id));
+  }, [products, multiSelectedIds]);
+
+  const filteredMultiProducts = useMemo(() => {
+    const q = multiSearch.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        (p.category || "").toLowerCase().includes(q) ||
+        (p.marketplace || "").toLowerCase().includes(q)
+    );
+  }, [products, multiSearch]);
 
   const numericPrice = useMemo(() => parseRupiahInput(priceInput), [priceInput]);
 
@@ -413,6 +498,69 @@ export default function AiStudioPage() {
     }
     return aiResult;
   }, [selected, angle, aiResult]);
+
+  const multiGenerated = useMemo(() => {
+    if (multiSelectedProducts.length === 0) return null;
+
+    const plainWaCopy = composeMultiProductCopy({
+      items: multiSelectedProducts,
+      headline: multiHeadline,
+      origin,
+      source: "wa",
+      linkTarget,
+      disclosure,
+      plainMode: true,
+    });
+
+    const formattedCopy = composeMultiProductCopy({
+      items: multiSelectedProducts,
+      headline: multiHeadline,
+      origin,
+      source: channel,
+      linkTarget,
+      disclosure,
+      plainMode: false,
+    });
+
+    const linksOnly = multiSelectedProducts
+      .map((item, idx) => {
+        const catalogUrl = buildCatalogSlugUrl({
+          origin,
+          product: item,
+          source: channel,
+        });
+        const url = resolveTargetLink({
+          linkTarget,
+          catalogLink: catalogUrl,
+          affiliateUrl: item.affiliate_url,
+        });
+        return `${idx + 1}. ${item.name}: ${url}`;
+      })
+      .join("\n");
+
+    return {
+      plainWaCopy,
+      formattedCopy,
+      linksOnly,
+      waShareUrl: `https://wa.me/?text=${encodeURIComponent(plainWaCopy)}`,
+      tgShareUrl: `https://t.me/share/url?url=${encodeURIComponent(
+        origin
+      )}&text=${encodeURIComponent(plainWaCopy)}`,
+    };
+  }, [
+    multiSelectedProducts,
+    multiHeadline,
+    origin,
+    sourceForChannel(channel),
+    linkTarget,
+    disclosure,
+  ]);
+
+  function toggleMultiProduct(id: number) {
+    setMultiSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  }
 
   const videoSearchQuery = useMemo(() => {
     if (!selected) return "";
@@ -884,6 +1032,19 @@ export default function AiStudioPage() {
     window.open(params.targetUrl, "_blank", "noopener,noreferrer");
   }
 
+  async function handleMultiOneClickShare(params: {
+    key: string;
+    label: string;
+    targetUrl: string;
+    text: string;
+  }) {
+    await copyText(params.key, params.text);
+    setShareNotice(
+      `Daftar ${multiSelectedProducts.length} produk sudah disalin untuk ${params.label}! Tinggal tempel (Ctrl+V / Tempel) di status atau postingan.`
+    );
+    window.open(params.targetUrl, "_blank", "noopener,noreferrer");
+  }
+
   async function handleNativeShare() {
     if (!selected || !generated) return;
     setShareNotice(null);
@@ -908,6 +1069,31 @@ export default function AiStudioPage() {
     setTimeout(() => setShareNotice(null), 4000);
   }
 
+  async function handleMultiNativeShare() {
+    if (!multiGenerated) return;
+    setShareNotice(null);
+
+    if (typeof navigator !== "undefined" && navigator.share) {
+      try {
+        await navigator.share({
+          title:
+            multiHeadline.trim() ||
+            `Rekomendasi ${multiSelectedProducts.length} Produk Pilihan`,
+          text: multiGenerated.plainWaCopy,
+        });
+        return;
+      } catch (err) {
+        if ((err as Error)?.name === "AbortError") return;
+      }
+    }
+
+    await copyText("multi-native", multiGenerated.plainWaCopy);
+    setShareNotice(
+      "Daftar multi-produk sudah disalin ke clipboard—tinggal tempel di WhatsApp, Facebook, atau IG!"
+    );
+    setTimeout(() => setShareNotice(null), 4000);
+  }
+
   return (
     <AuthGuard>
       <div className="min-h-screen bg-[#05070f] text-slate-100">
@@ -916,39 +1102,40 @@ export default function AiStudioPage() {
           <div className="flex flex-col justify-between gap-5 border-b border-slate-800/80 pb-6 sm:flex-row sm:items-end">
             <div className="space-y-2">
               <span className="inline-flex items-center rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
-                Studio Konten, Visual & Video • Gemini AI
+                Studio Konten, Koleksi Multi-Link & Visual • Gemini AI
               </span>
               <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
                 AI Studio Promosi
               </h1>
               <p className="max-w-xl text-sm leading-relaxed text-slate-400">
-                Racik hook, caption luwes, teks Status WA polos, atur harga,
-                pilih tujuan link resmi Shopee/marketplace atau katalog
-                terbaca, lalu bagikan ke WA, FB, IG, dan TikTok.
+                Promosikan 1 produk secara mendalam atau centang banyak produk
+                sekaligus untuk 1-klik sebar daftar rekomendasi ke WA, FB, IG,
+                dan TikTok.
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
+            <div className="flex flex-wrap items-center gap-2">
               <button
                 type="button"
-                disabled={!selected || aiGenerating}
-                onClick={handleGenerateWithGemini}
-                className="rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-amber-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:opacity-95 disabled:opacity-50"
+                onClick={() => setWorkMode("single")}
+                className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                  workMode === "single"
+                    ? "bg-amber-400 text-slate-950"
+                    : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                }`}
               >
-                {aiGenerating
-                  ? "⏳ Meracik dengan Gemini..."
-                  : activeAi
-                  ? "✨ Racik Ulang (Gemini AI)"
-                  : "✨ Buat dengan Gemini AI"}
+                🎯 Mode 1 Produk
               </button>
-
               <button
                 type="button"
-                disabled={!generated}
-                onClick={() => generated && copyText("all", generated.fullPackage)}
-                className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-4 py-2.5 text-sm font-semibold text-amber-200 transition hover:bg-amber-500/20 disabled:opacity-50"
+                onClick={() => setWorkMode("multi")}
+                className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                  workMode === "multi"
+                    ? "bg-emerald-400 text-slate-950"
+                    : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                }`}
               >
-                {copiedKey === "all" ? "✓ Paket Tersalin" : "Salin Paket"}
+                ☑️ Multi-Select & 1-Klik Sebar ({multiSelectedIds.length})
               </button>
             </div>
           </div>
@@ -969,12 +1156,312 @@ export default function AiStudioPage() {
             <div className="rounded-3xl border border-slate-800/80 bg-slate-900/50 p-8 text-center text-sm text-slate-400">
               Memuat katalog produk...
             </div>
-          ) : !generated || !selected ? (
+          ) : products.length === 0 ? (
             <div className="rounded-3xl border border-slate-800/80 bg-slate-900/50 p-8 text-center text-sm text-slate-300">
               Belum ada produk. Tambahkan dulu di menu <strong>Produk</strong>.
             </div>
-          ) : (
+          ) : workMode === "multi" ? (
+            /* ==================== MODE MULTI-SELECT & 1-KLIK SEBAR ==================== */
+            <section className="space-y-5">
+              <div className={cardClass}>
+                <div className="flex flex-wrap items-center justify-between gap-3">
+                  <div>
+                    <h2 className="text-base font-bold text-white">
+                      Pilih Banyak Produk untuk 1-Klik Sebar
+                    </h2>
+                    <p className="text-xs text-slate-400">
+                      Centang produk yang ingin digabungkan dalam satu daftar
+                      rekomendasi siap tempel.
+                    </p>
+                  </div>
+
+                  <div className="flex flex-wrap gap-2">
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setMultiSelectedIds(products.map((p) => p.id))
+                      }
+                      className={copyBtn}
+                    >
+                      Pilih Semua ({products.length})
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setMultiSelectedIds([])}
+                      className={copyBtn}
+                    >
+                      Kosongkan
+                    </button>
+                  </div>
+                </div>
+
+                {/* Pengaturan Tujuan Link & Judul Koleksi */}
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label className={labelClass}>
+                      Judul Koleksi / Hook Daftar
+                    </label>
+                    <input
+                      type="text"
+                      value={multiHeadline}
+                      onChange={(e) => setMultiHeadline(e.target.value)}
+                      placeholder="Contoh: 5 Perlengkapan Dapur Praktis di Bawah 50 Ribu"
+                      className={fieldClass}
+                    />
+                  </div>
+
+                  <div className="space-y-1.5">
+                    <label className={labelClass}>Tujuan Link di Daftar</label>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setLinkTarget("marketplace")}
+                        className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                          linkTarget === "marketplace"
+                            ? "bg-orange-500 text-slate-950"
+                            : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                        }`}
+                      >
+                        Link Resmi Shopee / Marketplace
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLinkTarget("catalog")}
+                        className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                          linkTarget === "catalog"
+                            ? "bg-amber-400 text-slate-950"
+                            : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                        }`}
+                      >
+                        Link Katalog + Tracking
+                      </button>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Pencarian & Daftar Checkbox Produk */}
+                <div className="space-y-2.5">
+                  <input
+                    type="text"
+                    value={multiSearch}
+                    onChange={(e) => setMultiSearch(e.target.value)}
+                    placeholder="Cari nama produk atau kategori untuk dicentang..."
+                    className={fieldClass}
+                  />
+
+                  <div className="grid max-h-80 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
+                    {filteredMultiProducts.map((item) => {
+                      const checked = multiSelectedIds.includes(item.id);
+                      const hasLink = Boolean(item.affiliate_url?.trim());
+                      return (
+                        <label
+                          key={item.id}
+                          className={`flex cursor-pointer items-start gap-3 rounded-2xl border p-3 transition ${
+                            checked
+                              ? "border-emerald-400/50 bg-emerald-500/10"
+                              : "border-slate-800 bg-slate-950/70 hover:border-slate-700"
+                          }`}
+                        >
+                          <input
+                            type="checkbox"
+                            checked={checked}
+                            onChange={() => toggleMultiProduct(item.id)}
+                            className="mt-1 h-4 w-4 accent-emerald-400"
+                          />
+                          <div className="min-w-0 flex-1 space-y-1">
+                            <p className="truncate text-sm font-semibold text-slate-100">
+                              {item.name}
+                            </p>
+                            <div className="flex flex-wrap items-center gap-2 text-[11px] text-slate-400">
+                              <span>{item.marketplace || "Shopee"}</span>
+                              {item.price && item.price > 0 ? (
+                                <span className="font-semibold text-amber-300">
+                                  Rp {item.price.toLocaleString("id-ID")}
+                                </span>
+                              ) : null}
+                              {!hasLink && (
+                                <span className="text-rose-300">
+                                  (Link marketplace kosong)
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </label>
+                      );
+                    })}
+                  </div>
+                </div>
+
+                {/* Tombol 1-Klik Sebar Multi-Produk */}
+                {multiGenerated ? (
+                  <div className="space-y-3 border-t border-slate-800/80 pt-4">
+                    <p className="text-xs font-medium uppercase tracking-wider text-emerald-300">
+                      1-Klik Sebar ({multiSelectedProducts.length} Produk Terpilih)
+                    </p>
+                    <div className="flex flex-wrap gap-2.5">
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleMultiOneClickShare({
+                            key: "multi-wa",
+                            label: "WhatsApp (Status / Chat)",
+                            targetUrl: multiGenerated.waShareUrl,
+                            text: multiGenerated.plainWaCopy,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-4 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300"
+                      >
+                        {copiedKey === "multi-wa"
+                          ? "✓ Disalin • Buka WA"
+                          : "🟢 1-Klik Sebar ke WA"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleMultiOneClickShare({
+                            key: "multi-fb",
+                            label: "Facebook / Status FB",
+                            targetUrl: "https://www.facebook.com/",
+                            text: multiGenerated.plainWaCopy,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-500"
+                      >
+                        {copiedKey === "multi-fb"
+                          ? "✓ Disalin • Buka FB"
+                          : "📘 1-Klik Sebar ke FB"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleMultiOneClickShare({
+                            key: "multi-ig",
+                            label: "Instagram",
+                            targetUrl: "https://www.instagram.com/",
+                            text: multiGenerated.plainWaCopy,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-pink-500 via-rose-500 to-amber-400 px-4 py-2.5 text-xs font-semibold text-slate-950 transition hover:opacity-95"
+                      >
+                        {copiedKey === "multi-ig"
+                          ? "✓ Disalin • Buka IG"
+                          : "📸 1-Klik ke IG"}
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          handleMultiOneClickShare({
+                            key: "multi-tiktok",
+                            label: "TikTok",
+                            targetUrl: "https://www.tiktok.com/",
+                            text: multiGenerated.plainWaCopy,
+                          })
+                        }
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-600 bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:border-slate-500 hover:bg-slate-800"
+                      >
+                        {copiedKey === "multi-tiktok"
+                          ? "✓ Disalin • Buka TikTok"
+                          : "🎵 1-Klik ke TikTok"}
+                      </button>
+
+                      <a
+                        href={multiGenerated.tgShareUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
+                      >
+                        Telegram →
+                      </a>
+
+                      <button
+                        type="button"
+                        onClick={handleMultiNativeShare}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-2.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
+                      >
+                        📱 Share HP
+                      </button>
+
+                      <button
+                        type="button"
+                        onClick={() =>
+                          copyText("multi-links", multiGenerated.linksOnly)
+                        }
+                        className={copyBtn}
+                      >
+                        {copiedKey === "multi-links"
+                          ? "✓ Link Tersalin"
+                          : "Salin Link Saja"}
+                      </button>
+                    </div>
+
+                    {shareNotice && (
+                      <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
+                        {shareNotice}
+                      </p>
+                    )}
+
+                    <div className="space-y-2 pt-2">
+                      <div className="flex items-center justify-between">
+                        <span className="text-xs font-semibold uppercase tracking-wider text-emerald-300">
+                          Pratinjau Daftar Siap Sebar (Polos Tanpa Asterisk)
+                        </span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            copyText("multi-preview", multiGenerated.plainWaCopy)
+                          }
+                          className={copyBtn}
+                        >
+                          {copiedKey === "multi-preview"
+                            ? "✓ Tersalin"
+                            : "Salin Teks Daftar"}
+                        </button>
+                      </div>
+                      <pre className="whitespace-pre-wrap rounded-2xl border border-slate-800/80 bg-slate-950/80 p-4 font-sans text-xs leading-relaxed text-slate-200 sm:text-sm">
+                        {multiGenerated.plainWaCopy}
+                      </pre>
+                    </div>
+                  </div>
+                ) : (
+                  <p className="rounded-2xl border border-slate-800 bg-slate-950/70 p-4 text-center text-xs text-slate-400">
+                    Centang minimal 1 produk di atas untuk membuat paket sebar
+                    otomatis.
+                  </p>
+                )}
+              </div>
+            </section>
+          ) : !generated || !selected ? null : (
+            /* ==================== MODE 1 PRODUK (DETAIL + GEMINI + MEDIA) ==================== */
             <>
+              <div className="flex flex-wrap items-center justify-end gap-2.5">
+                <button
+                  type="button"
+                  disabled={!selected || aiGenerating}
+                  onClick={handleGenerateWithGemini}
+                  className="rounded-xl bg-gradient-to-r from-indigo-500 via-purple-500 to-amber-500 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-500/25 transition hover:opacity-95 disabled:opacity-50"
+                >
+                  {aiGenerating
+                    ? "⏳ Meracik dengan Gemini..."
+                    : activeAi
+                    ? "✨ Racik Ulang (Gemini AI)"
+                    : "✨ Buat dengan Gemini AI"}
+                </button>
+
+                <button
+                  type="button"
+                  disabled={!generated}
+                  onClick={() =>
+                    generated && copyText("all", generated.fullPackage)
+                  }
+                  className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-4 py-2.5 text-sm font-semibold text-amber-200 transition hover:bg-amber-500/20 disabled:opacity-50"
+                >
+                  {copiedKey === "all" ? "✓ Paket Tersalin" : "Salin Paket"}
+                </button>
+              </div>
+
               <section className={cardClass}>
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div className="space-y-1.5">
@@ -1302,25 +1789,12 @@ export default function AiStudioPage() {
                       📱 Share HP / Aplikasi Lain
                     </button>
                   </div>
-                  <p className="text-[11px] text-slate-500">
-                    Default memakai <strong>Link Resmi Marketplace</strong> agar
-                    calon pembeli langsung melihat domain resmi Shopee tanpa
-                    rasa curiga.
-                  </p>
                   {shareNotice && (
                     <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
                       {shareNotice}
                     </p>
                   )}
                 </div>
-
-                {linkTarget === "catalog" && origin.includes("localhost") && (
-                  <p className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-                    Link katalog masih memakai localhost, jadi belum bisa dibuka
-                    orang lain. Isi NEXT_PUBLIC_SITE_URL dengan domain publik
-                    setelah deploy.
-                  </p>
-                )}
               </section>
 
               <section className="grid gap-4">
@@ -1442,7 +1916,7 @@ export default function AiStudioPage() {
                     </div>
                   </div>
 
-                  {/* Kolom Sisipan Link Video Produk (Selalu Tersedia & Ikut Tersalin di Paket) */}
+                  {/* Kolom Sisipan Link Video Produk */}
                   <div className="space-y-1.5 rounded-2xl border border-amber-500/25 bg-amber-950/15 p-3.5">
                     <label className="block text-xs font-semibold uppercase tracking-wider text-amber-300">
                       🎥 Sisipkan Link Video Produk (Shopee Video / TikTok / YouTube)
@@ -1660,4 +2134,8 @@ export default function AiStudioPage() {
       </div>
     </AuthGuard>
   );
+}
+
+function sourceForChannel(ch: string): string {
+  return ch || "wa";
 }

@@ -204,6 +204,46 @@ function composeFallbackCopy(params: {
   return { hook, caption };
 }
 
+function composeWaStatusCopy(params: {
+  product: StudioProduct;
+  link: string;
+  customNote: string;
+  disclosure: boolean;
+  price: number;
+  hookOverride?: string;
+}) {
+  const { product, link, customNote, disclosure, price, hookOverride } = params;
+
+  const cleanLine = (text: string) =>
+    text
+      .replace(/[*_`~#]+/g, "")
+      .replace(/[^\p{L}\p{N}\p{P}\p{Z}\n]/gu, "")
+      .replace(/[ \t]+/g, " ")
+      .trim();
+
+  const title = cleanLine(product.name);
+  const summary = cleanLine(
+    hookOverride ||
+      product.description ||
+      `Pilihan praktis di kategori ${product.category || "kebutuhan harian"}.`
+  );
+  const extra = cleanLine(customNote);
+  const priceText =
+    price > 0 ? `Harga sekitar Rp ${price.toLocaleString("id-ID")}` : null;
+  const disclosureText = disclosure ? "Tautan afiliasi" : null;
+
+  return [
+    title,
+    summary,
+    priceText,
+    extra || null,
+    `Cek di sini: ${link}`,
+    disclosureText,
+  ]
+    .filter((line): line is string => Boolean(line))
+    .join("\n");
+}
+
 export default function AiStudioPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -476,6 +516,7 @@ export default function AiStudioPage() {
 
     if (activeAi) {
       hook = activeAi.hook;
+      caption = activeAi.caption;
       const prevCatalogLink = `${origin}/go/${selected.id}?src=${activeAi.channel}`;
       if (caption.includes(prevCatalogLink)) {
         caption = caption.replaceAll(prevCatalogLink, activeLink);
@@ -489,6 +530,21 @@ export default function AiStudioPage() {
         baseVisualPrompt = activeAi.visualPrompt;
       }
     }
+
+    const waStatusLink = resolveTargetLink({
+      linkTarget,
+      catalogLink: `${origin}/go/${selected.id}?src=wa`,
+      affiliateUrl: selected.affiliate_url,
+    });
+
+    const waStatusCopy = composeWaStatusCopy({
+      product: selected,
+      link: waStatusLink,
+      customNote,
+      disclosure,
+      price: numericPrice,
+      hookOverride: activeAi?.hook,
+    });
 
     const visualPrompt = customVisualPrompt.trim() || baseVisualPrompt;
 
@@ -506,6 +562,9 @@ export default function AiStudioPage() {
       ``,
       `[CAPTION]`,
       caption,
+      ``,
+      `[STATUS WA POLOS]`,
+      waStatusCopy,
       ``,
       `[LINK AKTIF (${linkTarget === "marketplace" ? "MARKETPLACE" : "KATALOG"})]`,
       activeLink,
@@ -561,7 +620,7 @@ export default function AiStudioPage() {
 
     const shareUrls = {
       whatsappChat: `https://wa.me/?text=${encodeURIComponent(waPayload.caption)}`,
-      whatsappOpen: `https://wa.me/?text=${encodeURIComponent(waPayload.caption)}`,
+      whatsappOpen: `https://wa.me/?text=${encodeURIComponent(waStatusCopy)}`,
       telegram: `https://t.me/share/url?url=${encodeURIComponent(
         tgPayload.link
       )}&text=${encodeURIComponent(tgPayload.caption)}`,
@@ -573,6 +632,7 @@ export default function AiStudioPage() {
     return {
       hook,
       caption,
+      waStatusCopy,
       visualPrompt,
       activeImageUrl,
       activeVideoLink,
@@ -709,9 +769,9 @@ export default function AiStudioPage() {
 
   async function handleWhatsAppStatusShare() {
     if (!generated) return;
-    await copyText("wa-status", generated.caption);
+    await copyText("wa-status", generated.waStatusCopy);
     setShareNotice(
-      "Caption & link sudah disalin ke clipboard! Di WhatsApp, pilih menu Status / Pembaruan lalu tempel teksnya pada Status Teks atau caption foto/video."
+      "Teks Status WA polos (tanpa asterisk) sudah disalin! Di WhatsApp, buka tab Pembaruan / Status lalu tempel pada Status Teks atau keterangan foto."
     );
     window.open(generated.shareUrls.whatsappOpen, "_blank", "noopener,noreferrer");
   }
@@ -737,7 +797,7 @@ export default function AiStudioPage() {
       try {
         await navigator.share({
           title: selected.name,
-          text: generated.caption,
+          text: generated.waStatusCopy,
           url: activeLink,
         });
         return;
@@ -746,9 +806,9 @@ export default function AiStudioPage() {
       }
     }
 
-    await copyText("native-fallback", generated.caption);
+    await copyText("native-fallback", generated.waStatusCopy);
     setShareNotice(
-      "Browser ini belum mendukung menu Share langsung—caption + link sudah disalin ke clipboard, tinggal tempel di medsos!"
+      "Browser ini belum mendukung menu Share langsung—teks ringkas + link sudah disalin ke clipboard, tinggal tempel di medsos!"
     );
     setTimeout(() => setShareNotice(null), 4000);
   }
@@ -767,8 +827,9 @@ export default function AiStudioPage() {
                 AI Studio Promosi
               </h1>
               <p className="max-w-xl text-sm leading-relaxed text-slate-400">
-                Racik hook, caption luwes, atur harga, pilih tujuan link katalog
-                atau langsung marketplace, lalu bagikan ke WA, FB, IG, dan TikTok.
+                Racik hook, caption luwes, teks Status WA polos, atur harga,
+                pilih tujuan link katalog atau langsung marketplace, lalu bagikan
+                ke WA, FB, IG, dan TikTok.
               </p>
             </div>
 
@@ -926,8 +987,10 @@ export default function AiStudioPage() {
 
                   {linkTarget === "marketplace" && !hasDirectMarketplaceLink && (
                     <p className="text-xs text-amber-300">
-                      Link langsung marketplace belum terisi pada data produk ini—sistem memakai link katalog sebagai cadangan. Isi kolom{" "}
-                      <code>affiliate_url</code> produk di Supabase/edit produk agar link Shopee langsung aktif.
+                      Link langsung marketplace belum terisi pada data produk
+                      ini—sistem memakai link katalog sebagai cadangan. Isi kolom{" "}
+                      <code>affiliate_url</code> produk di Supabase/edit produk
+                      agar link Shopee langsung aktif.
                     </p>
                   )}
                 </div>
@@ -1054,8 +1117,8 @@ export default function AiStudioPage() {
                       className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300"
                     >
                       {copiedKey === "wa-status"
-                        ? "✓ Teks Disalin • Buka Status WA"
-                        : "🟢 Status WA (Salin & Buka)"}
+                        ? "✓ Teks Polos Disalin • Buka WA"
+                        : "🟢 Status WA Polos (Salin & Buka)"}
                     </button>
 
                     <a
@@ -1128,9 +1191,9 @@ export default function AiStudioPage() {
                     </button>
                   </div>
                   <p className="text-[11px] text-slate-500">
-                    WhatsApp tidak menyediakan URL langsung ke layar buat Status; tombol{" "}
-                    <strong>Status WA</strong> menyalin teks siap tempel ke clipboard dan membuka WhatsApp agar tinggal ditempel ke Status. Untuk{" "}
-                    <strong>IG</strong> dan <strong>TikTok</strong>, teks & link otomatis tersalin sebelum membuka aplikasi/situs tujuan.
+                    Tombol <strong>Status WA Polos</strong> otomatis membersihkan
+                    tanda asterisk dan simbol berlebih sebelum menyalin ke
+                    clipboard dan membuka WhatsApp.
                   </p>
                   {shareNotice && (
                     <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
@@ -1141,9 +1204,9 @@ export default function AiStudioPage() {
 
                 {linkTarget === "catalog" && origin.includes("localhost") && (
                   <p className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-                    Link katalog masih memakai localhost, jadi belum bisa dibuka orang
-                    lain. Isi NEXT_PUBLIC_SITE_URL dengan domain publik setelah
-                    deploy.
+                    Link katalog masih memakai localhost, jadi belum bisa dibuka
+                    orang lain. Isi NEXT_PUBLIC_SITE_URL dengan domain publik
+                    setelah deploy.
                   </p>
                 )}
               </section>
@@ -1170,7 +1233,29 @@ export default function AiStudioPage() {
                 <div className={cardClass}>
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="text-sm font-semibold uppercase tracking-wider text-emerald-300">
-                      Caption + Link Aktif
+                      Teks Status WA Polos (Tanpa Asterisk)
+                    </h2>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        copyText("wa-status-box", generated.waStatusCopy)
+                      }
+                      className={copyBtn}
+                    >
+                      {copiedKey === "wa-status-box"
+                        ? "✓ Tersalin"
+                        : "Salin Status WA"}
+                    </button>
+                  </div>
+                  <pre className="whitespace-pre-wrap rounded-2xl border border-slate-800/80 bg-slate-950/80 p-4 font-sans text-xs leading-relaxed text-slate-200 sm:text-sm">
+                    {generated.waStatusCopy}
+                  </pre>
+                </div>
+
+                <div className={cardClass}>
+                  <div className="flex items-center justify-between gap-2">
+                    <h2 className="text-sm font-semibold uppercase tracking-wider text-sky-300">
+                      Caption Lengkap + Link Aktif
                     </h2>
                     <button
                       type="button"

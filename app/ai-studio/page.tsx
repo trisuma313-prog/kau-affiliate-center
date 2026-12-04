@@ -41,6 +41,8 @@ const CHANNELS = [
   { key: "share", label: "Bagikan umum" },
 ];
 
+const MAX_REASONABLE_PRICE = 1_000_000_000;
+
 const fieldClass =
   "w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition focus:border-amber-400/60 focus:outline-none";
 const labelClass =
@@ -52,7 +54,22 @@ const copyBtn =
 
 function parseRupiahInput(raw: string): number {
   const digits = raw.replace(/[^\d]/g, "");
-  return digits ? Number(digits) : 0;
+  if (!digits) return 0;
+
+  const value = Number(digits);
+  if (
+    !Number.isSafeInteger(value) ||
+    value < 0 ||
+    value > MAX_REASONABLE_PRICE
+  ) {
+    return 0;
+  }
+  return value;
+}
+
+function formatRupiahDigits(value: number): string {
+  if (!value || value <= 0) return "";
+  return value.toLocaleString("id-ID");
 }
 
 function compressImageToDataUrl(file: File, maxSize = 800): Promise<string> {
@@ -193,6 +210,7 @@ export default function AiStudioPage() {
   const [priceInput, setPriceInput] = useState<string>("");
   const [savingPrice, setSavingPrice] = useState<boolean>(false);
   const [priceNotice, setPriceNotice] = useState<string | null>(null);
+  const [priceError, setPriceError] = useState<string | null>(null);
 
   // State Gemini AI
   const [aiGenerating, setAiGenerating] = useState(false);
@@ -234,7 +252,9 @@ export default function AiStudioPage() {
           setProducts(list);
           setSelectedId((prev) => prev || String(list[0].id));
           setPriceInput(
-            list[0].price && list[0].price > 0 ? String(list[0].price) : ""
+            list[0].price && list[0].price > 0
+              ? formatRupiahDigits(list[0].price)
+              : ""
           );
         }
         setLoading(false);
@@ -285,10 +305,43 @@ export default function AiStudioPage() {
     )}`;
   }, [videoSearchQuery]);
 
+  async function handlePastePriceFromClipboard() {
+    setPriceError(null);
+    setPriceNotice(null);
+    try {
+      const text = await navigator.clipboard.readText();
+      const parsed = parseRupiahInput(text);
+      if (parsed <= 0) {
+        setPriceError(
+          "Tidak ditemukan angka harga yang valid di clipboard. Salin teks harga dari marketplace lalu coba lagi."
+        );
+        return;
+      }
+      setPriceInput(formatRupiahDigits(parsed));
+      setPriceNotice(
+        `✓ Terbaca Rp ${parsed.toLocaleString("id-ID")} — klik "Simpan Harga" untuk menyimpan.`
+      );
+    } catch {
+      setPriceError(
+        "Izin tempel otomatis ditolak browser—klik kolom harga lalu tekan Ctrl+V / Tempel."
+      );
+    }
+  }
+
   async function handleSavePrice() {
     if (!selected) return;
     setSavingPrice(true);
     setPriceNotice(null);
+    setPriceError(null);
+
+    const hasDigits = /\d/.test(priceInput);
+    if (hasDigits && numericPrice <= 0) {
+      setSavingPrice(false);
+      setPriceError(
+        "Nominal harga tidak valid atau melebihi batas wajar. Periksa kembali angka yang ditempel."
+      );
+      return;
+    }
 
     const { error } = await supabase
       .from("products")
@@ -298,10 +351,11 @@ export default function AiStudioPage() {
     setSavingPrice(false);
 
     if (error) {
-      setPriceNotice(`Gagal menyimpan harga: ${error.message}`);
+      setPriceError(`Gagal menyimpan harga: ${error.message}`);
       return;
     }
 
+    setPriceInput(numericPrice > 0 ? formatRupiahDigits(numericPrice) : "");
     setProducts((prev) =>
       prev.map((p) =>
         p.id === selected.id ? { ...p, price: numericPrice } : p
@@ -700,10 +754,11 @@ export default function AiStudioPage() {
                         setSelectedId(nextId);
                         setPriceInput(
                           found?.price && found.price > 0
-                            ? String(found.price)
+                            ? formatRupiahDigits(found.price)
                             : ""
                         );
                         setPriceNotice(null);
+                        setPriceError(null);
                         setPastedImageUrl("");
                         setVideoRefUrl("");
                         setCustomVisualPrompt("");
@@ -771,10 +826,25 @@ export default function AiStudioPage() {
                         type="text"
                         inputMode="numeric"
                         value={priceInput}
-                        onChange={(e) => setPriceInput(e.target.value)}
-                        placeholder="Contoh: 75000"
+                        onChange={(e) => {
+                          setPriceInput(e.target.value);
+                          setPriceError(null);
+                        }}
+                        onBlur={() => {
+                          if (numericPrice > 0) {
+                            setPriceInput(formatRupiahDigits(numericPrice));
+                          }
+                        }}
+                        placeholder="Contoh: 45.079 atau Rp 45.079"
                         className={fieldClass}
                       />
+                      <button
+                        type="button"
+                        onClick={handlePastePriceFromClipboard}
+                        className="shrink-0 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-amber-400/40 hover:bg-slate-800"
+                      >
+                        Tempel
+                      </button>
                       <button
                         type="button"
                         disabled={savingPrice}
@@ -791,6 +861,9 @@ export default function AiStudioPage() {
                           Rp {numericPrice.toLocaleString("id-ID")}
                         </span>
                       </p>
+                    )}
+                    {priceError && (
+                      <p className="text-xs text-rose-300">{priceError}</p>
                     )}
                     {priceNotice && (
                       <p className="text-xs text-emerald-300">{priceNotice}</p>

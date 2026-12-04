@@ -87,6 +87,22 @@ function resolveTargetLink(params: {
   return params.catalogLink;
 }
 
+function sanitizeShareUrl(raw: string): string {
+  const trimmed = raw.trim();
+  const mdMatch = trimmed.match(/\((https?:\/\/[^\s)]+)\)/i);
+  const candidate = mdMatch?.[1] || trimmed;
+
+  try {
+    const parsed = new URL(candidate);
+    if (parsed.protocol === "https:" || parsed.protocol === "http:") {
+      return parsed.toString();
+    }
+  } catch {
+    // Abaikan jika bukan URL valid
+  }
+  return "";
+}
+
 function compressImageToDataUrl(file: File, maxSize = 800): Promise<string> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
@@ -617,6 +633,11 @@ export default function AiStudioPage() {
     const waPayload = swapSource("wa");
     const tgPayload = swapSource("tg");
     const fbPayload = swapSource("fb");
+    const cleanFbUrl = sanitizeShareUrl(fbPayload.link);
+    const cleanFbQuote = fbPayload.hook
+      .replace(/[*_`~#]+/g, "")
+      .slice(0, 240)
+      .trim();
 
     const shareUrls = {
       whatsappChat: `https://wa.me/?text=${encodeURIComponent(waPayload.caption)}`,
@@ -624,9 +645,11 @@ export default function AiStudioPage() {
       telegram: `https://t.me/share/url?url=${encodeURIComponent(
         tgPayload.link
       )}&text=${encodeURIComponent(tgPayload.caption)}`,
-      facebook: `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
-        fbPayload.link
-      )}&quote=${encodeURIComponent(fbPayload.hook)}`,
+      facebook: cleanFbUrl
+        ? `https://www.facebook.com/sharer/sharer.php?u=${encodeURIComponent(
+            cleanFbUrl
+          )}&quote=${encodeURIComponent(cleanFbQuote)}`
+        : "https://www.facebook.com/",
     };
 
     return {
@@ -777,14 +800,14 @@ export default function AiStudioPage() {
   }
 
   async function handleSocialAppShare(params: {
-    key: "ig" | "tiktok";
+    key: "fb" | "ig" | "tiktok";
     appLabel: string;
     targetUrl: string;
     payloadText: string;
   }) {
     await copyText(params.key, params.payloadText);
     setShareNotice(
-      `Paket teks & link sudah disalin untuk ${params.appLabel}! Silakan buat Story/Post/Video lalu tempel teks atau link ke kolom caption/stiker tautan.`
+      `Paket teks & link sudah disalin untuk ${params.appLabel}! Silakan buat Story/Post/Status lalu tempel teks atau link ke kolom caption/stiker tautan.`
     );
     window.open(params.targetUrl, "_blank", "noopener,noreferrer");
   }
@@ -1130,13 +1153,30 @@ export default function AiStudioPage() {
                       Chat WA →
                     </a>
 
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleSocialAppShare({
+                          key: "fb",
+                          appLabel: "Facebook / Status FB",
+                          targetUrl: "https://www.facebook.com/",
+                          payloadText: generated.waStatusCopy,
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-500"
+                    >
+                      {copiedKey === "fb"
+                        ? "✓ Disalin • Buka FB"
+                        : "📘 Status / Post FB (Salin & Buka)"}
+                    </button>
+
                     <a
                       href={generated.shareUrls.facebook}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-500"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-blue-500/40 bg-blue-500/15 px-4 py-2 text-xs font-semibold text-blue-200 transition hover:bg-blue-500/25"
                     >
-                      Facebook / Status FB →
+                      Sharer FB →
                     </a>
 
                     <button
@@ -1191,9 +1231,8 @@ export default function AiStudioPage() {
                     </button>
                   </div>
                   <p className="text-[11px] text-slate-500">
-                    Tombol <strong>Status WA Polos</strong> otomatis membersihkan
-                    tanda asterisk dan simbol berlebih sebelum menyalin ke
-                    clipboard dan membuka WhatsApp.
+                    Gunakan <strong>Status / Post FB (Salin & Buka)</strong> jika
+                    dialog Sharer FB menolak tautan pendek atau sedang error.
                   </p>
                   {shareNotice && (
                     <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">

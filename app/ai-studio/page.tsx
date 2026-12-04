@@ -11,6 +11,8 @@ type PromoAngle =
   | "honest-review"
   | "short-video";
 
+type LinkTargetMode = "catalog" | "marketplace";
+
 interface StudioProduct {
   id: number;
   name: string;
@@ -19,6 +21,7 @@ interface StudioProduct {
   description: string | null;
   image_url: string | null;
   price: number | null;
+  affiliate_url: string | null;
 }
 
 interface AiCopyResult {
@@ -70,6 +73,18 @@ function parseRupiahInput(raw: string): number {
 function formatRupiahDigits(value: number): string {
   if (!value || value <= 0) return "";
   return value.toLocaleString("id-ID");
+}
+
+function resolveTargetLink(params: {
+  linkTarget: LinkTargetMode;
+  catalogLink: string;
+  affiliateUrl: string | null | undefined;
+}): string {
+  if (params.linkTarget === "marketplace") {
+    const cleanAffiliate = params.affiliateUrl?.trim();
+    if (cleanAffiliate) return cleanAffiliate;
+  }
+  return params.catalogLink;
 }
 
 function compressImageToDataUrl(file: File, maxSize = 800): Promise<string> {
@@ -196,6 +211,7 @@ export default function AiStudioPage() {
   const [selectedId, setSelectedId] = useState("");
   const [angle, setAngle] = useState<PromoAngle>("problem-solution");
   const [channel, setChannel] = useState("wa");
+  const [linkTarget, setLinkTarget] = useState<LinkTargetMode>("catalog");
   const [customNote, setCustomNote] = useState("");
   const [disclosure, setDisclosure] = useState(true);
   const [origin, setOrigin] = useState(
@@ -239,7 +255,9 @@ export default function AiStudioPage() {
     let mounted = true;
     supabase
       .from("products")
-      .select("id, name, category, marketplace, description, image_url, price")
+      .select(
+        "id, name, category, marketplace, description, image_url, price, affiliate_url"
+      )
       .order("id", { ascending: false })
       .then(({ data, error }) => {
         if (!mounted) return;
@@ -271,10 +289,21 @@ export default function AiStudioPage() {
 
   const numericPrice = useMemo(() => parseRupiahInput(priceInput), [priceInput]);
 
-  const trackingLink = useMemo(
+  const catalogTrackingLink = useMemo(
     () => (selected ? `${origin}/go/${selected.id}?src=${channel}` : ""),
     [selected, origin, channel]
   );
+
+  const hasDirectMarketplaceLink = Boolean(selected?.affiliate_url?.trim());
+
+  const activeLink = useMemo(() => {
+    if (!selected) return "";
+    return resolveTargetLink({
+      linkTarget,
+      catalogLink: catalogTrackingLink,
+      affiliateUrl: selected.affiliate_url,
+    });
+  }, [selected, linkTarget, catalogTrackingLink]);
 
   const activeAi = useMemo(() => {
     if (!selected || !aiResult) return null;
@@ -392,7 +421,7 @@ export default function AiStudioPage() {
           description: selected.description,
           price: numericPrice,
           customNote,
-          trackingLink,
+          trackingLink: activeLink,
           disclosure,
           angle,
         }),
@@ -432,7 +461,7 @@ export default function AiStudioPage() {
     const fallback = composeFallbackCopy({
       product: selected,
       angle,
-      link: trackingLink,
+      link: activeLink,
       customNote,
       disclosure,
       price: numericPrice,
@@ -447,10 +476,15 @@ export default function AiStudioPage() {
 
     if (activeAi) {
       hook = activeAi.hook;
-      const prevLink = `${origin}/go/${selected.id}?src=${activeAi.channel}`;
-      caption = activeAi.caption.includes(prevLink)
-        ? activeAi.caption.replaceAll(prevLink, trackingLink)
-        : activeAi.caption;
+      const prevCatalogLink = `${origin}/go/${selected.id}?src=${activeAi.channel}`;
+      if (caption.includes(prevCatalogLink)) {
+        caption = caption.replaceAll(prevCatalogLink, activeLink);
+      } else if (
+        selected.affiliate_url?.trim() &&
+        caption.includes(selected.affiliate_url.trim())
+      ) {
+        caption = caption.replaceAll(selected.affiliate_url.trim(), activeLink);
+      }
       if (activeAi.visualPrompt) {
         baseVisualPrompt = activeAi.visualPrompt;
       }
@@ -473,6 +507,9 @@ export default function AiStudioPage() {
       `[CAPTION]`,
       caption,
       ``,
+      `[LINK AKTIF (${linkTarget === "marketplace" ? "MARKETPLACE" : "KATALOG"})]`,
+      activeLink,
+      ``,
       `[PROMPT VISUAL]`,
       visualPrompt,
       ``,
@@ -481,14 +518,32 @@ export default function AiStudioPage() {
     ].join("\n");
 
     const swapSource = (targetSrc: string) => {
-      const targetLink = `${origin}/go/${selected.id}?src=${targetSrc}`;
+      const targetCatalog = `${origin}/go/${selected.id}?src=${targetSrc}`;
+      const targetLink = resolveTargetLink({
+        linkTarget,
+        catalogLink: targetCatalog,
+        affiliateUrl: selected.affiliate_url,
+      });
+
       if (activeAi) {
-        const prevLink = `${origin}/go/${selected.id}?src=${activeAi.channel}`;
-        const swappedCaption = activeAi.caption.includes(prevLink)
-          ? activeAi.caption.replaceAll(prevLink, targetLink)
-          : `${activeAi.caption}\n${targetLink}`;
+        const prevCatalog = `${origin}/go/${selected.id}?src=${activeAi.channel}`;
+        let swappedCaption = activeAi.caption;
+        if (swappedCaption.includes(prevCatalog)) {
+          swappedCaption = swappedCaption.replaceAll(prevCatalog, targetLink);
+        } else if (
+          selected.affiliate_url?.trim() &&
+          swappedCaption.includes(selected.affiliate_url.trim())
+        ) {
+          swappedCaption = swappedCaption.replaceAll(
+            selected.affiliate_url.trim(),
+            targetLink
+          );
+        } else {
+          swappedCaption = `${swappedCaption}\n${targetLink}`;
+        }
         return { hook: activeAi.hook, caption: swappedCaption, link: targetLink };
       }
+
       const fb = composeFallbackCopy({
         product: selected,
         angle,
@@ -505,7 +560,8 @@ export default function AiStudioPage() {
     const fbPayload = swapSource("fb");
 
     const shareUrls = {
-      whatsapp: `https://wa.me/?text=${encodeURIComponent(waPayload.caption)}`,
+      whatsappChat: `https://wa.me/?text=${encodeURIComponent(waPayload.caption)}`,
+      whatsappOpen: `https://wa.me/?text=${encodeURIComponent(waPayload.caption)}`,
       telegram: `https://t.me/share/url?url=${encodeURIComponent(
         tgPayload.link
       )}&text=${encodeURIComponent(tgPayload.caption)}`,
@@ -528,7 +584,8 @@ export default function AiStudioPage() {
     selected,
     angle,
     customNote,
-    trackingLink,
+    activeLink,
+    linkTarget,
     disclosure,
     origin,
     activeAi,
@@ -650,6 +707,28 @@ export default function AiStudioPage() {
     }
   }
 
+  async function handleWhatsAppStatusShare() {
+    if (!generated) return;
+    await copyText("wa-status", generated.caption);
+    setShareNotice(
+      "Caption & link sudah disalin ke clipboard! Di WhatsApp, pilih menu Status / Pembaruan lalu tempel teksnya pada Status Teks atau caption foto/video."
+    );
+    window.open(generated.shareUrls.whatsappOpen, "_blank", "noopener,noreferrer");
+  }
+
+  async function handleSocialAppShare(params: {
+    key: "ig" | "tiktok";
+    appLabel: string;
+    targetUrl: string;
+    payloadText: string;
+  }) {
+    await copyText(params.key, params.payloadText);
+    setShareNotice(
+      `Paket teks & link sudah disalin untuk ${params.appLabel}! Silakan buat Story/Post/Video lalu tempel teks atau link ke kolom caption/stiker tautan.`
+    );
+    window.open(params.targetUrl, "_blank", "noopener,noreferrer");
+  }
+
   async function handleNativeShare() {
     if (!selected || !generated) return;
     setShareNotice(null);
@@ -659,7 +738,7 @@ export default function AiStudioPage() {
         await navigator.share({
           title: selected.name,
           text: generated.caption,
-          url: trackingLink,
+          url: activeLink,
         });
         return;
       } catch (err) {
@@ -688,8 +767,8 @@ export default function AiStudioPage() {
                 AI Studio Promosi
               </h1>
               <p className="max-w-xl text-sm leading-relaxed text-slate-400">
-                Racik hook, caption luwes, atur harga, pasang foto produk, dan
-                sisipkan link video produk terkait dari satu halaman.
+                Racik hook, caption luwes, atur harga, pilih tujuan link katalog
+                atau langsung marketplace, lalu bagikan ke WA, FB, IG, dan TikTok.
               </p>
             </div>
 
@@ -815,6 +894,44 @@ export default function AiStudioPage() {
                   </div>
                 </div>
 
+                {/* Pilihan Jenis Link: Katalog vs Langsung Marketplace */}
+                <div className="space-y-2 rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className={labelClass}>Tujuan Link yang Dikirim</span>
+                    <div className="flex flex-wrap gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setLinkTarget("catalog")}
+                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                          linkTarget === "catalog"
+                            ? "bg-amber-400 text-slate-950"
+                            : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                        }`}
+                      >
+                        Link Katalog (?src={channel})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLinkTarget("marketplace")}
+                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                          linkTarget === "marketplace"
+                            ? "bg-orange-500 text-slate-950"
+                            : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                        }`}
+                      >
+                        Langsung Shopee / Marketplace
+                      </button>
+                    </div>
+                  </div>
+
+                  {linkTarget === "marketplace" && !hasDirectMarketplaceLink && (
+                    <p className="text-xs text-amber-300">
+                      Link langsung marketplace belum terisi pada data produk ini—sistem memakai link katalog sebagai cadangan. Isi kolom{" "}
+                      <code>affiliate_url</code> produk di Supabase/edit produk agar link Shopee langsung aktif.
+                    </p>
+                  )}
+                </div>
+
                 {/* Kolom Harga Produk & Simpan Cepat */}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
@@ -910,40 +1027,44 @@ export default function AiStudioPage() {
 
                 <div className="flex flex-col justify-between gap-2 border-t border-slate-800/80 pt-4 text-xs sm:flex-row sm:items-center">
                   <span className="min-w-0 break-all text-slate-400">
-                    Link aktif:{" "}
-                    <code className="text-amber-300">{trackingLink}</code>
+                    Link aktif (
+                    {linkTarget === "marketplace"
+                      ? "Langsung Marketplace"
+                      : "Katalog"}
+                    ): <code className="text-amber-300">{activeLink}</code>
                   </span>
                   <button
                     type="button"
-                    onClick={() => copyText("link", trackingLink)}
+                    onClick={() => copyText("link", activeLink)}
                     className="self-start font-semibold text-amber-300 transition hover:text-amber-200 sm:self-auto"
                   >
                     {copiedKey === "link" ? "✓ Tersalin" : "Salin Link"}
                   </button>
                 </div>
 
-                {/* Tombol 1-Klik Bagikan Langsung ke Media Sosial */}
+                {/* Tombol Bagikan ke Status WA, Kontak WA, FB, IG & TikTok */}
                 <div className="space-y-2.5 border-t border-slate-800/80 pt-4">
                   <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-                    1-Klik Bagikan Langsung ke Medsos
+                    Bagikan ke Status WA, Kontak WA, FB, IG & TikTok
                   </p>
                   <div className="flex flex-wrap gap-2.5">
-                    <a
-                      href={generated.shareUrls.whatsapp}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-400"
+                    <button
+                      type="button"
+                      onClick={handleWhatsAppStatusShare}
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300"
                     >
-                      WhatsApp →
-                    </a>
+                      {copiedKey === "wa-status"
+                        ? "✓ Teks Disalin • Buka Status WA"
+                        : "🟢 Status WA (Salin & Buka)"}
+                    </button>
 
                     <a
-                      href={generated.shareUrls.telegram}
+                      href={generated.shareUrls.whatsappChat}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25"
                     >
-                      Telegram →
+                      Chat WA →
                     </a>
 
                     <a
@@ -952,7 +1073,50 @@ export default function AiStudioPage() {
                       rel="noopener noreferrer"
                       className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-500"
                     >
-                      Facebook →
+                      Facebook / Status FB →
+                    </a>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleSocialAppShare({
+                          key: "ig",
+                          appLabel: "Instagram (Story / Feed)",
+                          targetUrl: "https://www.instagram.com/",
+                          payloadText: `${generated.caption}\n${activeLink}`,
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-pink-500 via-rose-500 to-amber-400 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:opacity-95"
+                    >
+                      {copiedKey === "ig"
+                        ? "✓ Disalin • Buka IG"
+                        : "📸 IG Story / Feed (Salin & Buka)"}
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() =>
+                        handleSocialAppShare({
+                          key: "tiktok",
+                          appLabel: "TikTok",
+                          targetUrl: "https://www.tiktok.com/",
+                          payloadText: `${generated.caption}\n${activeLink}`,
+                        })
+                      }
+                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-600 bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:border-slate-500 hover:bg-slate-800"
+                    >
+                      {copiedKey === "tiktok"
+                        ? "✓ Disalin • Buka TikTok"
+                        : "🎵 TikTok (Salin & Buka)"}
+                    </button>
+
+                    <a
+                      href={generated.shareUrls.telegram}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
+                    >
+                      Telegram →
                     </a>
 
                     <button
@@ -964,9 +1128,9 @@ export default function AiStudioPage() {
                     </button>
                   </div>
                   <p className="text-[11px] text-slate-500">
-                    Tombol WhatsApp, Telegram, dan Facebook otomatis menyisipkan
-                    tag sumber masing-masing (?src=wa, ?src=tg, ?src=fb) agar
-                    laporan klik per medsos tetap akurat.
+                    WhatsApp tidak menyediakan URL langsung ke layar buat Status; tombol{" "}
+                    <strong>Status WA</strong> menyalin teks siap tempel ke clipboard dan membuka WhatsApp agar tinggal ditempel ke Status. Untuk{" "}
+                    <strong>IG</strong> dan <strong>TikTok</strong>, teks & link otomatis tersalin sebelum membuka aplikasi/situs tujuan.
                   </p>
                   {shareNotice && (
                     <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3 py-2 text-xs text-emerald-300">
@@ -975,9 +1139,9 @@ export default function AiStudioPage() {
                   )}
                 </div>
 
-                {origin.includes("localhost") && (
+                {linkTarget === "catalog" && origin.includes("localhost") && (
                   <p className="rounded-xl border border-amber-500/20 bg-amber-500/10 px-3 py-2 text-xs text-amber-200">
-                    Link masih memakai localhost, jadi belum bisa dibuka orang
+                    Link katalog masih memakai localhost, jadi belum bisa dibuka orang
                     lain. Isi NEXT_PUBLIC_SITE_URL dengan domain publik setelah
                     deploy.
                   </p>
@@ -1006,7 +1170,7 @@ export default function AiStudioPage() {
                 <div className={cardClass}>
                   <div className="flex items-center justify-between gap-2">
                     <h2 className="text-sm font-semibold uppercase tracking-wider text-emerald-300">
-                      Caption + Link Pelacak
+                      Caption + Link Aktif
                     </h2>
                     <button
                       type="button"

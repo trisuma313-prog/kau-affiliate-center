@@ -2,6 +2,7 @@
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
+import { useEffect, useState } from "react";
 import { supabase } from "../lib/supabase";
 
 const NAV_ITEMS = [
@@ -16,6 +17,22 @@ const NAV_ITEMS = [
 export default function ControlNav() {
   const pathname = usePathname();
   const router = useRouter();
+  const [theme, setTheme] = useState<"light" | "dark">("light");
+
+  useEffect(() => {
+    const saved =
+      (localStorage.getItem("kau_ui_theme") as "light" | "dark" | null) ||
+      "light";
+    setTheme(saved);
+    document.documentElement.setAttribute("data-kau-theme", saved);
+  }, []);
+
+  function toggleTheme() {
+    const next = theme === "light" ? "dark" : "light";
+    setTheme(next);
+    localStorage.setItem("kau_ui_theme", next);
+    document.documentElement.setAttribute("data-kau-theme", next);
+  }
 
   async function handleLogout() {
     await supabase.auth.signOut();
@@ -23,16 +40,16 @@ export default function ControlNav() {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-sky-200/80 bg-white/90 backdrop-blur print:hidden">
+    <header className="kau-topbar sticky top-0 z-30 border-b backdrop-blur print:hidden">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
         <Link
           href="/"
-          className="flex items-center gap-2.5 text-sm font-bold tracking-tight text-slate-900"
+          className="flex items-center gap-2.5 text-sm font-bold tracking-tight"
         >
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400 font-extrabold text-slate-950 shadow-sm">
             K
           </span>
-          <span>KAU Control Center</span>
+          <span className="kau-brand-text">KAU Control Center</span>
         </Link>
 
         <nav className="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -45,7 +62,7 @@ export default function ControlNav() {
                 className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
                   active
                     ? "bg-amber-400 text-slate-950 shadow-sm"
-                    : "text-slate-600 hover:bg-sky-50 hover:text-slate-900"
+                    : "kau-nav-link"
                 }`}
               >
                 {item.label}
@@ -55,8 +72,17 @@ export default function ControlNav() {
 
           <button
             type="button"
+            onClick={toggleTheme}
+            title="Ganti Tema Cerah / Gelap"
+            className="kau-theme-btn ml-1 rounded-xl border px-3 py-1.5 text-xs font-semibold transition sm:text-sm"
+          >
+            {theme === "light" ? "☀️ Cerah" : "🌙 Gelap"}
+          </button>
+
+          <button
+            type="button"
             onClick={handleLogout}
-            className="ml-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 sm:text-sm"
+            className="kau-logout-btn rounded-xl border px-3 py-1.5 text-xs font-medium transition sm:text-sm"
           >
             Keluar
           </button>

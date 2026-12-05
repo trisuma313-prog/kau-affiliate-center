@@ -12,118 +12,122 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
-/* === FRESH DAYLIGHT THEME — KONTRAS TINGGI DI SEMUA TAB === */
+/* === FRESH DAYLIGHT THEME — PUTIH BERSIH SEPERTI HALAMAN RANKING === */
+@layer utilities {
+  /* Semua elemen yang memiliki kelas latar gelap slate-900 / slate-950 / slate-800 / hex gelap */
+  [class*="bg-[#020617"],
+  [class*="bg-[#03050b"],
+  [class*="bg-[#05070f"],
+  [class*="bg-slate-950"],
+  [class*="bg-slate-900"] {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    box-shadow: 0 4px 20px -4px rgba(15, 23, 42, 0.07) !important;
+  }
 
-/* 1. Semua variasi latar gelap (slate-900, slate-950, #020617, #05070f, dll) menjadi terang bersih */
-[class*="bg-[#020617"],
-[class*="bg-[#03050b"],
-[class*="bg-[#05070f"],
-[class*="bg-slate-950"] {
-  background-color: #f8fafc !important;
-  color: #0f172a !important;
-}
+  [class*="bg-slate-800"] {
+    background-color: #f1f5f9 !important;
+    color: #0f172a !important;
+  }
 
-[class*="bg-slate-900"] {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  box-shadow: 0 4px 18px -4px rgba(15, 23, 42, 0.06);
-}
+  /* Latar halaman utama */
+  main[class*="bg-"],
+  div.min-h-screen[class*="bg-"] {
+    background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 55%, #ecfdf5 100%) !important;
+    box-shadow: none !important;
+  }
 
-[class*="bg-slate-800"] {
-  background-color: #f1f5f9 !important;
-  color: #0f172a !important;
-}
+  /* Garis batas lembut dan bersih */
+  [class*="border-slate-8"],
+  [class*="border-slate-7"],
+  [class*="border-amber-500/2"] {
+    border-color: #cbd5e1 !important;
+  }
 
-/* 2. Garis batas (border) rapi dan lembut */
-[class*="border-slate-8"],
-[class*="border-slate-7"],
-[class*="border-amber-500/2"] {
-  border-color: #cbd5e1 !important;
-}
+  /* Teks gelap tajam agar semua kalimat terbaca jelas */
+  .text-white,
+  .text-slate-100,
+  .text-slate-200 {
+    color: #0f172a !important;
+  }
 
-/* 3. Warna teks utama gelap tajam di atas kartu putih */
-.text-white,
-.text-slate-100,
-.text-slate-200 {
-  color: #0f172a !important;
-}
+  .text-slate-300 {
+    color: #334155 !important;
+  }
 
-.text-slate-300 {
-  color: #334155 !important;
-}
+  .text-slate-400 {
+    color: #475569 !important;
+  }
 
-.text-slate-400 {
-  color: #475569 !important;
-}
+  .text-slate-500 {
+    color: #64748b !important;
+  }
 
-.text-slate-500 {
-  color: #64748b !important;
-}
+  /* Tombol berwarna cerah (WA, FB, IG, Telegram, Shopee) tetap memakai teks putih */
+  [class*="bg-emerald-600"],
+  [class*="bg-emerald-600"] *,
+  [class*="bg-blue-600"],
+  [class*="bg-blue-600"] *,
+  [class*="bg-pink-600"],
+  [class*="bg-pink-600"] *,
+  [class*="bg-rose-600"],
+  [class*="bg-rose-600"] *,
+  [class*="bg-sky-500"],
+  [class*="bg-sky-500"] *,
+  [class*="bg-sky-600"],
+  [class*="bg-sky-600"] *,
+  [class*="bg-orange-600"],
+  [class*="bg-orange-600"] *,
+  [class*="bg-indigo-600"],
+  [class*="bg-indigo-600"] *,
+  [class*="bg-violet-600"],
+  [class*="bg-violet-600"] * {
+    color: #ffffff !important;
+  }
 
-/* 4. Jaga tombol berwarna cerah (WA, FB, IG, Telegram, Shopee) tetap memakai teks putih terang */
-[class*="bg-emerald-600"] *,
-[class*="bg-emerald-600"],
-[class*="bg-blue-600"] *,
-[class*="bg-blue-600"],
-[class*="bg-pink-600"] *,
-[class*="bg-pink-600"],
-[class*="bg-rose-600"] *,
-[class*="bg-rose-600"],
-[class*="bg-sky-500"] *,
-[class*="bg-sky-500"],
-[class*="bg-sky-600"] *,
-[class*="bg-sky-600"],
-[class*="bg-orange-600"] *,
-[class*="bg-orange-600"],
-[class*="bg-indigo-600"] *,
-[class*="bg-indigo-600"],
-[class*="bg-violet-600"] *,
-[class*="bg-violet-600"] {
-  color: #ffffff !important;
-}
+  /* Tombol emas tetap kontras dengan teks gelap */
+  [class*="bg-amber-400"],
+  [class*="bg-amber-400"] *,
+  [class*="bg-amber-500"],
+  [class*="bg-amber-500"] * {
+    color: #0f172a !important;
+  }
 
-/* 5. Tombol emas (Salin link, + Tambah Produk, Tab Aktif) memakai teks gelap tegas */
-[class*="bg-amber-400"],
-[class*="bg-amber-400"] *,
-[class*="bg-amber-500"],
-[class*="bg-amber-500"] * {
-  color: #0f172a !important;
-}
+  /* Aksen warna status & label agar kontras di kartu putih */
+  .text-amber-300,
+  .text-amber-200,
+  .text-amber-400 {
+    color: #b45309 !important;
+  }
 
-/* 6. Aksen teks status & label agar kontras tajam di latar terang */
-.text-amber-300,
-.text-amber-200,
-.text-amber-400 {
-  color: #b45309 !important;
-}
+  .text-emerald-400,
+  .text-emerald-300 {
+    color: #047857 !important;
+  }
 
-.text-emerald-400,
-.text-emerald-300 {
-  color: #047857 !important;
-}
+  .text-cyan-300,
+  .text-cyan-400,
+  .text-sky-300,
+  .text-sky-400 {
+    color: #0369a1 !important;
+  }
 
-.text-cyan-300,
-.text-cyan-400,
-.text-sky-300,
-.text-sky-400 {
-  color: #0369a1 !important;
-}
+  .text-rose-300,
+  .text-rose-400 {
+    color: #be123c !important;
+  }
 
-.text-rose-300,
-.text-rose-400 {
-  color: #be123c !important;
-}
+  /* Kotak input, select, dan textarea */
+  input,
+  select,
+  textarea {
+    background-color: #ffffff !important;
+    color: #0f172a !important;
+    border-color: #cbd5e1 !important;
+  }
 
-/* 7. Kotak input, dropdown select, dan textarea */
-input,
-select,
-textarea {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-  border-color: #cbd5e1 !important;
-}
-
-input::placeholder,
-textarea::placeholder {
-  color: #94a3b8 !important;
+  input::placeholder,
+  textarea::placeholder {
+    color: #94a3b8 !important;
+  }
 }

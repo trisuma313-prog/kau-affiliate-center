@@ -5,14 +5,6 @@ import { supabasePublic as supabase } from "../../src/lib/supabase";
 
 type StaffId = "kau" | "kami" | "dia" | "kamu" | "saya";
 type OfficeMode = "auto" | "work" | "lounge" | "fun";
-type ZoneId =
-  | "suite-kau"
-  | "lab-kami"
-  | "studio-dia"
-  | "warroom-kamu"
-  | "obs-saya"
-  | "vip-lounge"
-  | "fun-arena";
 
 interface Staff3D {
   id: StaffId;
@@ -20,7 +12,6 @@ interface Staff3D {
   role: string;
   division: string;
   roomTitle: string;
-  workZone: ZoneId;
   accentHex: string;
   glowColor: string;
   suitColor: string;
@@ -56,19 +47,18 @@ const STAFF_3D: Staff3D[] = [
     role: "Chief Operating Officer",
     division: "Komando Utama",
     roomTitle: "Executive Command Suite",
-    workZone: "suite-kau",
     accentHex: "#fbbf24",
-    glowColor: "rgba(251, 191, 36, 0.5)",
+    glowColor: "rgba(251, 191, 36, 0.55)",
     suitColor: "from-amber-400 to-amber-600",
     hairColor: "bg-slate-900",
     accessory: "👔",
-    workStatus: "Mengoordinasikan seluruh divisi & laporan MAS KU",
-    loungeStatus: "Menyeruput Espresso & meninjau strategi besok di Lounge",
-    funStatus: "Main Mini Golf Eksekutif sambil memantau suasana tim",
+    workStatus: "Memimpin koordinasi seluruh divisi dari meja direktur",
+    loungeStatus: "Menikmati Espresso sambil meninjau agenda besok",
+    funStatus: "Santai memantau tim di Arena Hiburan & Biliar",
     funIcon: "⛳",
-    greetingMorning: "Selamat pagi, MAS KU! Gedung kantor dan seluruh fasilitas siap beroperasi.",
-    greetingDay: "Siang, MAS KU! Semua divisi aktif di ruangannya masing-masing.",
-    greetingEvening: "Malam, MAS KU! Silakan cek ruang kerja atau arena hiburan tim.",
+    greetingMorning: "Selamat pagi, MAS KU! Seluruh ruangan di KAU Tower siap beroperasi.",
+    greetingDay: "Siang, MAS KU! Setiap kepala divisi siaga di ruangannya masing-masing.",
+    greetingEvening: "Malam, MAS KU! Silakan tinjau ruangan kerja atau area hiburan tim.",
   },
   {
     id: "kami",
@@ -76,18 +66,17 @@ const STAFF_3D: Staff3D[] = [
     role: "Lead Engineer",
     division: "KAU-Core",
     roomTitle: "Core Server & Dev Lab",
-    workZone: "lab-kami",
     accentHex: "#22d3ee",
-    glowColor: "rgba(34, 211, 238, 0.5)",
+    glowColor: "rgba(34, 211, 238, 0.55)",
     suitColor: "from-cyan-400 to-blue-600",
     hairColor: "bg-zinc-900",
     accessory: "💻",
-    workStatus: "Menjaga server Vercel, Open Graph & trigger Supabase",
-    loungeStatus: "Ngopi hitam santai di Espresso Bar setelah deploy",
+    workStatus: "Menjaga rak server, API Open Graph & trigger Supabase",
+    loungeStatus: "Ngopi hitam di sofa kulit Lounge setelah deploy mulus",
     funStatus: "Mabar PS5 Racing Simulator di Arena Hiburan",
     funIcon: "🎮",
-    greetingMorning: "Pagi MAS KU! Server Lab dingin dan stabil, siap dukung seluruh gedung.",
-    greetingDay: "Halo MAS KU! Semua jalur API & database berjalan kencang tanpa hambatan.",
+    greetingMorning: "Pagi MAS KU! Rak server di Lab dingin dan stabil 100%.",
+    greetingDay: "Halo MAS KU! Semua jalur API & database berjalan kilat.",
     greetingEvening: "Malam MAS KU! Lagi santai melepas penat setelah bereskan sistem.",
   },
   {
@@ -96,18 +85,17 @@ const STAFF_3D: Staff3D[] = [
     role: "Creative Strategist",
     division: "KAU-Konten",
     roomTitle: "Creative & Content Studio",
-    workZone: "studio-dia",
     accentHex: "#f472b6",
-    glowColor: "rgba(244, 114, 182, 0.5)",
+    glowColor: "rgba(244, 114, 182, 0.55)",
     suitColor: "from-pink-400 to-rose-600",
     hairColor: "bg-amber-950",
     accessory: "🎨",
-    workStatus: "Meracik naskah FB Pro & visual katalog produk viral",
+    workStatus: "Produksi konten FB Pro & visual katalog di bawah Ring-Light",
     loungeStatus: "Ngemil croissant & cari inspirasi segar di VIP Lounge",
-    funStatus: "Karaoke lagu hits & dengar musik di Lounge Hiburan",
+    funStatus: "Karaoke lagu hits di panggung mini Arena Hiburan",
     funIcon: "🎤",
-    greetingMorning: "Pagi MAS KU! Studio konten sudah siap produksi ide-ide segar hari ini!",
-    greetingDay: "Siang MAS KU! Baru selesai poles hook konten biar makin ramai interaksi.",
+    greetingMorning: "Pagi MAS KU! Lampu studio sudah nyala, ide konten siap jalan!",
+    greetingDay: "Siang MAS KU! Baru selesai poles hook konten biar makin ramai klik.",
     greetingEvening: "Malam MAS KU! Lagi cari mood segar biar besok makin kreatif.",
   },
   {
@@ -116,19 +104,18 @@ const STAFF_3D: Staff3D[] = [
     role: "Ads Specialist",
     division: "KAU-Ads",
     roomTitle: "Performance Ads War-Room",
-    workZone: "warroom-kamu",
     accentHex: "#34d399",
-    glowColor: "rgba(52, 211, 153, 0.5)",
+    glowColor: "rgba(52, 211, 153, 0.55)",
     suitColor: "from-emerald-400 to-teal-600",
     hairColor: "bg-neutral-900",
     accessory: "🚀",
-    workStatus: "Mengkalibrasi audiens & efisiensi CPC Meta Ads",
-    loungeStatus: "Istirahat di sofa kulit Lounge sambil pantau tren",
-    funStatus: "Tanding Biliar 8-Ball di Arena Hiburan kantor",
+    workStatus: "Mengkalibrasi target audiens & efisiensi CPC Meta Ads",
+    loungeStatus: "Istirahat di sofa Lounge sambil pantau tren pasar",
+    funStatus: "Tanding Biliar 8-Ball di meja hijau Arena Hiburan",
     funIcon: "🎱",
-    greetingMorning: "Pagi MAS KU! War-Room iklan siap tancap gas kapan pun MAS KU beri aba-aba.",
-    greetingDay: "Siang MAS KU! Struktur kampanye hemat budget sudah terkalibrasi rapi.",
-    greetingEvening: "Malam MAS KU! Lagi santai sebentar sebelum baca performa jam malam.",
+    greetingMorning: "Pagi MAS KU! War-Room iklan siap tancap gas kapan pun MAS KU mau.",
+    greetingDay: "Siang MAS KU! Struktur kampanye hemat budget sudah terkalibrasi.",
+    greetingEvening: "Malam MAS KU! Lagi santai sebentar sebelum baca performa malam.",
   },
   {
     id: "saya",
@@ -136,47 +123,46 @@ const STAFF_3D: Staff3D[] = [
     role: "Data & Conversion Analyst",
     division: "KAU-Pantau",
     roomTitle: "Data & Analytics Observatory",
-    workZone: "obs-saya",
     accentHex: "#a78bfa",
-    glowColor: "rgba(167, 139, 250, 0.5)",
+    glowColor: "rgba(167, 139, 250, 0.55)",
     suitColor: "from-violet-400 to-purple-600",
     hairColor: "bg-stone-900",
     accessory: "📊",
-    workStatus: "Menganalisis klik real-time per kanal (WA, FB, Katalog, Ads)",
-    loungeStatus: "Menyeruput teh hangat di Sky Pantry",
+    workStatus: "Membaca menara hologram klik per kanal (WA, FB, Katalog)",
+    loungeStatus: "Menyeruput teh hangat di Espresso Bar Lounge",
     funStatus: "Nonton film pendek & musik santai di Mini Cinema",
     funIcon: "🍿",
     greetingMorning: "Pagi MAS KU! Hologram data klik di Observatory sudah sinkron penuh.",
-    greetingDay: "Siang MAS KU! Setiap klik masuk langsung menyala di radar Saya.",
-    greetingEvening: "Malam MAS KU! Rekap harian rapi dan sinkron 100% di semua menu.",
+    greetingDay: "Siang MAS KU! Setiap klik masuk langsung menyala di menara data.",
+    greetingEvening: "Malam MAS KU! Rekap harian rapi dan sinkron 100% di semua tab.",
   },
 ];
 
-// Posisi duduk di Ruang Kerja masing-masing
+// Posisi karakter berdiri di depan meja/furnitur tiap ruangan
 const WORK_COORDS: Record<StaffId, { x: number; y: number }> = {
-  kau: { x: 17, y: 26 },
-  kami: { x: 50, y: 25 },
-  dia: { x: 83, y: 26 },
-  kamu: { x: 17, y: 74 },
-  saya: { x: 83, y: 74 },
+  kau: { x: 18, y: 31 },
+  kami: { x: 50, y: 31 },
+  dia: { x: 82, y: 31 },
+  kamu: { x: 15, y: 78 },
+  saya: { x: 85, y: 78 },
 };
 
-// Posisi duduk santai di Sky VIP Lounge (tengah-kiri bawah)
+// Posisi duduk melingkar di sofa VIP Lounge
 const LOUNGE_COORDS: Record<StaffId, { x: number; y: number }> = {
-  kau: { x: 42, y: 63 },
-  kami: { x: 35, y: 73 },
-  dia: { x: 48, y: 73 },
-  kamu: { x: 37, y: 83 },
-  saya: { x: 47, y: 83 },
+  kau: { x: 39, y: 66 },
+  kami: { x: 33, y: 75 },
+  dia: { x: 45, y: 75 },
+  kamu: { x: 35, y: 84 },
+  saya: { x: 44, y: 84 },
 };
 
-// Posisi bermain di Arena Hiburan & Game Zone (tengah-kanan bawah)
+// Posisi bermain di sekitar Meja Biliar, PS5 & Karaoke Arena Hiburan
 const FUN_COORDS: Record<StaffId, { x: number; y: number }> = {
-  kau: { x: 64, y: 62 },
-  kami: { x: 57, y: 72 },
-  dia: { x: 69, y: 72 },
-  kamu: { x: 58, y: 83 },
-  saya: { x: 68, y: 83 },
+  kau: { x: 63, y: 65 },
+  kami: { x: 56, y: 74 },
+  dia: { x: 70, y: 74 },
+  kamu: { x: 58, y: 84 },
+  saya: { x: 69, y: 84 },
 };
 
 function getWibSchedule(now: Date) {
@@ -225,13 +211,15 @@ function getWibSchedule(now: Date) {
   return { timeText, autoState, label, period };
 }
 
-export default function VirtualOfficeBuilding3DPage() {
+export default function Architectural3DOfficePage() {
   const [now, setNow] = useState<Date>(() => new Date());
   const [selectedId, setSelectedId] = useState<StaffId>("kau");
   const [mode, setMode] = useState<OfficeMode>("auto");
-  const [rotateZ, setRotateZ] = useState<number>(-26);
-  const [tiltX, setTiltX] = useState<number>(55);
-  const [zoom, setZoom] = useState<number>(0.98);
+  const [rotateZ, setRotateZ] = useState<number>(-32);
+  const [tiltX, setTiltX] = useState<number>(58);
+  const [zoom, setZoom] = useState<number>(0.96);
+  const [panX, setPanX] = useState<number>(0);
+  const [panY, setPanY] = useState<number>(12);
   const [products, setProducts] = useState<ProductSummary[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -284,7 +272,7 @@ export default function VirtualOfficeBuilding3DPage() {
 
       const activityText =
         activeState === "fun"
-          ? `Kebetulan lagi santai seru di Arena Hiburan (${selectedStaff.funStatus.toLowerCase()}).`
+          ? `Lagi santai seru di Arena Hiburan (${selectedStaff.funStatus.toLowerCase()}).`
           : activeState === "lounge"
           ? `Lagi rehat sejenak di Sky VIP Lounge (${selectedStaff.loungeStatus.toLowerCase()}).`
           : `Lagi bertugas di ${selectedStaff.roomTitle} (${selectedStaff.workStatus.toLowerCase()}).`;
@@ -296,7 +284,7 @@ export default function VirtualOfficeBuilding3DPage() {
             id: `welcome-${selectedId}`,
             sender: "staff",
             staffId: selectedId,
-            text: `${greet} ${activityText} Ada perintah atau mau ikut bergabung, MAS KU?`,
+            text: `${greet} ${activityText} Ada perintah atau mau bergabung, MAS KU?`,
             time: schedule.timeText,
           },
         ],
@@ -304,24 +292,41 @@ export default function VirtualOfficeBuilding3DPage() {
     });
   }, [selectedId, selectedStaff, schedule, activeState]);
 
-  function focusStaff(staffId: StaffId) {
+  function enterRoom(staffId: StaffId) {
     setSelectedId(staffId);
-    const angles: Record<StaffId, number> = {
-      kau: -20,
-      kami: -28,
-      dia: -36,
-      kamu: -16,
-      saya: -40,
+    const camMap: Record<
+      StaffId,
+      { rot: number; px: number; py: number; z: number }
+    > = {
+      kau: { rot: -26, px: 95, py: 75, z: 1.24 },
+      kami: { rot: -32, px: 0, py: 85, z: 1.24 },
+      dia: { rot: -38, px: -95, py: 75, z: 1.24 },
+      kamu: { rot: -24, px: 110, py: -55, z: 1.24 },
+      saya: { rot: -40, px: -110, py: -55, z: 1.24 },
     };
-    setRotateZ(angles[staffId]);
-    setTiltX(53);
-    setZoom(1.05);
+    const target = camMap[staffId];
+    setRotateZ(target.rot);
+    setTiltX(56);
+    setPanX(target.px);
+    setPanY(target.py);
+    setZoom(target.z);
   }
 
-  function resetCamera() {
-    setRotateZ(-26);
-    setTiltX(55);
-    setZoom(0.98);
+  function focusArea(area: "lounge" | "fun") {
+    setMode(area);
+    setRotateZ(-32);
+    setTiltX(56);
+    setPanX(area === "lounge" ? 35 : -35);
+    setPanY(-65);
+    setZoom(1.22);
+  }
+
+  function resetBuildingView() {
+    setRotateZ(-32);
+    setTiltX(58);
+    setPanX(0);
+    setPanY(12);
+    setZoom(0.96);
   }
 
   async function sendMessage(customPrompt?: string) {
@@ -387,12 +392,16 @@ export default function VirtualOfficeBuilding3DPage() {
         }
         @keyframes kauFunJump {
           0%, 100% { transform: translateY(0px) scale(1); }
-          40% { transform: translateY(-7px) scale(1.07); }
+          40% { transform: translateY(-8px) scale(1.08); }
           70% { transform: translateY(-2px) scale(0.98); }
         }
         @keyframes kauPulseRing {
           0% { transform: scale(0.85); opacity: 0.9; }
-          100% { transform: scale(1.55); opacity: 0; }
+          100% { transform: scale(1.65); opacity: 0; }
+        }
+        @keyframes kauServerBlink {
+          0%, 100% { opacity: 1; }
+          50% { opacity: 0.35; }
         }
       `}</style>
 
@@ -406,11 +415,11 @@ export default function VirtualOfficeBuilding3DPage() {
             <div>
               <div className="flex items-center gap-2">
                 <h1 className="text-sm font-bold tracking-tight text-white sm:text-base">
-                  KAU Tower — 3D Corporate HQ & Entertainment
+                  KAU Tower — 3D Architectural HQ & Entertainment
                 </h1>
                 <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
                   <span className="h-1.5 w-1.5 animate-ping rounded-full bg-emerald-400" />
-                  Live 3D
+                  3D Gedung
                 </span>
               </div>
               <p className="text-xs text-slate-400">
@@ -446,7 +455,7 @@ export default function VirtualOfficeBuilding3DPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setMode("lounge")}
+                onClick={() => focusArea("lounge")}
                 className={`rounded-lg px-2.5 py-1 transition ${
                   mode === "lounge"
                     ? "bg-orange-400 font-semibold text-slate-950"
@@ -457,7 +466,7 @@ export default function VirtualOfficeBuilding3DPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setMode("fun")}
+                onClick={() => focusArea("fun")}
                 className={`rounded-lg px-2.5 py-1 transition ${
                   mode === "fun"
                     ? "bg-fuchsia-400 font-semibold text-slate-950"
@@ -485,9 +494,9 @@ export default function VirtualOfficeBuilding3DPage() {
       </header>
 
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-5 sm:px-6 lg:grid-cols-12">
-        {/* KIRI (7 Kolom): Gedung Kantor 3D Berdinding + Furnitur + Arena Hiburan */}
+        {/* KIRI (7 Kolom): Gedung 3D Cutaway dengan Dinding Tinggi & Furnitur Timbul */}
         <section className="space-y-4 lg:col-span-7">
-          {/* Bar Panggil Cepat Anggota */}
+          {/* Bar Navigasi Masuk Ruangan */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
               {STAFF_3D.map((st) => {
@@ -496,7 +505,7 @@ export default function VirtualOfficeBuilding3DPage() {
                   <button
                     key={st.id}
                     type="button"
-                    onClick={() => focusStaff(st.id)}
+                    onClick={() => enterRoom(st.id)}
                     className={`flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                       active
                         ? "bg-amber-400 text-slate-950 shadow-md shadow-amber-500/20"
@@ -504,7 +513,7 @@ export default function VirtualOfficeBuilding3DPage() {
                     }`}
                   >
                     <span>{st.accessory}</span>
-                    <span>{st.name}</span>
+                    <span>Ruang {st.name}</span>
                   </button>
                 );
               })}
@@ -514,8 +523,8 @@ export default function VirtualOfficeBuilding3DPage() {
             </div>
           </div>
 
-          {/* Viewport Arsitektur Gedung 3D */}
-          <div className="relative h-[550px] w-full overflow-hidden rounded-3xl border border-amber-500/25 bg-[radial-gradient(circle_at_50%_25%,#162044_0%,#060917_65%,#020308_100%)] shadow-2xl">
+          {/* Viewport Bangunan 3D */}
+          <div className="relative h-[565px] w-full overflow-hidden rounded-3xl border border-amber-500/25 bg-[radial-gradient(circle_at_50%_20%,#1b264f_0%,#070b1a_65%,#020308_100%)] shadow-2xl">
             {/* HUD Kamera 3D */}
             <div className="absolute left-3.5 top-3.5 z-30 flex flex-wrap items-center gap-1.5 rounded-2xl border border-slate-800/90 bg-slate-950/85 p-1.5 text-[11px] backdrop-blur">
               <button
@@ -534,261 +543,303 @@ export default function VirtualOfficeBuilding3DPage() {
               </button>
               <button
                 type="button"
-                onClick={() => setZoom((z) => Math.min(1.2, +(z + 0.08).toFixed(2)))}
+                onClick={() => setZoom((z) => Math.min(1.35, +(z + 0.1).toFixed(2)))}
                 className="rounded-lg bg-slate-900 px-2 py-1 text-slate-200 hover:bg-slate-800"
               >
                 +
               </button>
               <button
                 type="button"
-                onClick={() => setZoom((z) => Math.max(0.78, +(z - 0.08).toFixed(2)))}
+                onClick={() => setZoom((z) => Math.max(0.75, +(z - 0.1).toFixed(2)))}
                 className="rounded-lg bg-slate-900 px-2 py-1 text-slate-200 hover:bg-slate-800"
               >
                 −
               </button>
               <button
                 type="button"
-                onClick={resetCamera}
+                onClick={resetBuildingView}
                 className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-2.5 py-1 text-amber-200 hover:bg-amber-500/20"
               >
-                Reset
+                🏢 Seluruh Gedung
               </button>
             </div>
 
-            {/* Badge Status Lantai Gedung */}
+            {/* Badge Status Gedung */}
             <div className="absolute right-3.5 top-3.5 z-30 rounded-2xl border border-slate-800/90 bg-slate-950/85 px-3 py-1.5 text-right text-[11px] backdrop-blur">
               <p className="font-semibold text-white">
                 {activeState === "fun"
                   ? "🎮 Arena Hiburan & Game Zone"
                   : activeState === "lounge"
                   ? "☕ Sky VIP Lounge & Espresso Bar"
-                  : "🏢 5 Ruangan Kerja Eksekutif"}
+                  : "🏢 Lantai Eksekutif KAU Tower"}
               </p>
-              <p className="text-slate-400">7 Zona Gedung Berdinding 3D</p>
+              <p className="text-slate-400">Klik ruangan untuk zoom masuk</p>
             </div>
 
-            {/* 3D Perspective Stage */}
+            {/* 3D Architectural Stage */}
             <div
               className="flex h-full w-full items-center justify-center"
-              style={{ perspective: "1300px" }}
+              style={{ perspective: "1350px" }}
             >
-              {/* Pelat Dasar Gedung KAU Tower */}
+              {/* Pelat Lantai Gedung KAU Tower */}
               <div
-                className="relative h-[450px] w-[610px] rounded-[30px] border-2 border-amber-400/40 bg-slate-950/95 shadow-[0_40px_100px_rgba(0,0,0,0.95)] transition-transform duration-700 ease-out"
+                className="relative h-[440px] w-[620px] rounded-[26px] border-2 border-amber-400/50 bg-[#0a1022] shadow-[0_50px_110px_rgba(0,0,0,0.98)] transition-transform duration-700 ease-out"
                 style={{
                   transformStyle: "preserve-3d",
-                  transform: `scale(${zoom}) rotateX(${tiltX}deg) rotateZ(${rotateZ}deg)`,
+                  transform: `translate(${panX}px, ${panY}px) scale(${zoom}) rotateX(${tiltX}deg) rotateZ(${rotateZ}deg)`,
                   backgroundImage:
-                    "linear-gradient(to right, rgba(251,191,36,0.06) 1px, transparent 1px), linear-gradient(to bottom, rgba(251,191,36,0.06) 1px, transparent 1px)",
-                  backgroundSize: "24px 24px",
+                    "radial-gradient(rgba(251,191,36,0.12) 1px, transparent 1px)",
+                  backgroundSize: "18px 18px",
                 }}
               >
-                {/* Pondasi Beton Tebal Gedung 3D */}
+                {/* Pondasi Beton Gedung Tebal (Extrude 24px ke bawah) */}
                 <div
-                  className="pointer-events-none absolute inset-0 rounded-[30px] border-b-[18px] border-r-[18px] border-slate-800"
-                  style={{ transform: "translateZ(-16px)" }}
+                  className="pointer-events-none absolute inset-0 rounded-[26px] border-b-[24px] border-r-[24px] border-slate-800 bg-slate-900"
+                  style={{ transform: "translateZ(-22px)" }}
                 />
 
-                {/* DINDING KACA LUAR GEDUNG (Belakang & Kiri Tegak 3D) */}
+                {/* === DINDING LUAR GEDUNG TINGGI 3D (Tinggi 58px Tegak Vertikal!) === */}
+                {/* Dinding Belakang Utara dengan Jendela Panorama */}
                 <div
-                  className="pointer-events-none absolute inset-x-0 top-0 h-11 origin-top border-b border-amber-400/40 bg-gradient-to-b from-amber-500/20 to-slate-900/80"
+                  className="pointer-events-none absolute inset-x-0 top-0 flex h-[58px] origin-top items-center justify-around border-b-2 border-amber-400/60 bg-gradient-to-b from-slate-800 via-slate-900 to-slate-950 px-6 shadow-inner"
+                  style={{ transform: "rotateX(-90deg)" }}
+                >
+                  <div className="h-7 w-24 rounded border border-sky-400/30 bg-sky-950/50 shadow-[inset_0_0_12px_rgba(56,189,248,0.2)]" />
+                  <div className="h-7 w-28 rounded border border-amber-400/40 bg-amber-950/30 px-2 flex items-center justify-center text-[8px] font-bold tracking-widest text-amber-300">
+                    KAU TOWER HQ
+                  </div>
+                  <div className="h-7 w-24 rounded border border-sky-400/30 bg-sky-950/50 shadow-[inset_0_0_12px_rgba(56,189,248,0.2)]" />
+                </div>
+
+                {/* Dinding Samping Barat Tinggi dengan Jendela Kaca */}
+                <div
+                  className="pointer-events-none absolute inset-y-0 left-0 flex w-[58px] origin-left flex-col justify-around border-r-2 border-amber-400/60 bg-gradient-to-r from-slate-800 via-slate-900 to-slate-950 py-6"
+                  style={{ transform: "rotateY(90deg)" }}
+                >
+                  <div className="mx-auto h-20 w-7 rounded border border-sky-400/30 bg-sky-950/50" />
+                  <div className="mx-auto h-20 w-7 rounded border border-sky-400/30 bg-sky-950/50" />
+                </div>
+
+                {/* Dinding Sekat Tengah Horizontal (Memisahkan Zona Kerja Atas & Zona Bawah, ada Pintu Tengah) */}
+                <div
+                  className="pointer-events-none absolute left-3 top-[47%] h-[34px] w-[36%] origin-top border-b border-slate-500/50 bg-slate-800/90"
                   style={{ transform: "rotateX(-90deg)" }}
                 />
                 <div
-                  className="pointer-events-none absolute inset-y-0 left-0 w-11 origin-left border-r border-amber-400/40 bg-gradient-to-r from-amber-500/20 to-slate-900/80"
-                  style={{ transform: "rotateY(90deg)" }}
+                  className="pointer-events-none absolute right-3 top-[47%] h-[34px] w-[36%] origin-top border-b border-slate-500/50 bg-slate-800/90"
+                  style={{ transform: "rotateX(-90deg)" }}
                 />
 
-                {/* === BARIS ATAS: 3 RUANGAN KANTOR EKSEKUTIF === */}
+                {/* === BARIS ATAS: 3 RUANGAN KERJA BERDINDING & BERFURNITUR 3D === */}
 
                 {/* 1. SUITE KAU (Kiri Atas) */}
                 <div
-                  onClick={() => focusStaff("kau")}
+                  onClick={() => enterRoom("kau")}
                   style={{
                     transformStyle: "preserve-3d",
-                    transform: "translateZ(4px)",
+                    transform: "translateZ(2px)",
                     borderColor: selectedId === "kau" ? "#fbbf24" : "rgba(251,191,36,0.45)",
                   }}
-                  className="absolute left-3 top-3 h-[43%] w-[30.5%] cursor-pointer rounded-2xl border-2 bg-amber-500/10 p-2.5 transition hover:bg-amber-500/15"
+                  className="absolute left-3 top-3 h-[43%] w-[30.5%] cursor-pointer rounded-xl border-2 bg-gradient-to-br from-amber-950/40 to-slate-900/90 p-2.5 transition hover:brightness-110"
                 >
-                  {/* Dinding Sekat Kaca Dalam */}
+                  {/* Sekat Kaca Kanan Ruangan Kau */}
                   <div
-                    className="pointer-events-none absolute inset-x-0 top-0 h-7 origin-top bg-amber-400/20 border-b border-amber-300/40"
-                    style={{ transform: "rotateX(-90deg)" }}
+                    className="pointer-events-none absolute inset-y-0 right-0 w-[36px] origin-right border-l border-amber-400/50 bg-amber-500/15"
+                    style={{ transform: "rotateY(-90deg)" }}
                   />
-                  <div className="flex items-center justify-between">
-                    <span className="text-[9px] font-extrabold uppercase tracking-wider text-amber-300">
-                      🏛️ Suite Kau
-                    </span>
-                    <span className="text-[8px] text-amber-200/70">COO</span>
-                  </div>
-                  {/* Furnitur 3D: Meja Mahoni & Layar Komando */}
+                  <span className="text-[9px] font-extrabold uppercase tracking-wider text-amber-300">
+                    🏛️ Suite Kau
+                  </span>
+
+                  {/* Meja Direktur Mahoni 3D Bervolume */}
                   <div
-                    className="mt-2 rounded-lg border border-amber-300/50 bg-gradient-to-r from-amber-900/80 to-slate-900 px-2 py-1.5 shadow-lg"
-                    style={{ transform: "translateZ(8px)" }}
+                    className="mt-2 h-8 w-24 rounded-md border border-amber-300/70 bg-gradient-to-b from-amber-700 to-amber-950 shadow-xl flex items-center justify-center"
+                    style={{ transform: "translateZ(14px)" }}
                   >
-                    <p className="text-[8px] font-semibold text-amber-200">
-                      🖥️ Meja Mahoni & Wall-Screen
-                    </p>
+                    <span className="text-[8px] font-bold text-amber-100">
+                      🖥️ Meja Komando
+                    </span>
                   </div>
+                  {/* Kaki/Ketebalan Meja */}
+                  <div
+                    className="h-3 w-24 bg-amber-950/90 border-x border-b border-amber-500/40"
+                    style={{ transform: "translateZ(6px)" }}
+                  />
                 </div>
 
                 {/* 2. LAB KAMI (Tengah Atas) */}
                 <div
-                  onClick={() => focusStaff("kami")}
+                  onClick={() => enterRoom("kami")}
                   style={{
                     transformStyle: "preserve-3d",
-                    transform: "translateZ(4px)",
+                    transform: "translateZ(2px)",
                     borderColor: selectedId === "kami" ? "#22d3ee" : "rgba(34,211,238,0.45)",
                   }}
-                  className="absolute left-[35%] top-3 h-[43%] w-[30%] cursor-pointer rounded-2xl border-2 bg-cyan-500/10 p-2.5 transition hover:bg-cyan-500/15"
+                  className="absolute left-[35%] top-3 h-[43%] w-[30%] cursor-pointer rounded-xl border-2 bg-gradient-to-br from-cyan-950/40 to-slate-900/90 p-2.5 transition hover:brightness-110"
                 >
+                  {/* Sekat Kaca Kanan Lab Kami */}
                   <div
-                    className="pointer-events-none absolute inset-x-0 top-0 h-7 origin-top bg-cyan-400/20 border-b border-cyan-300/40"
-                    style={{ transform: "rotateX(-90deg)" }}
+                    className="pointer-events-none absolute inset-y-0 right-0 w-[36px] origin-right border-l border-cyan-400/50 bg-cyan-500/15"
+                    style={{ transform: "rotateY(-90deg)" }}
                   />
-                  <div className="flex items-center justify-between">
-                    <span className="text-[9px] font-extrabold uppercase tracking-wider text-cyan-300">
-                      💻 Lab Kami
-                    </span>
-                    <span className="text-[8px] text-cyan-200/70">CORE</span>
-                  </div>
-                  {/* Furnitur 3D: Rak Server & Dual Monitor */}
+                  <span className="text-[9px] font-extrabold uppercase tracking-wider text-cyan-300">
+                    💻 Lab Kami
+                  </span>
+
+                  {/* 2 Menara Rak Server 3D Tinggi + Meja Dev */}
                   <div
-                    className="mt-2 rounded-lg border border-cyan-300/50 bg-slate-900/90 px-2 py-1.5 shadow-lg"
-                    style={{ transform: "translateZ(8px)" }}
+                    className="mt-2 flex items-end gap-2"
+                    style={{ transform: "translateZ(18px)" }}
                   >
-                    <p className="text-[8px] font-semibold text-cyan-200">
-                      🗄️ Rak Server & Dual-4K
-                    </p>
+                    <div className="h-11 w-9 rounded border border-cyan-300/70 bg-slate-900 p-1 shadow-xl">
+                      <div
+                        className="h-1.5 w-full rounded bg-emerald-400"
+                        style={{ animation: "kauServerBlink 1.2s infinite" }}
+                      />
+                      <div className="mt-1 h-1.5 w-full rounded bg-cyan-400" />
+                      <div className="mt-1 h-1.5 w-full rounded bg-amber-400" />
+                    </div>
+                    <div className="h-7 flex-1 rounded border border-cyan-400/50 bg-slate-800 px-1.5 py-1 text-[7.5px] font-semibold text-cyan-200 shadow-lg">
+                      🖥️ Dual-4K API
+                    </div>
                   </div>
                 </div>
 
                 {/* 3. STUDIO DIA (Kanan Atas) */}
                 <div
-                  onClick={() => focusStaff("dia")}
+                  onClick={() => enterRoom("dia")}
                   style={{
                     transformStyle: "preserve-3d",
-                    transform: "translateZ(4px)",
+                    transform: "translateZ(2px)",
                     borderColor: selectedId === "dia" ? "#f472b6" : "rgba(244,114,182,0.45)",
                   }}
-                  className="absolute right-3 top-3 h-[43%] w-[30.5%] cursor-pointer rounded-2xl border-2 bg-pink-500/10 p-2.5 transition hover:bg-pink-500/15"
+                  className="absolute right-3 top-3 h-[43%] w-[30.5%] cursor-pointer rounded-xl border-2 bg-gradient-to-br from-pink-950/40 to-slate-900/90 p-2.5 transition hover:brightness-110"
                 >
+                  <span className="text-[9px] font-extrabold uppercase tracking-wider text-pink-300">
+                    🎬 Studio Dia
+                  </span>
+
+                  {/* Ring-Light 3D Berdiri + Meja Konten */}
                   <div
-                    className="pointer-events-none absolute inset-x-0 top-0 h-7 origin-top bg-pink-400/20 border-b border-pink-300/40"
-                    style={{ transform: "rotateX(-90deg)" }}
-                  />
-                  <div className="flex items-center justify-between">
-                    <span className="text-[9px] font-extrabold uppercase tracking-wider text-pink-300">
-                      🎬 Studio Dia
-                    </span>
-                    <span className="text-[8px] text-pink-200/70">KONTEN</span>
-                  </div>
-                  {/* Furnitur 3D: Ring Light & Papan Ide */}
-                  <div
-                    className="mt-2 rounded-lg border border-pink-300/50 bg-slate-900/90 px-2 py-1.5 shadow-lg"
-                    style={{ transform: "translateZ(8px)" }}
+                    className="mt-2 flex items-center gap-2"
+                    style={{ transform: "translateZ(16px)" }}
                   >
-                    <p className="text-[8px] font-semibold text-pink-200">
-                      💡 Ring-Light & Storyboard
-                    </p>
+                    <div className="flex h-10 w-10 items-center justify-center rounded-full border-4 border-pink-300 bg-pink-500/20 shadow-[0_0_15px_rgba(244,114,182,0.7)] text-[10px]">
+                      💡
+                    </div>
+                    <div className="h-8 flex-1 rounded border border-pink-300/60 bg-slate-900 px-1.5 py-1 text-[7.5px] font-semibold text-pink-200 shadow-lg">
+                      🎨 Meja Ide
+                    </div>
                   </div>
                 </div>
 
-                {/* === BARIS BAWAH: 2 RUANG KERJA + VIP LOUNGE + ARENA HIBURAN === */}
+                {/* === BARIS BAWAH: WAR-ROOM + VIP LOUNGE + ARENA HIBURAN + OBSERVATORY === */}
 
                 {/* 4. WAR-ROOM KAMU (Kiri Bawah) */}
                 <div
-                  onClick={() => focusStaff("kamu")}
+                  onClick={() => enterRoom("kamu")}
                   style={{
                     transformStyle: "preserve-3d",
-                    transform: "translateZ(4px)",
+                    transform: "translateZ(2px)",
                     borderColor: selectedId === "kamu" ? "#34d399" : "rgba(52,211,153,0.45)",
                   }}
-                  className="absolute bottom-3 left-3 h-[45%] w-[24%] cursor-pointer rounded-2xl border-2 bg-emerald-500/10 p-2 transition hover:bg-emerald-500/15"
+                  className="absolute bottom-3 left-3 h-[45%] w-[23.5%] cursor-pointer rounded-xl border-2 bg-gradient-to-br from-emerald-950/40 to-slate-900/90 p-2 transition hover:brightness-110"
                 >
+                  <div
+                    className="pointer-events-none absolute inset-y-0 right-0 w-[30px] origin-right border-l border-emerald-400/50 bg-emerald-500/15"
+                    style={{ transform: "rotateY(-90deg)" }}
+                  />
                   <span className="text-[8.5px] font-extrabold uppercase tracking-wider text-emerald-300">
                     🚀 War-Room Kamu
                   </span>
                   <div
-                    className="mt-1.5 rounded-lg border border-emerald-300/40 bg-slate-900/90 px-1.5 py-1 shadow"
-                    style={{ transform: "translateZ(7px)" }}
+                    className="mt-2 h-9 rounded border border-emerald-300/60 bg-slate-900 p-1.5 shadow-lg"
+                    style={{ transform: "translateZ(14px)" }}
                   >
-                    <p className="text-[7.5px] text-emerald-200">📈 Radar Meta Ads</p>
+                    <p className="text-[7.5px] font-bold text-emerald-200">
+                      📈 Konsol Ads
+                    </p>
                   </div>
                 </div>
 
-                {/* 5. SKY VIP LOUNGE & ESPRESSO BAR (Tengah-Kiri Bawah) */}
+                {/* 5. SKY VIP LOUNGE & SOFA KULIT 3D (Tengah-Kiri Bawah) */}
                 <div
-                  onClick={() => setMode("lounge")}
+                  onClick={() => focusArea("lounge")}
                   style={{
                     transformStyle: "preserve-3d",
-                    transform: "translateZ(4px)",
-                    borderColor: activeState === "lounge" ? "#fb923c" : "rgba(251,146,60,0.4)",
+                    transform: "translateZ(2px)",
+                    borderColor: activeState === "lounge" ? "#fb923c" : "rgba(251,146,60,0.45)",
                   }}
-                  className={`absolute bottom-3 left-[28.2%] h-[45%] w-[22.5%] cursor-pointer rounded-2xl border-2 p-2 transition ${
-                    activeState === "lounge" ? "bg-orange-500/20" : "bg-orange-500/10"
-                  }`}
+                  className="absolute bottom-3 left-[27.8%] h-[45%] w-[22.5%] cursor-pointer rounded-xl border-2 bg-gradient-to-br from-orange-950/45 to-slate-900/90 p-2 transition hover:brightness-110"
                 >
                   <span className="text-[8.5px] font-extrabold uppercase tracking-wider text-orange-300">
                     ☕ VIP Lounge
                   </span>
+                  {/* Sofa L-Shape 3D + Mesin Espresso */}
                   <div
-                    className="mt-1.5 space-y-1 rounded-lg border border-orange-300/40 bg-slate-900/90 px-1.5 py-1 shadow"
-                    style={{ transform: "translateZ(7px)" }}
+                    className="mt-2 space-y-1.5"
+                    style={{ transform: "translateZ(12px)" }}
                   >
-                    <p className="text-[7.5px] text-orange-200">🛋️ Sofa & Espresso</p>
+                    <div className="h-6 rounded-lg border-2 border-amber-600/80 bg-gradient-to-r from-amber-800 to-orange-900 px-1.5 py-0.5 text-[7px] font-bold text-amber-100 shadow-lg">
+                      🛋️ Sofa Kulit VIP
+                    </div>
+                    <div className="h-5 rounded border border-orange-300/50 bg-slate-900 px-1.5 py-0.5 text-[7px] text-orange-200">
+                      ☕ Espresso Bar
+                    </div>
                   </div>
                 </div>
 
-                {/* 6. ARENA HIBURAN & GAME ZONE (Tengah-Kanan Bawah — BARU!) */}
+                {/* 6. ARENA HIBURAN & GAME ZONE 3D (Tengah-Kanan Bawah) */}
                 <div
-                  onClick={() => setMode("fun")}
+                  onClick={() => focusArea("fun")}
                   style={{
                     transformStyle: "preserve-3d",
-                    transform: "translateZ(4px)",
-                    borderColor: activeState === "fun" ? "#e879f9" : "rgba(232,121,249,0.45)",
+                    transform: "translateZ(2px)",
+                    borderColor: activeState === "fun" ? "#e879f9" : "rgba(232,121,249,0.5)",
                   }}
-                  className={`absolute bottom-3 left-[51.8%] h-[45%] w-[22.5%] cursor-pointer rounded-2xl border-2 p-2 transition ${
-                    activeState === "fun" ? "bg-fuchsia-500/25" : "bg-fuchsia-500/10"
-                  }`}
+                  className="absolute bottom-3 left-[51.5%] h-[45%] w-[23%] cursor-pointer rounded-xl border-2 bg-gradient-to-br from-fuchsia-950/50 to-slate-900/90 p-2 transition hover:brightness-110"
                 >
                   <span className="text-[8.5px] font-extrabold uppercase tracking-wider text-fuchsia-300">
                     🎮 Arena Hiburan
                   </span>
+                  {/* Meja Biliar Hijau 3D + Panggung Karaoke/PS5 */}
                   <div
-                    className="mt-1.5 space-y-0.5 rounded-lg border border-fuchsia-300/45 bg-slate-900/90 px-1.5 py-1 shadow"
-                    style={{ transform: "translateZ(8px)" }}
+                    className="mt-2 space-y-1.5"
+                    style={{ transform: "translateZ(14px)" }}
                   >
-                    <p className="text-[7px] text-fuchsia-200">🎱 Biliar • 🎮 PS5</p>
-                    <p className="text-[7px] text-fuchsia-200">🎤 Karaoke • ⛳ Golf</p>
+                    <div className="flex h-7 items-center justify-center rounded border-2 border-amber-700 bg-emerald-700 text-[7.5px] font-extrabold text-white shadow-lg">
+                      🎱 Meja Biliar 3D
+                    </div>
+                    <div className="h-5 rounded border border-fuchsia-300/60 bg-slate-900 px-1.5 py-0.5 text-[7px] text-fuchsia-200">
+                      🎮 PS5 & 🎤 Karaoke
+                    </div>
                   </div>
                 </div>
 
                 {/* 7. OBSERVATORY SAYA (Kanan Bawah) */}
                 <div
-                  onClick={() => focusStaff("saya")}
+                  onClick={() => enterRoom("saya")}
                   style={{
                     transformStyle: "preserve-3d",
-                    transform: "translateZ(4px)",
+                    transform: "translateZ(2px)",
                     borderColor: selectedId === "saya" ? "#a78bfa" : "rgba(167,139,250,0.45)",
                   }}
-                  className="absolute bottom-3 right-3 h-[45%] w-[22.5%] cursor-pointer rounded-2xl border-2 bg-violet-500/10 p-2 transition hover:bg-violet-500/15"
+                  className="absolute bottom-3 right-3 h-[45%] w-[22.5%] cursor-pointer rounded-xl border-2 bg-gradient-to-br from-violet-950/45 to-slate-900/90 p-2 transition hover:brightness-110"
                 >
                   <span className="text-[8.5px] font-extrabold uppercase tracking-wider text-violet-300">
                     📊 Observatory Saya
                   </span>
                   <div
-                    className="mt-1.5 rounded-lg border border-violet-300/40 bg-slate-900/90 px-1.5 py-1 shadow"
-                    style={{ transform: "translateZ(7px)" }}
+                    className="mt-2 h-9 rounded border border-violet-300/60 bg-slate-900 p-1.5 shadow-[0_0_16px_rgba(167,139,250,0.4)]"
+                    style={{ transform: "translateZ(15px)" }}
                   >
-                    <p className="text-[7.5px] text-violet-200">
+                    <p className="text-[7.5px] font-bold text-violet-200">
                       🔮 {totalClicks} Klik Live
                     </p>
                   </div>
                 </div>
 
-                {/* 5 KARAKTER 3D BERANIMASI (Berjalan otomatis antar Ruangan Kerja <-> Lounge <-> Arena Hiburan) */}
+                {/* 5 KARAKTER 3D BERANIMASI */}
                 {STAFF_3D.map((staff) => {
                   const pos =
                     activeState === "fun"
@@ -818,17 +869,16 @@ export default function VirtualOfficeBuilding3DPage() {
                       type="button"
                       onClick={(e) => {
                         e.stopPropagation();
-                        focusStaff(staff.id);
+                        enterRoom(staff.id);
                       }}
                       style={{
                         left: `${pos.x}%`,
                         top: `${pos.y}%`,
                         transformStyle: "preserve-3d",
-                        transform: `translate(-50%, -50%) translateZ(28px) rotateZ(${-rotateZ}deg) rotateX(${-tiltX}deg)`,
+                        transform: `translate(-50%, -50%) translateZ(34px) rotateZ(${-rotateZ}deg) rotateX(${-tiltX}deg)`,
                       }}
                       className="group absolute z-20 flex flex-col items-center transition-all duration-1000 ease-in-out focus:outline-none"
                     >
-                      {/* Nama & Ikon Aktivitas */}
                       <div
                         className={`mb-1 flex items-center gap-1 rounded-full border px-2 py-0.5 text-[10px] font-bold shadow-lg backdrop-blur transition ${
                           isSelected
@@ -840,7 +890,6 @@ export default function VirtualOfficeBuilding3DPage() {
                         <span>{badgeIcon}</span>
                       </div>
 
-                      {/* Figur 3D Berdiri */}
                       <div
                         className="relative flex flex-col items-center"
                         style={{ animation: animStyle }}
@@ -861,7 +910,7 @@ export default function VirtualOfficeBuilding3DPage() {
                           {badgeIcon}
                         </div>
 
-                        {/* Aura Lantai 3D */}
+                        {/* Aura Lantai */}
                         <span
                           className="pointer-events-none absolute -bottom-1.5 h-4 w-9 rounded-full"
                           style={{
@@ -878,7 +927,7 @@ export default function VirtualOfficeBuilding3DPage() {
               </div>
             </div>
 
-            {/* Bar Status Ruangan di Bawah Panggung 3D */}
+            {/* Info Ruangan di Bawah Layar 3D */}
             <div className="absolute bottom-3 left-3.5 right-3.5 z-30 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800/90 bg-slate-950/85 px-4 py-2 text-xs backdrop-blur">
               <div>
                 <span className="font-bold text-amber-300">
@@ -904,8 +953,8 @@ export default function VirtualOfficeBuilding3DPage() {
           </div>
         </section>
 
-        {/* KANAN (5 Kolom): Panel Tegur Sapa & Interaksi Langsung */}
-        <section className="flex h-[615px] flex-col overflow-hidden rounded-3xl border border-amber-500/25 bg-slate-900/80 shadow-2xl lg:col-span-5">
+        {/* KANAN (5 Kolom): Panel Interaksi & Tegur Sapa Tatap Muka */}
+        <section className="flex h-[630px] flex-col overflow-hidden rounded-3xl border border-amber-500/25 bg-slate-900/80 shadow-2xl lg:col-span-5">
           <div className="border-b border-slate-800 bg-slate-950/80 p-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -940,7 +989,6 @@ export default function VirtualOfficeBuilding3DPage() {
               </span>
             </div>
 
-            {/* Tombol Interaksi Cepat */}
             <div className="mt-3 flex flex-wrap gap-1.5">
               <button
                 type="button"
@@ -963,19 +1011,19 @@ export default function VirtualOfficeBuilding3DPage() {
                 }}
                 className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-[11px] text-slate-300 transition hover:border-cyan-400/50 hover:text-cyan-200"
               >
-                📋 Minta Laporan Kerja
+                📋 Laporan Kerja
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  setMode("fun");
+                  focusArea("fun");
                   void sendMessage(
-                    `Yuk ${selectedStaff.name}, kita istirahat main dan santai bareng di Arena Hiburan!`
+                    `Yuk ${selectedStaff.name}, kita main biliar atau karaoke bareng di Arena Hiburan!`
                   );
                 }}
                 className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-[11px] text-slate-300 transition hover:border-fuchsia-400/50 hover:text-fuchsia-200"
               >
-                🎮 Ajak ke Arena Hiburan
+                🎮 Ajak Main di Arena Hiburan
               </button>
             </div>
           </div>

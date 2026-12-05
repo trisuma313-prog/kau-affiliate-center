@@ -5,6 +5,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { supabase } from "../lib/supabase";
 
 const NAV_ITEMS = [
+  { href: "/office", label: "🏢 Kantor" },
   { href: "/products", label: "Produk" },
   { href: "/sales", label: "Penjualan" },
   { href: "/ranking", label: "Ranking" },

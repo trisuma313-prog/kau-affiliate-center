@@ -1,13 +1,114 @@
 @import "tailwindcss";
 
 :root {
-  color-scheme: dark;
+  color-scheme: light;
 }
 
 html,
 body {
   min-height: 100%;
-  background-color: #03050b;
-  color: #f1f5f9;
+  background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 55%, #ecfdf5 100%);
+  color: #0f172a;
   -webkit-font-smoothing: antialiased;
+}
+
+/* === FRESH DAYLIGHT THEME UNTUK SELURUH HALAMAN KAU AFFILIATE CENTER === */
+
+/* Latar belakang halaman utama */
+main.bg-\[\#020617\],
+main.bg-\[\#03050b\],
+main.bg-\[\#05070f\],
+div.bg-\[\#020617\],
+div.bg-\[\#05070f\],
+.bg-\[\#020617\],
+.bg-\[\#03050b\],
+.bg-\[\#05070f\],
+.bg-slate-950,
+.bg-slate-950\/90,
+.bg-slate-950\/85,
+.bg-slate-950\/80,
+.bg-slate-950\/70 {
+  background-color: rgba(248, 250, 252, 0.94) !important;
+  color: #0f172a !important;
+}
+
+/* Kartu, kotak ringkasan, dan panel */
+.bg-slate-900,
+.bg-slate-900\/90,
+.bg-slate-900\/85,
+.bg-slate-900\/80,
+.bg-slate-900\/70,
+.bg-slate-900\/65,
+.bg-slate-900\/60,
+.bg-slate-900\/50 {
+  background-color: #ffffff !important;
+  box-shadow: 0 4px 20px -4px rgba(14, 116, 144, 0.08);
+}
+
+/* Garis batas (border) lembut & rapi */
+.border-slate-800,
+.border-slate-800\/90,
+.border-slate-800\/80,
+.border-slate-800\/60,
+.border-slate-700,
+.border-amber-500\/25,
+.border-amber-500\/20 {
+  border-color: #cbd5e1 !important;
+}
+
+/* Teks utama agar tajam dan nyaman dibaca di latar terang */
+.text-white,
+.text-slate-100,
+.text-slate-200 {
+  color: #0f172a !important;
+}
+
+.text-slate-300,
+.text-slate-400 {
+  color: #475569 !important;
+}
+
+.text-slate-500 {
+  color: #64748b !important;
+}
+
+/* Aksen warna segar agar kontras di latar putih */
+.text-amber-300,
+.text-amber-200 {
+  color: #b45309 !important;
+}
+
+.text-emerald-400,
+.text-emerald-300 {
+  color: #047857 !important;
+}
+
+.text-cyan-300,
+.text-sky-300 {
+  color: #0369a1 !important;
+}
+
+.text-rose-300,
+.text-rose-400 {
+  color: #be123c !important;
+}
+
+/* Tombol aksen emas tetap kontras dengan teks gelap */
+.bg-amber-400,
+.bg-amber-500 {
+  color: #0f172a !important;
+}
+
+/* Kotak input, select, dan textarea */
+input,
+select,
+textarea {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+  border-color: #cbd5e1 !important;
+}
+
+input::placeholder,
+textarea::placeholder {
+  color: #94a3b8 !important;
 }

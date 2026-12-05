@@ -43,7 +43,6 @@ function isPreviewBot(userAgent: string): boolean {
 
 function getSupabaseServerClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  // Prioritaskan SERVICE_ROLE_KEY di server agar insert clicks tidak terblokir RLS
   const supabaseKey =
     process.env.SUPABASE_SERVICE_ROLE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
@@ -121,8 +120,8 @@ export async function generateMetadata({
     product.description?.trim() ||
     `Cek detail, ulasan pembeli, dan harga terbaru ${product.name} langsung di halaman resmi ${store}.`;
 
-  // Semua gambar (baik URL eksternal maupun Base64) dilewatkan ke /api/og/[id]
-  const ogImageUrl = `${baseUrl}/api/og/${product.id}`;
+  // Mengarah ke app/go/og/[id]/route.ts yang sudah ada di repo MAS KU
+  const ogImageUrl = `${baseUrl}/go/og/${product.id}`;
   const ogImages = product.image_url?.trim()
     ? [
         {
@@ -235,7 +234,7 @@ export default async function GoProductPage({
           <div className="mx-auto aspect-square w-48 overflow-hidden rounded-2xl border border-slate-800 bg-slate-950">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={`/api/og/${product.id}`}
+              src={`/go/og/${product.id}`}
               alt={product.name}
               className="h-full w-full object-cover"
             />

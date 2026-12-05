@@ -3,6 +3,8 @@ import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
 
+export const dynamic = "force-dynamic";
+
 interface GoProductRecord {
   id: number;
   name: string;
@@ -41,7 +43,9 @@ function isPreviewBot(userAgent: string): boolean {
 
 function getSupabaseServerClient() {
   const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  // Prioritaskan SERVICE_ROLE_KEY di server agar insert clicks tidak terblokir RLS
   const supabaseKey =
+    process.env.SUPABASE_SERVICE_ROLE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
@@ -97,6 +101,7 @@ export async function generateMetadata({
   const { id } = await params;
   const productId = parseProductId(id);
   const product = await fetchProductById(productId);
+  const baseUrl = "https://kau-affiliate-center.vercel.app";
 
   if (!product) {
     return {
@@ -116,11 +121,15 @@ export async function generateMetadata({
     product.description?.trim() ||
     `Cek detail, ulasan pembeli, dan harga terbaru ${product.name} langsung di halaman resmi ${store}.`;
 
-  // Crawler WA/FB hanya menerima URL gambar http/https (bukan data:image base64)
-  const ogImages = isValidHttpUrl(product.image_url)
+  // Semua gambar (baik URL eksternal maupun Base64) dilewatkan ke /api/og/[id]
+  const ogImageUrl = `${baseUrl}/api/og/${product.id}`;
+  const ogImages = product.image_url?.trim()
     ? [
         {
-          url: product.image_url.trim(),
+          url: ogImageUrl,
+          secureUrl: ogImageUrl,
+          width: 800,
+          height: 800,
           alt: product.name,
         },
       ]
@@ -132,6 +141,7 @@ export async function generateMetadata({
     openGraph: {
       title,
       description,
+      url: `${baseUrl}/go/${product.id}`,
       type: "website",
       siteName: `${store} • KAU Affiliate Center`,
       images: ogImages,
@@ -187,16 +197,13 @@ export default async function GoProductPage({
   if (!botRequest) {
     const supabase = getSupabaseServerClient();
     if (supabase) {
-      await supabase
-        .from("clicks")
-        .insert({
-          product_id: productId,
-          source: src,
-        })
-        .then(
-          () => null,
-          () => null
-        );
+      const { error: clickError } = await supabase.from("clicks").insert({
+        product_id: productId,
+        source: src,
+      });
+      if (clickError) {
+        console.error("[KAU-Pantau] Gagal mencatat klik:", clickError.message);
+      }
     }
   }
 
@@ -205,12 +212,19 @@ export default async function GoProductPage({
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#05070f] px-4 py-10 text-slate-100">
-      <meta httpEquiv="refresh" content={`0;url=${destinationUrl}`} />
-      <script
-        dangerouslySetInnerHTML={{
-          __html: `window.location.replace(${JSON.stringify(destinationUrl)});`,
-        }}
-      />
+      {/* Redirect otomatis HANYA untuk manusia, bukan crawler WhatsApp/Facebook */}
+      {!botRequest && (
+        <>
+          <meta httpEquiv="refresh" content={`1;url=${destinationUrl}`} />
+          <script
+            dangerouslySetInnerHTML={{
+              __html: `setTimeout(function(){ window.location.replace(${JSON.stringify(
+                destinationUrl
+              )}); }, 900);`,
+            }}
+          />
+        </>
+      )}
 
       <div className="w-full max-w-md space-y-5 rounded-3xl border border-slate-800 bg-slate-900/80 p-6 text-center shadow-2xl">
         <span className="inline-flex items-center rounded-full border border-orange-500/30 bg-orange-500/15 px-3 py-1 text-xs font-semibold text-orange-300">
@@ -221,7 +235,7 @@ export default async function GoProductPage({
           <div className="mx-auto aspect-square w-48 overflow-hidden rounded-2xl border border-slate-800 bg-slate-950">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
-              src={product.image_url!}
+              src={`/api/og/${product.id}`}
               alt={product.name}
               className="h-full w-full object-cover"
             />

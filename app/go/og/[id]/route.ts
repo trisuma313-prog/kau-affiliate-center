@@ -22,6 +22,26 @@ function getSupabaseServerClient() {
   });
 }
 
+function extractImageField(record: Record<string, unknown>): string | null {
+  const keys = [
+    "image_url",
+    "image",
+    "photo_url",
+    "thumbnail",
+    "thumbnail_url",
+    "img_url",
+    "gambar",
+    "foto",
+  ];
+  for (const key of keys) {
+    const val = record[key];
+    if (typeof val === "string" && val.trim().length > 0) {
+      return val.trim();
+    }
+  }
+  return null;
+}
+
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -38,15 +58,30 @@ export async function GET(
     return new NextResponse("Server config missing", { status: 500 });
   }
 
-  const { data: product } = await supabase
+  const { data: product, error } = await supabase
     .from("products")
-    .select("image_url")
+    .select("*")
     .eq("id", productId)
     .maybeSingle();
 
-  const rawImage = product?.image_url?.trim();
+  if (error) {
+    return new NextResponse(`Supabase error: ${error.message}`, { status: 500 });
+  }
+
+  if (!product) {
+    return new NextResponse(
+      `Product ID ${productId} not found (cek RLS tabel products atau ID produk)`,
+      { status: 404 }
+    );
+  }
+
+  const rawImage = extractImageField(product as Record<string, unknown>);
   if (!rawImage) {
-    return new NextResponse("Image not found", { status: 404 });
+    const availableCols = Object.keys(product).join(", ");
+    return new NextResponse(
+      `Image column empty. Columns: ${availableCols}`,
+      { status: 404 }
+    );
   }
 
   // 1. Jika gambar berupa Base64 (data:image/jpeg;base64,...)
@@ -76,7 +111,10 @@ export async function GET(
         },
       });
       if (!upstream.ok) {
-        return new NextResponse("Failed to fetch upstream image", { status: 502 });
+        return new NextResponse(
+          `Failed to fetch upstream image (${upstream.status})`,
+          { status: 502 }
+        );
       }
       const arrayBuffer = await upstream.arrayBuffer();
       const contentType = upstream.headers.get("content-type") || "image/jpeg";

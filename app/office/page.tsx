@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { supabasePublic as supabase } from "../../src/lib/supabase";
 
-type StaffId = "kau" | "raka" | "nadia" | "bima" | "sinta";
+type StaffId = "kau" | "kami" | "dia" | "kamu" | "saya";
 type RoomId = "command" | "workspace" | "meeting" | "lounge";
 
 interface StaffMember {
@@ -52,11 +52,11 @@ const STAFF_LIST: StaffMember[] = [
     breakActivity: "Menikmati espresso sambil menyiapkan agenda strategi esok",
     greetingMorning: "Selamat pagi, MAS KU! Semua meja divisi sudah siap operasi hari ini.",
     greetingDay: "Siang, MAS KU! Arus kerja kantor berjalan mulus sesuai target.",
-    greetingEvening: "Malam, MAS KU! Saya tetap berjaga memantau sistem untuk MAS KU.",
+    greetingEvening: "Malam, MAS KU! Kau tetap berjaga memantau sistem untuk MAS KU.",
   },
   {
-    id: "raka",
-    name: "Raka",
+    id: "kami",
+    name: "Kami",
     role: "Lead Engineer",
     division: "KAU-Core",
     avatar: "👨‍💻",
@@ -71,8 +71,8 @@ const STAFF_LIST: StaffMember[] = [
     greetingEvening: "Malam MAS KU! Lagi santai sebentar sambil ngecek log sistem.",
   },
   {
-    id: "nadia",
-    name: "Nadia",
+    id: "dia",
+    name: "Dia",
     role: "Creative Strategist",
     division: "KAU-Konten",
     avatar: "👩‍🎨",
@@ -82,13 +82,13 @@ const STAFF_LIST: StaffMember[] = [
     breakRoom: "lounge",
     workActivity: "Meracik naskah FB Pro & hook storytelling produk unggulan",
     breakActivity: "Cari inspirasi visual sambil ngemil croissant di Pantry",
-    greetingMorning: "Pagi MAS KU! Ide konten hari ini udah aku siapkan biar interaksi naik!",
+    greetingMorning: "Pagi MAS KU! Ide konten hari ini udah disiapkan biar interaksi naik!",
     greetingDay: "Siang MAS KU! Baru selesai poles caption promosi biar makin memikat.",
     greetingEvening: "Malam MAS KU! Lagi santai sambil nyatet ide produk viral besok.",
   },
   {
-    id: "bima",
-    name: "Bima",
+    id: "kamu",
+    name: "Kamu",
     role: "Ads Specialist",
     division: "KAU-Ads",
     avatar: "🚀",
@@ -103,8 +103,8 @@ const STAFF_LIST: StaffMember[] = [
     greetingEvening: "Malam MAS KU! Lagi mantau jam tayang terbaik audiens pembeli.",
   },
   {
-    id: "sinta",
-    name: "Sinta",
+    id: "saya",
+    name: "Saya",
     role: "Data & Conversion Analyst",
     division: "KAU-Pantau",
     avatar: "📊",
@@ -145,7 +145,7 @@ const ROOMS: {
     id: "meeting",
     title: "Glass War-Room & Creative Lab",
     subtitle: "Ruang Strategi Konten & Rapat Tim",
-    icon: "GlassBoard",
+    icon: "🪟",
     facilities: ["Smartboard Ide", "Studio Foto Produk", "Meja Rapat Kaca"],
   },
   {
@@ -198,10 +198,10 @@ export default function VirtualOfficePage() {
   const [sending, setSending] = useState(false);
   const [chats, setChats] = useState<Record<StaffId, ChatMessage[]>>({
     kau: [],
-    raka: [],
-    nadia: [],
-    bima: [],
-    sinta: [],
+    kami: [],
+    dia: [],
+    kamu: [],
+    saya: [],
   });
 
   useEffect(() => {
@@ -233,7 +233,6 @@ export default function VirtualOfficePage() {
     [products]
   );
 
-  // Sapaan otomatis saat MAS KU menghampiri meja/ruangan seorang anggota
   useEffect(() => {
     setChats((prev) => {
       if (prev[selectedStaffId].length > 0) return prev;
@@ -245,8 +244,8 @@ export default function VirtualOfficePage() {
           : selectedStaff.greetingEvening;
 
       const statusNote = isBreak
-        ? `Kebetulan saya lagi santai sebentar di VIP Lounge (${selectedStaff.breakActivity.toLowerCase()}).`
-        : `Saya sedang di pos kerja (${selectedStaff.workActivity.toLowerCase()}).`;
+        ? `Kebetulan lagi santai sebentar di VIP Lounge (${selectedStaff.breakActivity.toLowerCase()}).`
+        : `Lagi siaga di pos kerja (${selectedStaff.workActivity.toLowerCase()}).`;
 
       return {
         ...prev,
@@ -255,7 +254,7 @@ export default function VirtualOfficePage() {
             id: `welcome-${selectedStaffId}`,
             sender: "staff",
             staffId: selectedStaffId,
-            text: `${greet} ${statusNote} Ada yang bisa langsung saya bantu, MAS KU?`,
+            text: `${greet} ${statusNote} Ada yang bisa langsung dibantu, MAS KU?`,
             time: schedule.timeText,
           },
         ],
@@ -339,7 +338,6 @@ export default function VirtualOfficePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Kontrol Suasana Kantor (Otomatis / Jam Kerja / Jam Santai) */}
             <div className="flex rounded-xl border border-slate-800 bg-slate-900 p-1 text-xs">
               <button
                 type="button"
@@ -395,7 +393,6 @@ export default function VirtualOfficePage() {
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-6 sm:px-6 lg:grid-cols-12">
         {/* KIRI (7 Kolom): Denah Lantai Kantor Premium & Pergerakan Anggota */}
         <section className="space-y-5 lg:col-span-7">
-          {/* Strip Indikator Kinerja Kantor Real-Time */}
           <div className="grid grid-cols-3 gap-3">
             <div className="rounded-2xl border border-slate-800/90 bg-slate-900/60 p-3.5">
               <p className="text-[11px] uppercase tracking-wider text-slate-400">
@@ -421,7 +418,6 @@ export default function VirtualOfficePage() {
             </div>
           </div>
 
-          {/* 4 Ruangan Kantor Eksekutif */}
           <div className="grid gap-4 sm:grid-cols-2">
             {ROOMS.map((room) => {
               const occupants = STAFF_LIST.filter((m) =>
@@ -440,7 +436,7 @@ export default function VirtualOfficePage() {
                   <div className="flex items-start justify-between gap-2">
                     <div>
                       <h2 className="text-sm font-bold text-white">
-                        {room.id === "meeting" ? "🪟" : room.icon} {room.title}
+                        {room.icon} {room.title}
                       </h2>
                       <p className="text-[11px] text-slate-400">
                         {room.subtitle}
@@ -451,7 +447,6 @@ export default function VirtualOfficePage() {
                     </span>
                   </div>
 
-                  {/* Fasilitas Premium Ruangan */}
                   <div className="mt-3 flex flex-wrap gap-1.5">
                     {room.facilities.map((fac) => (
                       <span
@@ -463,7 +458,6 @@ export default function VirtualOfficePage() {
                     ))}
                   </div>
 
-                  {/* Avatar Pegawai di Ruangan Ini */}
                   <div className="mt-4 space-y-2.5">
                     {occupants.length === 0 ? (
                       <div className="rounded-2xl border border-dashed border-slate-800 p-4 text-center text-xs text-slate-500">
@@ -535,7 +529,6 @@ export default function VirtualOfficePage() {
 
         {/* KANAN (5 Kolom): Ruang Tegur Sapa & Interaksi Langsung */}
         <section className="flex h-[680px] flex-col overflow-hidden rounded-3xl border border-amber-500/20 bg-slate-900/75 shadow-2xl lg:col-span-5">
-          {/* Header Anggota Terpilih */}
           <div className="border-b border-slate-800 bg-slate-950/70 p-4">
             <div className="flex items-center justify-between gap-3">
               <div className="flex items-center gap-3">
@@ -564,7 +557,6 @@ export default function VirtualOfficePage() {
               </span>
             </div>
 
-            {/* Tombol Sapa Cepat */}
             <div className="mt-3 flex flex-wrap gap-1.5">
               <button
                 type="button"
@@ -602,7 +594,6 @@ export default function VirtualOfficePage() {
             </div>
           </div>
 
-          {/* Riwayat Percakapan */}
           <div className="flex-1 space-y-3 overflow-y-auto p-4">
             {chats[selectedStaffId].map((msg) => (
               <div
@@ -635,7 +626,6 @@ export default function VirtualOfficePage() {
             )}
           </div>
 
-          {/* Kolom Ketik Tegur Sapa */}
           <form
             onSubmit={(e) => {
               e.preventDefault();

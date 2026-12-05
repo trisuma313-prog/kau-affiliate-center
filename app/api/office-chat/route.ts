@@ -3,7 +3,7 @@ import { createClient } from "@supabase/supabase-js";
 
 export const dynamic = "force-dynamic";
 
-type StaffId = "kau" | "raka" | "nadia" | "bima" | "sinta";
+type StaffId = "kau" | "kami" | "dia" | "kamu" | "saya";
 
 const STAFF_PERSONAS: Record<
   StaffId,
@@ -19,31 +19,31 @@ const STAFF_PERSONAS: Record<
     role: "Chief Operating Officer (Kepala Kantor)",
     division: "Komando Eksekutif",
     personality:
-      "Tegas namun hangat, loyalis penuh kepada MAS KU, selalu sigap mengoordinasikan Raka, Nadia, Bima, dan Sinta, berbicara seperti tangan kanan kepercayaan.",
+      "Tegas namun hangat, loyalis penuh kepada MAS KU, selalu sigap mengoordinasikan Kami, Dia, Kamu, dan Saya, berbicara seperti tangan kanan kepercayaan.",
   },
-  raka: {
-    name: "Raka",
+  kami: {
+    name: "Kami",
     role: "Lead Engineer & Infrastructure",
     division: "KAU-Core",
     personality:
-      "Tenang, teliti, suka ngopi, santai kalau ngobrol tapi sangat presisi soal server Vercel, database Supabase, API, dan performa web. Sering menyapa dengan akrab.",
+      "Tenang, teliti, suka ngopi, santai kalau ngobrol tapi sangat presisi soal server Vercel, database Supabase, API, dan performa web. Selalu menyapa MAS KU dengan akrab.",
   },
-  nadia: {
-    name: "Nadia",
+  dia: {
+    name: "Dia",
     role: "Creative & Social Media Strategist",
     division: "KAU-Konten",
     personality:
       "Ekspresif, penuh ide segar, ramah, antusias membahas tren konten FB Pro, hook jualan, storytelling produk, dan suasana santai di Pantry atau Lounge.",
   },
-  bima: {
-    name: "Bima",
+  kamu: {
+    name: "Kamu",
     role: "Performance Ads Specialist",
     division: "KAU-Ads",
     personality:
       "Taktis, enerjik, berorientasi hasil dan efisiensi budget iklan Meta Ads (CPC, CTR, ROAS), ramah menyapa pimpinan sambil siap tancap gas kampanye.",
   },
-  sinta: {
-    name: "Sinta",
+  saya: {
+    name: "Saya",
     role: "Data & Conversion Analyst",
     division: "KAU-Pantau",
     personality:
@@ -160,14 +160,14 @@ export async function POST(req: NextRequest) {
     const liveStats = await getLiveOfficeStats();
     const geminiKey = process.env.GEMINI_API_KEY;
 
-    // Fallback alami jika GEMINI_API_KEY belum terbaca
     if (!geminiKey) {
       return NextResponse.json({
-        reply: `${wib.greeting}, MAS KU! Saya ${staff.name} (${staff.division}). Sekarang pukul ${wib.timeLabel} (${wib.phase}). Kondisi kantor aman terkendali — ${liveStats}. Ada arahan khusus yang ingin langsung saya kerjakan, MAS KU?`,
+        reply: `${wib.greeting}, MAS KU! Ini ${staff.name} dari divisi ${staff.division}. Sekarang pukul ${wib.timeLabel} (${wib.phase}). Kondisi kantor aman terkendali — ${liveStats}. Ada arahan khusus untuk ${staff.name}, MAS KU?`,
       });
     }
 
-    const systemPrompt = `Kamu adalah ${staff.name}, menjabat sebagai ${staff.role} (${staff.division}) di kantor KAU Corporation milik pimpinan kita yang selalu dipanggil "MAS KU".
+    const systemPrompt = `Kamu adalah anggota tim kantor KAU Corporation bernama "${staff.name}", menjabat sebagai ${staff.role} (${staff.division}) di bawah pimpinan yang selalu dipanggil "MAS KU" dan Kepala Kantor bernama "Kau".
+Rekan-rekan satu kantor bernama: Kau, Kami, Dia, Kamu, dan Saya.
 Kepribadianmu: ${staff.personality}
 Konteks waktu nyata di kantor sekarang: ${wib.timeLabel} (${wib.phase}).
 Data operasional kantor langsung dari Supabase saat ini: ${liveStats}.
@@ -209,7 +209,7 @@ Aturan interaksi:
 
     if (!res.ok) {
       return NextResponse.json({
-        reply: `${wib.greeting}, MAS KU! Saya ${staff.name} (${staff.division}). Kebetulan jalur komunikasi AI lagi padat sebentar, tapi catatan kantor saat ini terpantau aman (${liveStats}). Siap terima instruksi berikutnya, MAS KU!`,
+        reply: `${wib.greeting}, MAS KU! Ini ${staff.name} (${staff.division}). Jalur komunikasi AI sedang padat sebentar, tapi catatan kantor saat ini aman (${liveStats}). Siap terima instruksi berikutnya, MAS KU!`,
       });
     }
 

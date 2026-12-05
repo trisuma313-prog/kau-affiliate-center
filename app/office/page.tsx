@@ -7,6 +7,7 @@ import { supabasePublic as supabase } from "../../src/lib/supabase";
 
 type StaffId = "kau" | "kami" | "dia" | "kamu" | "saya";
 type OfficeMode = "auto" | "work" | "lounge" | "fun";
+type SceneLighting = "daylight" | "night";
 
 interface Staff3D {
   id: StaffId;
@@ -105,8 +106,8 @@ const STAFF_3D: Staff3D[] = [
     loungeStatus: "Ngemil croissant & cari inspirasi segar di VIP Lounge",
     funStatus: "Karaoke lagu hits di panggung mini Arena Hiburan",
     greetingMorning: "Pagi MAS KU! Lampu studio sudah nyala, ide konten siap jalan!",
-    greetingDay: "Siang, MAS KU! Baru selesai poles hook konten biar makin ramai klik.",
-    greetingEvening: "Malam, MAS KU! Lagi cari mood segar biar besok makin kreatif.",
+    greetingDay: "Siang MAS KU! Baru selesai poles hook konten biar makin ramai klik.",
+    greetingEvening: "Malam MAS KU! Lagi cari mood segar biar besok makin kreatif.",
   },
   {
     id: "kamu",
@@ -126,8 +127,8 @@ const STAFF_3D: Staff3D[] = [
     loungeStatus: "Istirahat di sofa Lounge sambil pantau tren pasar",
     funStatus: "Tanding Biliar 8-Ball di meja hijau Arena Hiburan",
     greetingMorning: "Pagi MAS KU! War-Room iklan siap tancap gas kapan pun MAS KU mau.",
-    greetingDay: "Siang, MAS KU! Struktur kampanye hemat budget sudah terkalibrasi.",
-    greetingEvening: "Malam, MAS KU! Lagi santai sebentar sebelum baca performa malam.",
+    greetingDay: "Siang MAS KU! Struktur kampanye hemat budget sudah terkalibrasi.",
+    greetingEvening: "Malam MAS KU! Lagi santai sebentar sebelum baca performa malam.",
   },
   {
     id: "saya",
@@ -147,8 +148,8 @@ const STAFF_3D: Staff3D[] = [
     loungeStatus: "Menyeruput teh hangat di Espresso Bar Lounge",
     funStatus: "Nonton film pendek & musik santai di Mini Cinema",
     greetingMorning: "Pagi MAS KU! Hologram data klik di Observatory sudah sinkron penuh.",
-    greetingDay: "Siang, MAS KU! Setiap klik masuk langsung menyala di menara data.",
-    greetingEvening: "Malam, MAS KU! Rekap harian rapi dan sinkron 100% di semua tab.",
+    greetingDay: "Siang MAS KU! Setiap klik masuk langsung menyala di menara data.",
+    greetingEvening: "Malam MAS KU! Rekap harian rapi dan sinkron 100% di semua tab.",
   },
 ];
 
@@ -198,13 +199,15 @@ function getWibSchedule(now: Date) {
   return { timeText, autoState, label, period };
 }
 
-function makeLabelSprite(text: string, borderHex = "#fbbf24") {
+function makeLabelSprite(text: string, borderHex = "#fbbf24", isDay = false) {
   const canvas = document.createElement("canvas");
   canvas.width = 320;
   canvas.height = 84;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    ctx.fillStyle = "rgba(5, 9, 20, 0.88)";
+    ctx.fillStyle = isDay
+      ? "rgba(255, 255, 255, 0.94)"
+      : "rgba(5, 9, 20, 0.88)";
     ctx.beginPath();
     ctx.roundRect(10, 12, 300, 60, 28);
     ctx.fill();
@@ -212,7 +215,7 @@ function makeLabelSprite(text: string, borderHex = "#fbbf24") {
     ctx.strokeStyle = borderHex;
     ctx.stroke();
 
-    ctx.fillStyle = "#f8fafc";
+    ctx.fillStyle = isDay ? "#0f172a" : "#f8fafc";
     ctx.font = "bold 28px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
@@ -235,6 +238,7 @@ export default function WebGL3DOfficePage() {
   const [now, setNow] = useState<Date>(() => new Date());
   const [selectedId, setSelectedId] = useState<StaffId>("kau");
   const [mode, setMode] = useState<OfficeMode>("auto");
+  const [sceneLight, setSceneLight] = useState<SceneLighting>("daylight");
   const [products, setProducts] = useState<ProductSummary[]>([]);
   const [input, setInput] = useState("");
   const [sending, setSending] = useState(false);
@@ -246,6 +250,7 @@ export default function WebGL3DOfficePage() {
     saya: [],
   });
 
+  const isDay = sceneLight === "daylight";
   const schedule = useMemo(() => getWibSchedule(now), [now]);
   const activeState: "work" | "lounge" | "fun" =
     mode === "auto" ? schedule.autoState : mode;
@@ -358,8 +363,9 @@ export default function WebGL3DOfficePage() {
     const height = container.clientHeight || 560;
 
     const scene = new THREE.Scene();
-    scene.background = new THREE.Color(0x040712);
-    scene.fog = new THREE.FogExp2(0x040712, 0.015);
+    const bgHex = isDay ? 0xbae6fd : 0x040712;
+    scene.background = new THREE.Color(bgHex);
+    scene.fog = new THREE.FogExp2(bgHex, isDay ? 0.008 : 0.015);
 
     const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 120);
     camera.position.set(0, 19.5, 22.5);
@@ -382,27 +388,32 @@ export default function WebGL3DOfficePage() {
     controls.target.set(0, 0.8, 0.5);
     controlsRef.current = controls;
 
-    // Pencahayaan Gedung
-    const hemiLight = new THREE.HemisphereLight(0xdbeafe, 0x0f172a, 1.15);
+    // Pencahayaan Gedung (Cerah Siang vs Malam)
+    const hemiLight = new THREE.HemisphereLight(
+      isDay ? 0xffffff : 0xdbeafe,
+      isDay ? 0xe0f2fe : 0x0f172a,
+      isDay ? 1.6 : 1.15
+    );
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(0xfffbeb, 1.5);
+    const dirLight = new THREE.DirectionalLight(
+      isDay ? 0xfffef7 : 0xfffbeb,
+      isDay ? 1.85 : 1.5
+    );
     dirLight.position.set(14, 24, 16);
     dirLight.castShadow = true;
     dirLight.shadow.mapSize.width = 2048;
     dirLight.shadow.mapSize.height = 2048;
     scene.add(dirLight);
 
-    // Lampu Aksen tiap Zona
-    const loungeLight = new THREE.PointLight(0xfb923c, 2.2, 12);
+    const loungeLight = new THREE.PointLight(0xfb923c, isDay ? 1.2 : 2.2, 12);
     loungeLight.position.set(-2.8, 4.2, 6.2);
     scene.add(loungeLight);
 
-    const funLight = new THREE.PointLight(0xe879f9, 2.5, 13);
+    const funLight = new THREE.PointLight(0xe879f9, isDay ? 1.3 : 2.5, 13);
     funLight.position.set(3.2, 4.2, 6.2);
     scene.add(funLight);
 
-    // Helper Bangun Kotak 3D
     function createBox(
       w: number,
       h: number,
@@ -417,7 +428,7 @@ export default function WebGL3DOfficePage() {
       const mat = new THREE.MeshStandardMaterial({
         color,
         emissive: opts?.emissive ?? 0x000000,
-        emissiveIntensity: opts?.emissive ? 0.45 : 0,
+        emissiveIntensity: opts?.emissive ? (isDay ? 0.32 : 0.45) : 0,
         transparent: (opts?.opacity ?? 1) < 1,
         opacity: opts?.opacity ?? 1,
         metalness: opts?.metalness ?? 0.25,
@@ -431,9 +442,13 @@ export default function WebGL3DOfficePage() {
       return mesh;
     }
 
-    // 1. PONDASI & LANTAI UTAMA GEDUNG KAU TOWER (26 x 19 meter)
-    createBox(26.6, 0.7, 19.6, 0x0f172a, 0, -0.35, 0.5, { metalness: 0.5 });
-    createBox(26.0, 0.12, 19.0, 0x162038, 0, 0.06, 0.5, { roughness: 0.4 });
+    // 1. PONDASI & LANTAI UTAMA GEDUNG KAU TOWER
+    createBox(26.6, 0.7, 19.6, isDay ? 0xcbd5e1 : 0x0f172a, 0, -0.35, 0.5, {
+      metalness: 0.3,
+    });
+    createBox(26.0, 0.12, 19.0, isDay ? 0xf8fafc : 0x162038, 0, 0.06, 0.5, {
+      roughness: 0.35,
+    });
 
     // Lis Emas Keliling Lantai
     createBox(26.2, 0.22, 0.2, 0xfbbf24, 0, 0.14, -8.95, { emissive: 0xd97706 });
@@ -441,52 +456,60 @@ export default function WebGL3DOfficePage() {
     createBox(0.2, 0.22, 19.0, 0xfbbf24, -12.95, 0.14, 0.5, { emissive: 0xd97706 });
     createBox(0.2, 0.22, 19.0, 0xfbbf24, 12.95, 0.14, 0.5, { emissive: 0xd97706 });
 
-    // 2. DINDING LUAR GEDUNG TINGGI (Belakang & Samping dengan Kaca Panorama)
-    createBox(26.2, 3.8, 0.35, 0x1e293b, 0, 1.9, -8.9);
-    // Kaca Jendela Panorama Belakang
-    createBox(7.2, 2.1, 0.42, 0x38bdf8, -8.5, 2.0, -8.9, {
+    // 2. DINDING LUAR GEDUNG TINGGI
+    const wallColor = isDay ? 0xf1f5f9 : 0x1e293b;
+    createBox(26.2, 3.8, 0.35, wallColor, 0, 1.9, -8.9);
+    createBox(7.2, 2.1, 0.42, isDay ? 0x7dd3fc : 0x38bdf8, -8.5, 2.0, -8.9, {
       emissive: 0x0284c7,
-      opacity: 0.45,
+      opacity: 0.5,
     });
-    createBox(7.2, 2.1, 0.42, 0x38bdf8, 0, 2.0, -8.9, {
+    createBox(7.2, 2.1, 0.42, isDay ? 0x7dd3fc : 0x38bdf8, 0, 2.0, -8.9, {
       emissive: 0x0284c7,
-      opacity: 0.45,
+      opacity: 0.5,
     });
-    createBox(7.2, 2.1, 0.42, 0x38bdf8, 8.5, 2.0, -8.9, {
+    createBox(7.2, 2.1, 0.42, isDay ? 0x7dd3fc : 0x38bdf8, 8.5, 2.0, -8.9, {
       emissive: 0x0284c7,
-      opacity: 0.45,
+      opacity: 0.5,
     });
 
-    // Dinding Samping Kiri & Kanan Tinggi
-    createBox(0.35, 3.8, 19.0, 0x1e293b, -12.9, 1.9, 0.5);
-    createBox(0.35, 3.8, 19.0, 0x1e293b, 12.9, 1.9, 0.5);
+    createBox(0.35, 3.8, 19.0, wallColor, -12.9, 1.9, 0.5);
+    createBox(0.35, 3.8, 19.0, wallColor, 12.9, 1.9, 0.5);
 
-    // 3. SEKAT KACA ANTAR RUANGAN (3 Ruangan Atas + 4 Zona Bawah)
-    // Sekat Vertikal Baris Atas
-    createBox(0.18, 2.8, 7.6, 0x64748b, -4.3, 1.4, -5.0, { opacity: 0.55 });
-    createBox(0.18, 2.8, 7.6, 0x64748b, 4.3, 1.4, -5.0, { opacity: 0.55 });
+    // 3. SEKAT KACA ANTAR RUANGAN
+    const glassColor = isDay ? 0x94a3b8 : 0x64748b;
+    createBox(0.18, 2.8, 7.6, glassColor, -4.3, 1.4, -5.0, { opacity: 0.5 });
+    createBox(0.18, 2.8, 7.6, glassColor, 4.3, 1.4, -5.0, { opacity: 0.5 });
 
-    // Sekat Koridor Tengah (dengan Pintu Terbuka di Tengah)
-    createBox(9.5, 2.4, 0.22, 0x334155, -8.1, 1.2, 0.4);
-    createBox(9.5, 2.4, 0.22, 0x334155, 8.1, 1.2, 0.4);
+    const midWall = isDay ? 0xe2e8f0 : 0x334155;
+    createBox(9.5, 2.4, 0.22, midWall, -8.1, 1.2, 0.4);
+    createBox(9.5, 2.4, 0.22, midWall, 8.1, 1.2, 0.4);
 
-    // Sekat Vertikal Baris Bawah
-    createBox(0.18, 2.5, 8.8, 0x64748b, -6.2, 1.25, 5.4, { opacity: 0.55 });
-    createBox(0.18, 2.2, 8.8, 0xfb923c, 0.2, 1.1, 5.4, { opacity: 0.4 });
-    createBox(0.18, 2.5, 8.8, 0x64748b, 6.2, 1.25, 5.4, { opacity: 0.55 });
+    createBox(0.18, 2.5, 8.8, glassColor, -6.2, 1.25, 5.4, { opacity: 0.5 });
+    createBox(0.18, 2.2, 8.8, 0xfb923c, 0.2, 1.1, 5.4, { opacity: 0.45 });
+    createBox(0.18, 2.5, 8.8, glassColor, 6.2, 1.25, 5.4, { opacity: 0.5 });
+
+    // Tanaman Hias Segar di Sudut Koridor
+    [
+      [-11.8, -0.5],
+      [11.8, -0.5],
+      [-5.6, 1.2],
+      [5.6, 1.2],
+    ].forEach(([px, pz]) => {
+      createBox(0.55, 0.5, 0.55, 0xffffff, px, 0.35, pz);
+      createBox(0.75, 0.85, 0.75, 0x22c55e, px, 0.95, pz, { roughness: 0.8 });
+    });
 
     // === 4. FURNITUR 3D DETAIL SETIAP RUANGAN ===
 
-    // A. SUITE KAU (Kiri Atas: x = -8.5, z = -5.5)
-    createBox(7.8, 0.08, 7.2, 0x451a03, -8.5, 0.14, -5.1); // Karpet hangat
-    createBox(3.4, 0.9, 1.5, 0x78350f, -8.5, 0.5, -6.8); // Meja Direktur Mahoni
-    createBox(3.6, 0.14, 1.7, 0xb45309, -8.5, 0.98, -6.8); // Top Meja
-    createBox(1.3, 1.4, 0.3, 0x1e293b, -8.5, 1.3, -7.8); // Kursi Direktur
-    createBox(4.2, 1.8, 0.15, 0xfbbf24, -8.5, 2.2, -8.65, { emissive: 0xd97706 }); // Wall Screen Emas
+    // A. SUITE KAU
+    createBox(7.8, 0.08, 7.2, isDay ? 0xfef3c7 : 0x451a03, -8.5, 0.14, -5.1);
+    createBox(3.4, 0.9, 1.5, 0x78350f, -8.5, 0.5, -6.8);
+    createBox(3.6, 0.14, 1.7, 0xb45309, -8.5, 0.98, -6.8);
+    createBox(1.3, 1.4, 0.3, 0x1e293b, -8.5, 1.3, -7.8);
+    createBox(4.2, 1.8, 0.15, 0xfbbf24, -8.5, 2.2, -8.65, { emissive: 0xd97706 });
 
-    // B. LAB KAMI (Tengah Atas: x = 0, z = -5.5)
-    createBox(7.8, 0.08, 7.2, 0x083344, 0, 0.14, -5.1);
-    // 2 Menara Rak Server Tinggi + LED
+    // B. LAB KAMI
+    createBox(7.8, 0.08, 7.2, isDay ? 0xe0f2fe : 0x083344, 0, 0.14, -5.1);
     createBox(1.1, 2.7, 1.1, 0x0f172a, -2.6, 1.4, -7.6);
     createBox(1.1, 2.7, 1.1, 0x0f172a, 2.6, 1.4, -7.6);
     const serverLed1 = createBox(0.8, 0.15, 0.08, 0x22d3ee, -2.6, 2.1, -7.02, {
@@ -495,14 +518,13 @@ export default function WebGL3DOfficePage() {
     const serverLed2 = createBox(0.8, 0.15, 0.08, 0x34d399, 2.6, 2.1, -7.02, {
       emissive: 0x10b981,
     });
-    createBox(3.2, 0.85, 1.4, 0x1e293b, 0, 0.48, -6.7); // Meja Dev
-    createBox(2.2, 0.95, 0.12, 0x38bdf8, 0, 1.4, -7.1, { emissive: 0x0284c7 }); // Dual Monitor
+    createBox(3.2, 0.85, 1.4, isDay ? 0xcbd5e1 : 0x1e293b, 0, 0.48, -6.7);
+    createBox(2.2, 0.95, 0.12, 0x38bdf8, 0, 1.4, -7.1, { emissive: 0x0284c7 });
 
-    // C. STUDIO DIA (Kanan Atas: x = 8.5, z = -5.5)
-    createBox(7.8, 0.08, 7.2, 0x500724, 8.5, 0.14, -5.1);
-    createBox(3.0, 0.85, 1.4, 0x831843, 8.5, 0.48, -6.7); // Meja Konten
-    createBox(2.8, 1.7, 0.15, 0xf472b6, 8.5, 2.1, -8.65, { emissive: 0xdb2777 }); // Papan Storyboard
-    // Ring Light Berdiri
+    // C. STUDIO DIA
+    createBox(7.8, 0.08, 7.2, isDay ? 0xfce7f3 : 0x500724, 8.5, 0.14, -5.1);
+    createBox(3.0, 0.85, 1.4, isDay ? 0xfbcfe8 : 0x831843, 8.5, 0.48, -6.7);
+    createBox(2.8, 1.7, 0.15, 0xf472b6, 8.5, 2.1, -8.65, { emissive: 0xdb2777 });
     createBox(0.14, 2.1, 0.14, 0x94a3b8, 10.6, 1.1, -6.5);
     const ringGeo = new THREE.TorusGeometry(0.45, 0.08, 12, 24);
     const ringMat = new THREE.MeshStandardMaterial({
@@ -514,38 +536,32 @@ export default function WebGL3DOfficePage() {
     ringMesh.position.set(10.6, 2.25, -6.5);
     scene.add(ringMesh);
 
-    // D. WAR-ROOM KAMU (Kiri Bawah: x = -9.5, z = 5.6)
-    createBox(5.8, 0.08, 8.2, 0x064e3b, -9.5, 0.14, 5.5);
-    createBox(2.8, 0.85, 1.4, 0x065f46, -9.5, 0.48, 3.5); // Meja Ads
-    createBox(3.4, 1.7, 0.15, 0x34d399, -9.5, 2.0, 1.2, { emissive: 0x059669 }); // Layar Grafik Ads
+    // D. WAR-ROOM KAMU
+    createBox(5.8, 0.08, 8.2, isDay ? 0xd1fae5 : 0x064e3b, -9.5, 0.14, 5.5);
+    createBox(2.8, 0.85, 1.4, isDay ? 0xa7f3d0 : 0x065f46, -9.5, 0.48, 3.5);
+    createBox(3.4, 1.7, 0.15, 0x34d399, -9.5, 2.0, 1.2, { emissive: 0x059669 });
 
-    // E. SKY VIP LOUNGE & ESPRESSO BAR (Tengah-Kiri Bawah: x = -3.0, z = 5.6)
-    createBox(5.6, 0.08, 8.2, 0x431407, -3.0, 0.14, 5.5);
-    // Sofa Kulit L-Shape Empuk
+    // E. SKY VIP LOUNGE & ESPRESSO BAR
+    createBox(5.6, 0.08, 8.2, isDay ? 0xffedd5 : 0x431407, -3.0, 0.14, 5.5);
     createBox(3.8, 0.65, 1.1, 0x9a3412, -3.0, 0.38, 3.0);
     createBox(3.8, 0.7, 0.35, 0x7c2d12, -3.0, 0.95, 2.62);
     createBox(1.1, 0.65, 2.8, 0x9a3412, -4.6, 0.38, 4.7);
-    // Meja Kopi & Mesin Espresso
     createBox(1.8, 0.45, 1.1, 0xd97706, -2.7, 0.28, 4.8);
     createBox(0.7, 0.65, 0.6, 0xe2e8f0, -2.7, 0.82, 4.8, { metalness: 0.8 });
 
-    // F. ARENA HIBURAN & GAME ZONE (Tengah-Kanan Bawah: x = 3.2, z = 5.6)
-    createBox(5.4, 0.08, 8.2, 0x3b0764, 3.2, 0.14, 5.5);
-    // Meja Biliar 3D Berkarpet Hijau + Bingkai Kayu
+    // F. ARENA HIBURAN & GAME ZONE
+    createBox(5.4, 0.08, 8.2, isDay ? 0xf3e8ff : 0x3b0764, 3.2, 0.14, 5.5);
     createBox(3.0, 0.75, 1.8, 0x78350f, 3.2, 0.42, 3.3);
     createBox(2.6, 0.1, 1.4, 0x16a34a, 3.2, 0.82, 3.3, { emissive: 0x15803d });
-    // Bola-bola Biliar Mini
     createBox(0.14, 0.14, 0.14, 0xffffff, 2.6, 0.92, 3.3);
     createBox(0.14, 0.14, 0.14, 0xef4444, 3.5, 0.92, 3.2);
     createBox(0.14, 0.14, 0.14, 0xfacc15, 3.65, 0.92, 3.4);
-    // Layar PS5 & Panggung Karaoke
     createBox(3.2, 1.6, 0.15, 0xd946ef, 3.2, 1.8, 1.1, { emissive: 0xa21caf });
-    createBox(2.4, 0.25, 1.4, 0x581c87, 3.2, 0.2, 8.5); // Panggung Karaoke
+    createBox(2.4, 0.25, 1.4, isDay ? 0xd8b4fe : 0x581c87, 3.2, 0.2, 8.5);
 
-    // G. OBSERVATORY SAYA (Kanan Bawah: x = 9.5, z = 5.6)
-    createBox(5.8, 0.08, 8.2, 0x2e1065, 9.5, 0.14, 5.5);
-    createBox(2.6, 0.85, 2.6, 0x4c1d95, 9.5, 0.48, 3.8); // Meja Analitik
-    // Menara Hologram Ungu Berputar
+    // G. OBSERVATORY SAYA
+    createBox(5.8, 0.08, 8.2, isDay ? 0xede9fe : 0x2e1065, 9.5, 0.14, 5.5);
+    createBox(2.6, 0.85, 2.6, isDay ? 0xddd6fe : 0x4c1d95, 9.5, 0.48, 3.8);
     const holoGeo = new THREE.OctahedronGeometry(0.65, 0);
     const holoMat = new THREE.MeshStandardMaterial({
       color: 0xc4b5fd,
@@ -557,7 +573,7 @@ export default function WebGL3DOfficePage() {
     holoMesh.position.set(9.5, 1.8, 3.8);
     scene.add(holoMesh);
 
-    // === 5. KARAKTER 3D ANGGOTA KANTOR (Kau, Kami, Dia, Kamu, Saya) ===
+    // === 5. KARAKTER 3D ANGGOTA KANTOR ===
     const characterGroups: Record<
       StaffId,
       {
@@ -576,7 +592,6 @@ export default function WebGL3DOfficePage() {
       const group = new THREE.Group();
       group.userData = { staffId: st.id };
 
-      // Badan / Jas Eksekutif
       const bodyGeo = new THREE.CylinderGeometry(0.36, 0.46, 1.15, 16);
       const bodyMat = new THREE.MeshStandardMaterial({
         color: st.hexColor,
@@ -590,7 +605,6 @@ export default function WebGL3DOfficePage() {
       group.add(body);
       clickableMeshes.push(body);
 
-      // Kepala
       const headGeo = new THREE.SphereGeometry(0.34, 20, 20);
       const headMat = new THREE.MeshStandardMaterial({
         color: 0xfde68a,
@@ -603,7 +617,6 @@ export default function WebGL3DOfficePage() {
       group.add(head);
       clickableMeshes.push(head);
 
-      // Rambut / Topi
       const hairGeo = new THREE.SphereGeometry(
         0.35,
         16,
@@ -618,7 +631,6 @@ export default function WebGL3DOfficePage() {
       hair.position.y = 1.65;
       group.add(hair);
 
-      // Cincin Sorot di Lantai
       const ringGeo = new THREE.RingGeometry(0.55, 0.78, 32);
       const ringMat = new THREE.MeshBasicMaterial({
         color: st.hexColor,
@@ -631,10 +643,10 @@ export default function WebGL3DOfficePage() {
       ring.position.y = 0.16;
       group.add(ring);
 
-      // Label Nama Mengambang
       const label = makeLabelSprite(
         `${st.accessory} ${st.name}`,
-        `#${st.hexColor.toString(16).padStart(6, "0")}`
+        `#${st.hexColor.toString(16).padStart(6, "0")}`,
+        isDay
       );
       label.position.y = 2.45;
       group.add(label);
@@ -655,7 +667,6 @@ export default function WebGL3DOfficePage() {
       };
     });
 
-    // Raycaster agar klik karakter 3D di layar langsung menyapa anggota tsb
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2();
 
@@ -676,7 +687,6 @@ export default function WebGL3DOfficePage() {
 
     renderer.domElement.addEventListener("pointerdown", handlePointerDown);
 
-    // Resize Observer
     function handleResize() {
       if (!container) return;
       const w = container.clientWidth || 700;
@@ -687,7 +697,6 @@ export default function WebGL3DOfficePage() {
     }
     window.addEventListener("resize", handleResize);
 
-    // Animation Loop 60 FPS
     let frameId = 0;
     const clock = new THREE.Clock();
 
@@ -695,13 +704,11 @@ export default function WebGL3DOfficePage() {
       frameId = requestAnimationFrame(animate);
       const elapsed = clock.getElapsedTime();
 
-      // Rotasi Hologram & Kedip LED Server
       holoMesh.rotation.y = elapsed * 1.4;
       holoMesh.position.y = 1.85 + Math.sin(elapsed * 2.5) * 0.14;
       serverLed1.visible = Math.floor(elapsed * 3) % 2 === 0;
       serverLed2.visible = Math.floor(elapsed * 2) % 2 === 0;
 
-      // Update posisi & gerakan tiap karakter
       const currentMode = activeStateRef.current;
       const currentSelected = selectedIdRef.current;
 
@@ -719,7 +726,6 @@ export default function WebGL3DOfficePage() {
         entry.targetPos.set(tx, 0, tz);
         entry.group.position.lerp(entry.targetPos, 0.045);
 
-        // Animasi gerak sesuai mode
         if (currentMode === "fun") {
           entry.group.position.y = Math.abs(Math.sin(elapsed * 4.5 + idx)) * 0.32;
           entry.group.rotation.y = Math.sin(elapsed * 2.5 + idx) * 0.45;
@@ -728,16 +734,14 @@ export default function WebGL3DOfficePage() {
           entry.group.rotation.y = Math.sin(elapsed * 1.2 + idx) * 0.25;
         } else {
           entry.group.position.y = Math.sin(elapsed * 3.0 + idx) * 0.05;
-          entry.group.rotation.y = Math.PI; // Menghadap meja kerja
+          entry.group.rotation.y = Math.PI;
         }
 
-        // Denyut cincin karakter terpilih
         const isSel = st.id === currentSelected;
         const pulse = isSel ? 1 + Math.sin(elapsed * 5) * 0.18 : 0.92;
         entry.ring.scale.set(pulse, pulse, 1);
       });
 
-      // Transisi Kamera Halus jika user klik tombol ruangan
       if (desiredCamPosRef.current && desiredTargetRef.current) {
         camera.position.lerp(desiredCamPosRef.current, 0.07);
         controls.target.lerp(desiredTargetRef.current, 0.07);
@@ -760,7 +764,7 @@ export default function WebGL3DOfficePage() {
       controls.dispose();
       renderer.dispose();
     };
-  }, []);
+  }, [isDay]);
 
   async function sendMessage(customPrompt?: string) {
     const text = (customPrompt ?? input).trim();
@@ -838,6 +842,15 @@ export default function WebGL3DOfficePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {/* Sakelar Cahaya Gedung 3D (Cerah / Malam) */}
+            <button
+              type="button"
+              onClick={() => setSceneLight(isDay ? "night" : "daylight")}
+              className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-amber-300 transition hover:border-amber-400/50"
+            >
+              {isDay ? "☀️ Gedung Cerah" : "🌙 Gedung Malam"}
+            </button>
+
             <div className="flex rounded-xl border border-slate-800 bg-slate-900 p-1 text-xs">
               <button
                 type="button"
@@ -907,7 +920,6 @@ export default function WebGL3DOfficePage() {
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-5 sm:px-6 lg:grid-cols-12">
         {/* KIRI (7 Kolom): Gedung 3D WebGL Interaktif */}
         <section className="space-y-4 lg:col-span-7">
-          {/* Bar Panggil & Zoom Masuk Ruangan */}
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
               {STAFF_3D.map((st) => {
@@ -960,10 +972,11 @@ export default function WebGL3DOfficePage() {
               <p className="text-slate-400">7 Zona Gedung 3D Volumetrik</p>
             </div>
 
-            {/* Tempat Render WebGL Three.js */}
-            <div ref={mountRef} className="h-full w-full cursor-grab active:cursor-grabbing" />
+            <div
+              ref={mountRef}
+              className="h-full w-full cursor-grab active:cursor-grabbing"
+            />
 
-            {/* Status Ruangan Bawah */}
             <div className="absolute bottom-3 left-3.5 right-3.5 z-20 flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800/90 bg-slate-950/85 px-4 py-2 text-xs backdrop-blur">
               <div>
                 <span className="font-bold text-amber-300">

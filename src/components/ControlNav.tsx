@@ -23,13 +23,13 @@ export default function ControlNav() {
   }
 
   return (
-    <header className="sticky top-0 z-30 border-b border-sky-200/80 bg-white/85 backdrop-blur print:hidden">
+    <header className="sticky top-0 z-30 border-b border-slate-800/80 bg-[#05070f]/90 backdrop-blur print:hidden">
       <div className="mx-auto flex max-w-6xl flex-wrap items-center justify-between gap-3 px-4 py-3.5 sm:px-6">
         <Link
           href="/"
-          className="flex items-center gap-2.5 text-sm font-bold tracking-tight text-slate-900"
+          className="flex items-center gap-2.5 text-sm font-bold tracking-tight text-white"
         >
-          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-amber-500 font-extrabold text-slate-950 shadow-sm">
+          <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400 font-extrabold text-slate-950">
             K
           </span>
           <span>KAU Control Center</span>
@@ -44,8 +44,8 @@ export default function ControlNav() {
                 href={item.href}
                 className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
                   active
-                    ? "bg-amber-400 text-slate-950 shadow-sm"
-                    : "text-slate-600 hover:bg-sky-50 hover:text-slate-900"
+                    ? "bg-amber-400 text-slate-950"
+                    : "text-slate-300 hover:bg-slate-900 hover:text-white"
                 }`}
               >
                 {item.label}
@@ -56,7 +56,7 @@ export default function ControlNav() {
           <button
             type="button"
             onClick={handleLogout}
-            className="ml-1 rounded-xl border border-slate-200 bg-slate-50 px-3 py-1.5 text-xs font-medium text-slate-600 transition hover:border-rose-300 hover:bg-rose-50 hover:text-rose-600 sm:text-sm"
+            className="ml-1 rounded-xl border border-slate-800 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-300 transition hover:border-rose-500/40 hover:text-rose-300 sm:text-sm"
           >
             Keluar
           </button>

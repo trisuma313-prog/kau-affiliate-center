@@ -13,6 +13,11 @@ type PublicProduct = {
   created_at: string | null;
 };
 
+type CopyFeedback = {
+  id: number;
+  mode: "link" | "promo";
+} | null;
+
 function imageSrc(url?: string | null): string | null {
   if (!url) return null;
   const t = url.trim();
@@ -21,18 +26,42 @@ function imageSrc(url?: string | null): string | null {
   return `https://${t}`;
 }
 
+function buildPlainShareUrl(baseUrl: string, item: PublicProduct): string {
+  const cleanBase = baseUrl.replace(/\/+$/, "");
+  return `${cleanBase}/go/${item.id}?src=share`;
+}
+
+function buildPromoCaption(baseUrl: string, item: PublicProduct): string {
+  const store = (item.marketplace || "Shopee").trim();
+  const link = buildPlainShareUrl(baseUrl, item);
+  const desc = item.description?.trim()
+    ? `${item.description.trim()}\n`
+    : `Pilihan praktis kategori ${item.category || "Umum"} yang sudah dikurasi.\n`;
+
+  return [
+    `✨ Rekomendasi Pilihan: ${item.name}`,
+    desc.trim(),
+    `Cek detail, ulasan pembeli & harga resmi ${store} di sini:`,
+    link,
+  ].join("\n\n");
+}
+
 function ProductCard({
   item,
-  onShare,
-  shared,
+  onCopyLink,
+  onCopyPromo,
+  copyState,
 }: {
   item: PublicProduct;
-  onShare: (item: PublicProduct) => void;
-  shared: boolean;
+  onCopyLink: (item: PublicProduct) => void;
+  onCopyPromo: (item: PublicProduct) => void;
+  copyState: CopyFeedback;
 }) {
   const [broken, setBroken] = useState(false);
   const src = imageSrc(item.image_url);
-  const store = item.marketplace || "Marketplace";
+  const store = item.marketplace || "Shopee";
+  const isLinkCopied = copyState?.id === item.id && copyState.mode === "link";
+  const isPromoCopied = copyState?.id === item.id && copyState.mode === "promo";
 
   return (
     <article className="group flex flex-col overflow-hidden rounded-3xl border border-amber-500/10 bg-gradient-to-b from-slate-900/80 to-slate-950/90 shadow-xl shadow-black/30 transition duration-300 hover:-translate-y-1 hover:border-amber-400/30">
@@ -73,17 +102,25 @@ function ProductCard({
             href={`/go/${item.id}?src=catalog`}
             target="_blank"
             rel="noopener noreferrer nofollow"
-            className="flex-1 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-3 text-center text-sm font-semibold text-slate-950 transition hover:from-amber-300 hover:to-amber-400"
+            className="flex-1 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-3.5 py-3 text-center text-sm font-semibold text-slate-950 transition hover:from-amber-300 hover:to-amber-400"
           >
             Lanjut ke {store} →
           </a>
           <button
             type="button"
-            onClick={() => onShare(item)}
-            title="Salin link untuk dibagikan"
-            className="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-3 text-sm text-slate-200 transition hover:border-amber-400/40 hover:bg-slate-800"
+            onClick={() => onCopyPromo(item)}
+            title="Salin caption promosi + link polos (siap tempel WA/FB)"
+            className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-3 text-xs font-medium text-amber-200 transition hover:border-amber-400 hover:bg-amber-500/20"
           >
-            {shared ? "✓" : "🔗"}
+            {isPromoCopied ? "✓ Teks" : "📋 Promo"}
+          </button>
+          <button
+            type="button"
+            onClick={() => onCopyLink(item)}
+            title="Salin link polos saja"
+            className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-3 text-sm text-slate-200 transition hover:border-amber-400/40 hover:bg-slate-800"
+          >
+            {isLinkCopied ? "✓" : "🔗"}
           </button>
         </div>
       </div>
@@ -97,7 +134,7 @@ export default function HomePage() {
   const [errorMessage, setErrorMessage] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("ALL");
-  const [sharedId, setSharedId] = useState<number | null>(null);
+  const [copyState, setCopyState] = useState<CopyFeedback>(null);
 
   useEffect(() => {
     let mounted = true;
@@ -136,16 +173,33 @@ export default function HomePage() {
     });
   }, [products, search, category]);
 
-  async function share(item: PublicProduct) {
-    const base = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
-    const link = `${base}/go/${item.id}?src=share`;
+  function getBaseUrl(): string {
+    return (
+      process.env.NEXT_PUBLIC_SITE_URL ||
+      (typeof window !== "undefined"
+        ? window.location.origin
+        : "https://kau-affiliate-center.vercel.app")
+    );
+  }
+
+  async function copyText(text: string, id: number, mode: "link" | "promo") {
     try {
-      await navigator.clipboard.writeText(link);
-      setSharedId(item.id);
-      setTimeout(() => setSharedId(null), 1800);
+      await navigator.clipboard.writeText(text);
+      setCopyState({ id, mode });
+      setTimeout(() => setCopyState(null), 2000);
     } catch {
-      window.prompt("Salin link ini:", link);
+      window.prompt("Salin teks di bawah ini:", text);
     }
+  }
+
+  function handleCopyLink(item: PublicProduct) {
+    const link = buildPlainShareUrl(getBaseUrl(), item);
+    void copyText(link, item.id, "link");
+  }
+
+  function handleCopyPromo(item: PublicProduct) {
+    const promo = buildPromoCaption(getBaseUrl(), item);
+    void copyText(promo, item.id, "promo");
   }
 
   return (
@@ -223,8 +277,9 @@ export default function HomePage() {
               <ProductCard
                 key={item.id}
                 item={item}
-                onShare={share}
-                shared={sharedId === item.id}
+                onCopyLink={handleCopyLink}
+                onCopyPromo={handleCopyPromo}
+                copyState={copyState}
               />
             ))}
           </section>

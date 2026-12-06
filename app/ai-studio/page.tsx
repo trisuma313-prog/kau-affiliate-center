@@ -72,6 +72,19 @@ function resolveShareOrigin(raw?: string | null): string {
   return PUBLIC_ORIGIN;
 }
 
+function cleanPlainUrl(raw: string): string {
+  const trimmed = raw.trim();
+  const mdPair = trimmed.match(/^\[[^\]]*\]\((https?:\/\/[^\s)]+)\)(.*)$/i);
+  if (mdPair) {
+    return `${mdPair[1]}${mdPair[2]}`.replace(/\s+/g, "").trim();
+  }
+  const parenMatch = trimmed.match(/\((https?:\/\/[^\s)]+)\)/i);
+  if (parenMatch) {
+    return parenMatch[1].replace(/\s+/g, "").trim();
+  }
+  return trimmed.replace(/^\[|\]$/g, "").replace(/\s+/g, "").trim();
+}
+
 function parseRupiahInput(raw: string): number {
   const digits = raw.replace(/[^\d]/g, "");
   if (!digits) return 0;
@@ -124,17 +137,14 @@ function resolveTargetLink(params: {
   affiliateUrl: string | null | undefined;
 }): string {
   if (params.linkTarget === "marketplace") {
-    const cleanAffiliate = params.affiliateUrl?.trim();
+    const cleanAffiliate = cleanPlainUrl(params.affiliateUrl || "");
     if (cleanAffiliate) return cleanAffiliate;
   }
-  return params.catalogLink;
+  return cleanPlainUrl(params.catalogLink);
 }
 
 function sanitizeShareUrl(raw: string): string {
-  const trimmed = raw.trim();
-  const mdMatch = trimmed.match(/\((https?:\/\/[^\s)]+)\)/i);
-  const candidate = mdMatch?.[1] || trimmed;
-
+  const candidate = cleanPlainUrl(raw);
   try {
     const parsed = new URL(candidate);
     if (parsed.protocol === "https:" || parsed.protocol === "http:") {
@@ -193,6 +203,7 @@ function composeFallbackCopy(params: {
 }) {
   const { product, angle, link, linkTarget, customNote, disclosure, price } =
     params;
+  const cleanLink = cleanPlainUrl(link);
   const name = product.name;
   const category = (product.category || "kebutuhan harian").trim();
   const catLower = category.toLowerCase();
@@ -222,7 +233,7 @@ function composeFallbackCopy(params: {
       extra ? extra : null,
       ``,
       `Harga dan promo bisa berubah sewaktu-waktu. ${ctaLine}`,
-      link,
+      cleanLink,
       note,
     ]
       .filter((l) => l !== null)
@@ -237,7 +248,7 @@ function composeFallbackCopy(params: {
       extra ? `Poin penting: ${extra}` : null,
       ``,
       `Baca ulasan pembeli lain dan cek detailnya (${ctaLine})`,
-      link,
+      cleanLink,
       note,
     ]
       .filter((l) => l !== null)
@@ -252,7 +263,7 @@ function composeFallbackCopy(params: {
       extra ? `Catatan: ${extra}` : null,
       ``,
       `${ctaLine}`,
-      link,
+      cleanLink,
       note,
     ]
       .filter((l) => l !== null)
@@ -267,7 +278,7 @@ function composeFallbackCopy(params: {
       extra ? extra : null,
       ``,
       `${ctaLine}`,
-      link,
+      cleanLink,
       note,
     ]
       .filter((l) => l !== null)
@@ -296,6 +307,7 @@ function composeWaStatusCopy(params: {
     hookOverride,
   } = params;
 
+  const cleanLink = cleanPlainUrl(link);
   const store = stripDecorators(product.marketplace || "Shopee");
   const title = stripDecorators(product.name);
   const summary = stripDecorators(
@@ -308,8 +320,8 @@ function composeWaStatusCopy(params: {
     price > 0 ? `Harga sekitar Rp ${price.toLocaleString("id-ID")}` : null;
   const linkLabel =
     linkTarget === "catalog"
-      ? `Link resmi ${store}: ${link}`
-      : `Link langsung ${store}: ${link}`;
+      ? `Link resmi ${store}: ${cleanLink}`
+      : `Link langsung ${store}: ${cleanLink}`;
   const disclosureText = disclosure ? "Tautan afiliasi" : null;
 
   return [title, summary, priceText, extra || null, linkLabel, disclosureText]
@@ -399,6 +411,13 @@ export default function AiStudioPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [shareNotice, setShareNotice] = useState<string | null>(null);
+
+  // State Link Aktif Bisa Diedit & Disimpan
+  const [editableLink, setEditableLink] = useState<string>("");
+  const [isCustomLinkEdited, setIsCustomLinkEdited] = useState<boolean>(false);
+  const [savingLink, setSavingLink] = useState<boolean>(false);
+  const [linkNotice, setLinkNotice] = useState<string | null>(null);
+  const [linkError, setLinkError] = useState<string | null>(null);
 
   // State Harga Cepat
   const [priceInput, setPriceInput] = useState<string>("");
@@ -496,9 +515,7 @@ export default function AiStudioPage() {
     [selected, shareBase, channel]
   );
 
-  const hasDirectMarketplaceLink = Boolean(selected?.affiliate_url?.trim());
-
-  const activeLink = useMemo(() => {
+  const computedDefaultLink = useMemo(() => {
     if (!selected) return "";
     return resolveTargetLink({
       linkTarget,
@@ -506,6 +523,19 @@ export default function AiStudioPage() {
       affiliateUrl: selected.affiliate_url,
     });
   }, [selected, linkTarget, catalogTrackingLink]);
+
+  useEffect(() => {
+    if (!isCustomLinkEdited) {
+      setEditableLink(computedDefaultLink);
+    }
+  }, [computedDefaultLink, isCustomLinkEdited]);
+
+  const hasDirectMarketplaceLink = Boolean(selected?.affiliate_url?.trim());
+
+  const activeLink = useMemo(() => {
+    const cleaned = cleanPlainUrl(editableLink);
+    return cleaned || computedDefaultLink;
+  }, [editableLink, computedDefaultLink]);
 
   const activeAi = useMemo(() => {
     if (!selected || !aiResult) return null;
@@ -598,6 +628,64 @@ export default function AiStudioPage() {
       videoSearchQuery
     )}`;
   }, [videoSearchQuery]);
+
+  async function handlePasteLinkFromClipboard() {
+    setLinkError(null);
+    setLinkNotice(null);
+    try {
+      const text = await navigator.clipboard.readText();
+      const cleaned = cleanPlainUrl(text);
+      if (!cleaned) {
+        setLinkError("Clipboard kosong atau tidak berisi link.");
+        return;
+      }
+      setEditableLink(cleaned);
+      setIsCustomLinkEdited(true);
+      setLinkNotice('✓ Link ditempel & dibersihkan. Klik "Simpan Link" untuk menyimpan.');
+    } catch {
+      setLinkError(
+        "Izin tempel otomatis ditolak browser—klik kolom link lalu tekan Ctrl+V / Tempel."
+      );
+    }
+  }
+
+  async function handleSaveEditedLink() {
+    if (!selected) return;
+    setSavingLink(true);
+    setLinkError(null);
+    setLinkNotice(null);
+
+    const cleaned = cleanPlainUrl(editableLink);
+    if (!cleaned || !/^https?:\/\//i.test(cleaned)) {
+      setSavingLink(false);
+      setLinkError(
+        "Masukkan link yang valid diawali https:// atau http:// sebelum menyimpan."
+      );
+      return;
+    }
+
+    const { error } = await supabase
+      .from("products")
+      .update({ affiliate_url: cleaned })
+      .eq("id", selected.id);
+
+    setSavingLink(false);
+
+    if (error) {
+      setLinkError(`Gagal menyimpan link: ${error.message}`);
+      return;
+    }
+
+    setEditableLink(cleaned);
+    setIsCustomLinkEdited(true);
+    setProducts((prev) =>
+      prev.map((p) =>
+        p.id === selected.id ? { ...p, affiliate_url: cleaned } : p
+      )
+    );
+    setLinkNotice("✓ Link tersimpan ke produk & siap disebar!");
+    setTimeout(() => setLinkNotice(null), 3500);
+  }
 
   async function handlePastePriceFromClipboard() {
     setPriceError(null);
@@ -766,15 +854,17 @@ export default function AiStudioPage() {
       }
     }
 
-    const waStatusLink = resolveTargetLink({
-      linkTarget,
-      catalogLink: buildCatalogSlugUrl({
-        origin: shareBase,
-        product: selected,
-        source: "wa",
-      }),
-      affiliateUrl: selected.affiliate_url,
-    });
+    const waStatusLink = isCustomLinkEdited
+      ? activeLink
+      : resolveTargetLink({
+          linkTarget,
+          catalogLink: buildCatalogSlugUrl({
+            origin: shareBase,
+            product: selected,
+            source: "wa",
+          }),
+          affiliateUrl: selected.affiliate_url,
+        });
 
     const waStatusCopy = composeWaStatusCopy({
       product: selected,
@@ -817,6 +907,19 @@ export default function AiStudioPage() {
     ].join("\n");
 
     const swapSource = (targetSrc: string) => {
+      if (isCustomLinkEdited) {
+        const fb = composeFallbackCopy({
+          product: selected,
+          angle,
+          link: activeLink,
+          linkTarget,
+          customNote,
+          disclosure,
+          price: numericPrice,
+        });
+        return { hook: fb.hook, caption: fb.caption, link: activeLink };
+      }
+
       const targetCatalog = buildCatalogSlugUrl({
         origin: shareBase,
         product: selected,
@@ -904,6 +1007,7 @@ export default function AiStudioPage() {
     angle,
     customNote,
     activeLink,
+    isCustomLinkEdited,
     linkTarget,
     disclosure,
     shareBase,
@@ -1485,6 +1589,9 @@ export default function AiStudioPage() {
                           (p) => String(p.id) === nextId
                         );
                         setSelectedId(nextId);
+                        setIsCustomLinkEdited(false);
+                        setLinkNotice(null);
+                        setLinkError(null);
                         setPriceInput(
                           found?.price && found.price > 0
                             ? formatRupiahDigits(found.price)
@@ -1536,7 +1643,10 @@ export default function AiStudioPage() {
                     <label className={labelClass}>Kanal Link Utama</label>
                     <select
                       value={channel}
-                      onChange={(e) => setChannel(e.target.value)}
+                      onChange={(e) => {
+                        setChannel(e.target.value);
+                        setIsCustomLinkEdited(false);
+                      }}
                       className={fieldClass}
                     >
                       {CHANNELS.map((c) => (
@@ -1554,7 +1664,10 @@ export default function AiStudioPage() {
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
-                        onClick={() => setLinkTarget("catalog")}
+                        onClick={() => {
+                          setLinkTarget("catalog");
+                          setIsCustomLinkEdited(false);
+                        }}
                         className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                           linkTarget === "catalog"
                             ? "bg-amber-400 text-slate-950"
@@ -1565,7 +1678,10 @@ export default function AiStudioPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setLinkTarget("marketplace")}
+                        onClick={() => {
+                          setLinkTarget("marketplace");
+                          setIsCustomLinkEdited(false);
+                        }}
                         className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
                           linkTarget === "marketplace"
                             ? "bg-orange-500 text-slate-950"
@@ -1678,21 +1794,75 @@ export default function AiStudioPage() {
                   </span>
                 </div>
 
-                <div className="flex flex-col justify-between gap-2 border-t border-slate-800/80 pt-4 text-xs sm:flex-row sm:items-center">
-                  <span className="min-w-0 break-all text-slate-400">
-                    Link aktif (
-                    {linkTarget === "catalog"
-                      ? `Langsung ${selected.marketplace || "Shopee"} + Tercatat KAU`
-                      : `Mentah ${selected.marketplace || "Shopee"}`}
-                    ): <code className="text-amber-300">{activeLink}</code>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => copyText("link", activeLink)}
-                    className="self-start font-semibold text-amber-300 transition hover:text-amber-200 sm:self-auto"
-                  >
-                    {copiedKey === "link" ? "✓ Tersalin" : "Salin Link"}
-                  </button>
+                {/* Kolom Link Aktif Bisa Diedit & Disimpan Sebelum Disebar */}
+                <div className="space-y-2 border-t border-slate-800/80 pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className="text-xs font-semibold uppercase tracking-wider text-amber-300">
+                      Link Aktif (Bisa Diedit &amp; Disimpan Sebelum Disebar)
+                    </label>
+                    {isCustomLinkEdited && (
+                      <span className="rounded-full border border-emerald-400/30 bg-emerald-500/10 px-2.5 py-0.5 text-[11px] font-medium text-emerald-300">
+                        Link Kustom Aktif
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex flex-wrap gap-2 sm:flex-nowrap">
+                    <input
+                      type="url"
+                      value={editableLink}
+                      onChange={(e) => {
+                        setEditableLink(e.target.value);
+                        setIsCustomLinkEdited(true);
+                        setLinkError(null);
+                      }}
+                      placeholder={`${shareBase}/go/5-blender-mini-shopee?src=${channel}`}
+                      className={fieldClass}
+                    />
+                    <button
+                      type="button"
+                      onClick={handlePasteLinkFromClipboard}
+                      className="shrink-0 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs font-medium text-slate-200 transition hover:border-amber-400/40 hover:bg-slate-800"
+                    >
+                      Tempel
+                    </button>
+                    <button
+                      type="button"
+                      disabled={savingLink}
+                      onClick={handleSaveEditedLink}
+                      className="shrink-0 rounded-xl bg-amber-400 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-amber-300 disabled:opacity-50"
+                    >
+                      {savingLink ? "Menyimpan..." : "💾 Simpan Link"}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => copyText("link", activeLink)}
+                      className="shrink-0 rounded-xl border border-amber-400/40 bg-amber-500/15 px-3.5 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
+                    >
+                      {copiedKey === "link" ? "✓ Tersalin" : "Salin Link"}
+                    </button>
+                    {isCustomLinkEdited && (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setIsCustomLinkEdited(false);
+                          setEditableLink(computedDefaultLink);
+                          setLinkNotice("↺ Dikembalikan ke link otomatis.");
+                          setTimeout(() => setLinkNotice(null), 2500);
+                        }}
+                        className="shrink-0 rounded-xl border border-slate-700 bg-slate-900 px-3 py-2 text-xs text-slate-300 hover:bg-slate-800"
+                      >
+                        Reset
+                      </button>
+                    )}
+                  </div>
+
+                  {linkError && (
+                    <p className="text-xs text-rose-300">{linkError}</p>
+                  )}
+                  {linkNotice && (
+                    <p className="text-xs text-emerald-300">{linkNotice}</p>
+                  )}
                 </div>
 
                 <div className="space-y-2.5 border-t border-slate-800/80 pt-4">

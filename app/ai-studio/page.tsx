@@ -188,9 +188,9 @@ function composeFallbackCopy(params: {
     price > 0 ? `💰 Kisaran harga: Rp ${price.toLocaleString("id-ID")}` : null;
   const note = disclosure ? "_(Tautan afiliasi)_" : null;
   const ctaLine =
-    linkTarget === "marketplace"
-      ? `Link resmi ${store}:`
-      : `Halaman produk resmi ${store}:`;
+    linkTarget === "catalog"
+      ? `Link resmi ${store} (KAU Verified):`
+      : `Link resmi ${store}:`;
 
   let hook = "";
   let caption = "";
@@ -290,9 +290,9 @@ function composeWaStatusCopy(params: {
   const priceText =
     price > 0 ? `Harga sekitar Rp ${price.toLocaleString("id-ID")}` : null;
   const linkLabel =
-    linkTarget === "marketplace"
+    linkTarget === "catalog"
       ? `Link resmi ${store}: ${link}`
-      : `Halaman produk ${store}: ${link}`;
+      : `Link langsung ${store}: ${link}`;
   const disclosureText = disclosure ? "Tautan afiliasi" : null;
 
   return [title, summary, priceText, extra || null, linkLabel, disclosureText]
@@ -343,9 +343,9 @@ function composeMultiProductCopy(params: {
         ? ` — Rp ${item.price.toLocaleString("id-ID")}`
         : "";
     const prefix =
-      linkTarget === "marketplace"
+      linkTarget === "catalog"
         ? `Link resmi ${store}: `
-        : `Halaman produk ${store}: `;
+        : `Link langsung ${store}: `;
 
     return `${idx + 1}. ${cleanName}${pricePart}\n${prefix}${finalUrl}`;
   });
@@ -373,7 +373,8 @@ export default function AiStudioPage() {
 
   const [angle, setAngle] = useState<PromoAngle>("problem-solution");
   const [channel, setChannel] = useState("wa");
-  const [linkTarget, setLinkTarget] = useState<LinkTargetMode>("marketplace");
+  // Default "catalog" (/go/id-slug?src=...) = langsung redirect ke Shopee + tercatat otomatis di KAU Center
+  const [linkTarget, setLinkTarget] = useState<LinkTargetMode>("catalog");
   const [customNote, setCustomNote] = useState("");
   const [disclosure, setDisclosure] = useState(true);
   const [origin, setOrigin] = useState(
@@ -551,7 +552,7 @@ export default function AiStudioPage() {
     multiSelectedProducts,
     multiHeadline,
     origin,
-    sourceForChannel(channel),
+    channel,
     linkTarget,
     disclosure,
   ]);
@@ -790,7 +791,7 @@ export default function AiStudioPage() {
       `[STATUS WA POLOS]`,
       waStatusCopy,
       ``,
-      `[LINK AKTIF (${linkTarget === "marketplace" ? "RESMI MARKETPLACE" : "KATALOG SHOPEE"})]`,
+      `[LINK AKTIF (${linkTarget === "catalog" ? "SHOPEE + TERCATAT KAU" : "MENTAH MARKETPLACE"})]`,
       activeLink,
       ``,
       `[PROMPT VISUAL]`,
@@ -1215,17 +1216,6 @@ export default function AiStudioPage() {
                     <div className="flex flex-wrap gap-2">
                       <button
                         type="button"
-                        onClick={() => setLinkTarget("marketplace")}
-                        className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                          linkTarget === "marketplace"
-                            ? "bg-orange-500 text-slate-950"
-                            : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
-                        }`}
-                      >
-                        Link Resmi Shopee / Marketplace
-                      </button>
-                      <button
-                        type="button"
                         onClick={() => setLinkTarget("catalog")}
                         className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${
                           linkTarget === "catalog"
@@ -1233,7 +1223,18 @@ export default function AiStudioPage() {
                             : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
                         }`}
                       >
-                        Link Katalog + Tracking
+                        ⚡ Langsung Shopee + Tercatat KAU
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLinkTarget("marketplace")}
+                        className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${
+                          linkTarget === "marketplace"
+                            ? "bg-orange-500 text-slate-950"
+                            : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                        }`}
+                      >
+                        Link Mentah Marketplace
                       </button>
                     </div>
                   </div>
@@ -1537,22 +1538,11 @@ export default function AiStudioPage() {
                   </div>
                 </div>
 
-                {/* Pilihan Jenis Link: Langsung Resmi Marketplace vs Katalog Terbaca */}
+                {/* Pilihan Jenis Link: Gabungan Langsung Shopee + Tercatat KAU Center */}
                 <div className="space-y-2 rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className={labelClass}>Tujuan Link yang Dikirim</span>
                     <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setLinkTarget("marketplace")}
-                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                          linkTarget === "marketplace"
-                            ? "bg-orange-500 text-slate-950"
-                            : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
-                        }`}
-                      >
-                        Link Resmi {selected.marketplace || "Shopee"}
-                      </button>
                       <button
                         type="button"
                         onClick={() => setLinkTarget("catalog")}
@@ -1562,17 +1552,27 @@ export default function AiStudioPage() {
                             : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
                         }`}
                       >
-                        Link Katalog + Tracking (?src={channel})
+                        ⚡ Langsung {selected.marketplace || "Shopee"} + Tercatat KAU (?src={channel})
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setLinkTarget("marketplace")}
+                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
+                          linkTarget === "marketplace"
+                            ? "bg-orange-500 text-slate-950"
+                            : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                        }`}
+                      >
+                        Link Mentah {selected.marketplace || "Shopee"} (Tanpa Pelacakan)
                       </button>
                     </div>
                   </div>
 
-                  {linkTarget === "marketplace" && !hasDirectMarketplaceLink && (
+                  {!hasDirectMarketplaceLink && (
                     <p className="text-xs text-amber-300">
                       Link langsung marketplace belum terisi pada data produk
-                      ini—sistem memakai link katalog sebagai cadangan. Isi kolom{" "}
-                      <code>affiliate_url</code> produk di Supabase/edit produk
-                      agar link Shopee langsung aktif.
+                      ini—isi kolom <code>affiliate_url</code> di menu Produk
+                      agar pengalihan otomatis ke Shopee aktif.
                     </p>
                   )}
                 </div>
@@ -1673,9 +1673,9 @@ export default function AiStudioPage() {
                 <div className="flex flex-col justify-between gap-2 border-t border-slate-800/80 pt-4 text-xs sm:flex-row sm:items-center">
                   <span className="min-w-0 break-all text-slate-400">
                     Link aktif (
-                    {linkTarget === "marketplace"
-                      ? `Resmi ${selected.marketplace || "Shopee"}`
-                      : "Katalog Terbaca"}
+                    {linkTarget === "catalog"
+                      ? `Langsung ${selected.marketplace || "Shopee"} + Tercatat KAU`
+                      : `Mentah ${selected.marketplace || "Shopee"}`}
                     ): <code className="text-amber-300">{activeLink}</code>
                   </span>
                   <button
@@ -2134,8 +2134,4 @@ export default function AiStudioPage() {
       </div>
     </AuthGuard>
   );
-}
-
-function sourceForChannel(ch: string): string {
-  return ch || "wa";
 }

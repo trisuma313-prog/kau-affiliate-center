@@ -47,6 +47,27 @@ const DEMAND_ORDER: Record<string, number> = { high: 3, medium: 2, low: 1 };
 const fieldClass =
   "w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition focus:border-amber-400/60 focus:outline-none";
 
+function slugifySegment(text: string): string {
+  return text
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9]+/g, "-")
+    .replace(/^-+|-+$/g, "")
+    .slice(0, 48);
+}
+
+function buildSmartGoLink(base: string, p: Product, source: string): string {
+  const nameSlug = slugifySegment(p.name) || "produk";
+  const storeSlug = slugifySegment(p.marketplace || "shopee");
+  const fullSlug =
+    storeSlug && !nameSlug.endsWith(storeSlug)
+      ? `${nameSlug}-${storeSlug}`
+      : nameSlug;
+  const path = `${base}/go/${p.id}-${fullSlug}`;
+  return source ? `${path}?src=${source}` : path;
+}
+
 function imageSrc(url?: string | null): string | null {
   if (!url) return null;
   const t = url.trim();
@@ -84,6 +105,7 @@ export default function ProductsPage() {
   const [notice, setNotice] = useState<string | null>(null);
 
   const [search, setSearch] = useState("");
+  const [marketplaceFilter, setMarketplaceFilter] = useState("all");
   const [demandFilter, setDemandFilter] = useState("all");
   const [sort, setSort] = useState("newest");
   const [source, setSource] = useState("wa");
@@ -114,17 +136,17 @@ export default function ProductsPage() {
 
   function flash(msg: string) {
     setNotice(msg);
-    setTimeout(() => setNotice(null), 2400);
+    setTimeout(() => setNotice(null), 2600);
   }
 
-  async function copyGoLink(id: number) {
+  async function copyGoLink(p: Product) {
     const base = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
-    const link = source
-      ? `${base}/go/${id}?src=${source}`
-      : `${base}/go/${id}`;
+    const link = buildSmartGoLink(base, p, source);
     try {
       await navigator.clipboard.writeText(link);
-      flash(`Link tersalin: ${link}`);
+      flash(
+        `Link ${p.marketplace || "Marketplace"} tersalin (tercatat otomatis di KAU): ${link}`
+      );
     } catch {
       window.prompt("Salin link ini:", link);
     }
@@ -151,6 +173,14 @@ export default function ProductsPage() {
     load();
   }
 
+  const availableMarketplaces = useMemo(() => {
+    const set = new Set<string>(["Shopee", "Tokopedia", "TikTok Shop", "Lazada"]);
+    products.forEach((p) => {
+      if (p.marketplace?.trim()) set.add(p.marketplace.trim());
+    });
+    return Array.from(set);
+  }, [products]);
+
   const stats = useMemo(
     () => ({
       total: products.length,
@@ -163,6 +193,12 @@ export default function ProductsPage() {
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     let list = products.filter((p) => {
+      if (
+        marketplaceFilter !== "all" &&
+        (p.marketplace || "").toLowerCase() !== marketplaceFilter.toLowerCase()
+      ) {
+        return false;
+      }
       if (demandFilter !== "all" && p.demand_level !== demandFilter) return false;
       if (!q) return true;
       return [p.name, p.category, p.marketplace, p.description]
@@ -189,7 +225,7 @@ export default function ProductsPage() {
       }
     });
     return list;
-  }, [products, search, demandFilter, sort]);
+  }, [products, search, marketplaceFilter, demandFilter, sort]);
 
   return (
     <AuthGuard>
@@ -199,14 +235,14 @@ export default function ProductsPage() {
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800/80 pb-6">
             <div className="space-y-2">
               <span className="inline-flex items-center rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
-                Katalog Produk
+                Katalog Produk Multi-Marketplace
               </span>
               <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
                 Daftar Produk
               </h1>
               <p className="max-w-xl text-sm leading-relaxed text-slate-400">
-                Kelola produk, pantau klik, dan salin link pelacak untuk
-                dibagikan.
+                Kelola produk Shopee, Tokopedia, maupun marketplace lain—setiap
+                link otomatis tercatat di KAU Center.
               </p>
             </div>
             <Link
@@ -237,7 +273,7 @@ export default function ProductsPage() {
             ))}
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-5">
             <input
               type="text"
               value={search}
@@ -245,6 +281,18 @@ export default function ProductsPage() {
               placeholder="Cari produk..."
               className={fieldClass}
             />
+            <select
+              value={marketplaceFilter}
+              onChange={(e) => setMarketplaceFilter(e.target.value)}
+              className={fieldClass}
+            >
+              <option value="all">Semua Marketplace</option>
+              {availableMarketplaces.map((mp) => (
+                <option key={mp} value={mp}>
+                  {mp}
+                </option>
+              ))}
+            </select>
             <select
               value={demandFilter}
               onChange={(e) => setDemandFilter(e.target.value)}
@@ -383,10 +431,10 @@ export default function ProductsPage() {
                     <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-800/70 pt-4">
                       <button
                         type="button"
-                        onClick={() => copyGoLink(p.id)}
+                        onClick={() => copyGoLink(p)}
                         className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:from-amber-300 hover:to-amber-400"
                       >
-                        Salin link
+                        Salin link ({p.marketplace || "Shopee"})
                       </button>
                       <Link
                         href={`/products/edit/${p.id}`}

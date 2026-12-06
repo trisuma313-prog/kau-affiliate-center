@@ -46,6 +46,7 @@ const CHANNELS = [
 ];
 
 const MAX_REASONABLE_PRICE = 1_000_000_000;
+const PUBLIC_ORIGIN = "https://kau-affiliate-center.vercel.app";
 
 const fieldClass =
   "w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition focus:border-amber-400/60 focus:outline-none";
@@ -55,6 +56,21 @@ const cardClass =
   "space-y-3 rounded-3xl border border-slate-800/80 bg-gradient-to-b from-slate-900/70 to-slate-950/80 p-5 shadow-xl shadow-black/20";
 const copyBtn =
   "rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-amber-400/40 hover:bg-slate-900";
+
+function resolveShareOrigin(raw?: string | null): string {
+  const candidate = (raw || process.env.NEXT_PUBLIC_SITE_URL || "").trim();
+  if (candidate && !/localhost|127\.0\.0\.1/i.test(candidate)) {
+    return candidate.replace(/\/+$/, "");
+  }
+  if (
+    typeof window !== "undefined" &&
+    window.location.origin &&
+    !/localhost|127\.0\.0\.1/i.test(window.location.origin)
+  ) {
+    return window.location.origin.replace(/\/+$/, "");
+  }
+  return PUBLIC_ORIGIN;
+}
 
 function parseRupiahInput(raw: string): number {
   const digits = raw.replace(/[^\d]/g, "");
@@ -91,6 +107,7 @@ function buildCatalogSlugUrl(params: {
   product: StudioProduct;
   source: string;
 }): string {
+  const base = resolveShareOrigin(params.origin);
   const nameSlug = slugifySegment(params.product.name) || "produk";
   const storeSlug = slugifySegment(params.product.marketplace || "shopee");
   const fullSlug =
@@ -98,7 +115,7 @@ function buildCatalogSlugUrl(params: {
       ? `${nameSlug}-${storeSlug}`
       : nameSlug;
 
-  return `${params.origin}/go/${params.product.id}-${fullSlug}?src=${params.source}`;
+  return `${base}/go/${params.product.id}-${fullSlug}?src=${params.source}`;
 }
 
 function resolveTargetLink(params: {
@@ -319,6 +336,7 @@ function composeMultiProductCopy(params: {
     plainMode,
   } = params;
 
+  const base = resolveShareOrigin(origin);
   const rawTitle =
     headline.trim() || `Rekomendasi ${items.length} Produk Pilihan Hari Ini`;
   const title = plainMode
@@ -328,7 +346,7 @@ function composeMultiProductCopy(params: {
   const blocks = items.map((item, idx) => {
     const store = (item.marketplace || "Shopee").trim();
     const catalogUrl = buildCatalogSlugUrl({
-      origin,
+      origin: base,
       product: item,
       source,
     });
@@ -373,13 +391,10 @@ export default function AiStudioPage() {
 
   const [angle, setAngle] = useState<PromoAngle>("problem-solution");
   const [channel, setChannel] = useState("wa");
-  // Default "catalog" (/go/id-slug?src=...) = langsung redirect ke Shopee + tercatat otomatis di KAU Center
   const [linkTarget, setLinkTarget] = useState<LinkTargetMode>("catalog");
   const [customNote, setCustomNote] = useState("");
   const [disclosure, setDisclosure] = useState(true);
-  const [origin, setOrigin] = useState(
-    process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000"
-  );
+  const [origin, setOrigin] = useState<string>(PUBLIC_ORIGIN);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
@@ -396,7 +411,7 @@ export default function AiStudioPage() {
   const [aiError, setAiError] = useState<string | null>(null);
   const [aiResult, setAiResult] = useState<AiCopyResult | null>(null);
 
-  // State Media (Gambar / Video Terkait), Link Video Produk, Tempel URL, & Upload Foto Asli
+  // State Media
   const [mediaMode, setMediaMode] = useState<"image" | "video">("image");
   const [videoKeyword, setVideoKeyword] = useState<string>("");
   const [videoRefUrl, setVideoRefUrl] = useState<string>("");
@@ -411,9 +426,7 @@ export default function AiStudioPage() {
   const [imageSavedMsg, setImageSavedMsg] = useState<string | null>(null);
 
   useEffect(() => {
-    if (!process.env.NEXT_PUBLIC_SITE_URL) {
-      setOrigin(window.location.origin);
-    }
+    setOrigin(resolveShareOrigin(process.env.NEXT_PUBLIC_SITE_URL));
 
     let mounted = true;
     supabase
@@ -446,6 +459,8 @@ export default function AiStudioPage() {
     };
   }, []);
 
+  const shareBase = useMemo(() => resolveShareOrigin(origin), [origin]);
+
   const selected = useMemo(
     () => products.find((p) => String(p.id) === selectedId) || null,
     [products, selectedId]
@@ -473,12 +488,12 @@ export default function AiStudioPage() {
     () =>
       selected
         ? buildCatalogSlugUrl({
-            origin,
+            origin: shareBase,
             product: selected,
             source: channel,
           })
         : "",
-    [selected, origin, channel]
+    [selected, shareBase, channel]
   );
 
   const hasDirectMarketplaceLink = Boolean(selected?.affiliate_url?.trim());
@@ -506,7 +521,7 @@ export default function AiStudioPage() {
     const plainWaCopy = composeMultiProductCopy({
       items: multiSelectedProducts,
       headline: multiHeadline,
-      origin,
+      origin: shareBase,
       source: "wa",
       linkTarget,
       disclosure,
@@ -516,7 +531,7 @@ export default function AiStudioPage() {
     const formattedCopy = composeMultiProductCopy({
       items: multiSelectedProducts,
       headline: multiHeadline,
-      origin,
+      origin: shareBase,
       source: channel,
       linkTarget,
       disclosure,
@@ -526,7 +541,7 @@ export default function AiStudioPage() {
     const linksOnly = multiSelectedProducts
       .map((item, idx) => {
         const catalogUrl = buildCatalogSlugUrl({
-          origin,
+          origin: shareBase,
           product: item,
           source: channel,
         });
@@ -545,13 +560,13 @@ export default function AiStudioPage() {
       linksOnly,
       waShareUrl: `https://wa.me/?text=${encodeURIComponent(plainWaCopy)}`,
       tgShareUrl: `https://t.me/share/url?url=${encodeURIComponent(
-        origin
+        shareBase
       )}&text=${encodeURIComponent(plainWaCopy)}`,
     };
   }, [
     multiSelectedProducts,
     multiHeadline,
-    origin,
+    shareBase,
     channel,
     linkTarget,
     disclosure,
@@ -728,9 +743,9 @@ export default function AiStudioPage() {
     if (activeAi) {
       hook = activeAi.hook;
       caption = activeAi.caption;
-      const prevLegacyLink = `${origin}/go/${selected.id}?src=${activeAi.channel}`;
+      const prevLegacyLink = `${shareBase}/go/${selected.id}?src=${activeAi.channel}`;
       const prevSlugLink = buildCatalogSlugUrl({
-        origin,
+        origin: shareBase,
         product: selected,
         source: activeAi.channel,
       });
@@ -754,7 +769,7 @@ export default function AiStudioPage() {
     const waStatusLink = resolveTargetLink({
       linkTarget,
       catalogLink: buildCatalogSlugUrl({
-        origin,
+        origin: shareBase,
         product: selected,
         source: "wa",
       }),
@@ -803,7 +818,7 @@ export default function AiStudioPage() {
 
     const swapSource = (targetSrc: string) => {
       const targetCatalog = buildCatalogSlugUrl({
-        origin,
+        origin: shareBase,
         product: selected,
         source: targetSrc,
       });
@@ -814,9 +829,9 @@ export default function AiStudioPage() {
       });
 
       if (activeAi) {
-        const prevLegacy = `${origin}/go/${selected.id}?src=${activeAi.channel}`;
+        const prevLegacy = `${shareBase}/go/${selected.id}?src=${activeAi.channel}`;
         const prevSlug = buildCatalogSlugUrl({
-          origin,
+          origin: shareBase,
           product: selected,
           source: activeAi.channel,
         });
@@ -891,7 +906,7 @@ export default function AiStudioPage() {
     activeLink,
     linkTarget,
     disclosure,
-    origin,
+    shareBase,
     activeAi,
     imageSeed,
     customVisualPrompt,
@@ -1162,7 +1177,6 @@ export default function AiStudioPage() {
               Belum ada produk. Tambahkan dulu di menu <strong>Produk</strong>.
             </div>
           ) : workMode === "multi" ? (
-            /* ==================== MODE MULTI-SELECT & 1-KLIK SEBAR ==================== */
             <section className="space-y-5">
               <div className={cardClass}>
                 <div className="flex flex-wrap items-center justify-between gap-3">
@@ -1196,7 +1210,6 @@ export default function AiStudioPage() {
                   </div>
                 </div>
 
-                {/* Pengaturan Tujuan Link & Judul Koleksi */}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <label className={labelClass}>
@@ -1240,7 +1253,6 @@ export default function AiStudioPage() {
                   </div>
                 </div>
 
-                {/* Pencarian & Daftar Checkbox Produk */}
                 <div className="space-y-2.5">
                   <input
                     type="text"
@@ -1293,7 +1305,6 @@ export default function AiStudioPage() {
                   </div>
                 </div>
 
-                {/* Tombol 1-Klik Sebar Multi-Produk */}
                 {multiGenerated ? (
                   <div className="space-y-3 border-t border-slate-800/80 pt-4">
                     <p className="text-xs font-medium uppercase tracking-wider text-emerald-300">
@@ -1435,7 +1446,6 @@ export default function AiStudioPage() {
               </div>
             </section>
           ) : !generated || !selected ? null : (
-            /* ==================== MODE 1 PRODUK (DETAIL + GEMINI + MEDIA) ==================== */
             <>
               <div className="flex flex-wrap items-center justify-end gap-2.5">
                 <button
@@ -1538,7 +1548,6 @@ export default function AiStudioPage() {
                   </div>
                 </div>
 
-                {/* Pilihan Jenis Link: Gabungan Langsung Shopee + Tercatat KAU Center */}
                 <div className="space-y-2 rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <span className={labelClass}>Tujuan Link yang Dikirim</span>
@@ -1577,7 +1586,6 @@ export default function AiStudioPage() {
                   )}
                 </div>
 
-                {/* Kolom Harga Produk & Simpan Cepat */}
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <label className={labelClass}>
@@ -1687,7 +1695,6 @@ export default function AiStudioPage() {
                   </button>
                 </div>
 
-                {/* Tombol Bagikan ke Status WA, Kontak WA, FB, IG & TikTok */}
                 <div className="space-y-2.5 border-t border-slate-800/80 pt-4">
                   <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
                     Bagikan ke Status WA, Kontak WA, FB, IG & TikTok
@@ -1856,7 +1863,6 @@ export default function AiStudioPage() {
                   </pre>
                 </div>
 
-                {/* Foto Produk, Video Terkait & Link Video Produk */}
                 <div className={cardClass}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
@@ -1916,7 +1922,6 @@ export default function AiStudioPage() {
                     </div>
                   </div>
 
-                  {/* Kolom Sisipan Link Video Produk */}
                   <div className="space-y-1.5 rounded-2xl border border-amber-500/25 bg-amber-950/15 p-3.5">
                     <label className="block text-xs font-semibold uppercase tracking-wider text-amber-300">
                       🎥 Sisipkan Link Video Produk (Shopee Video / TikTok / YouTube)

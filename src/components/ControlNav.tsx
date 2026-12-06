@@ -14,6 +14,44 @@ const NAV_ITEMS = [
   { href: "/laporan-wa", label: "Laporan WA" },
 ];
 
+function syncSurfaceContrast(currentTheme: "light" | "dark") {
+  if (typeof document === "undefined") return;
+  const all = document.querySelectorAll<HTMLElement>(
+    "div, section, article, aside, form, table, header, footer"
+  );
+
+  all.forEach((el) => {
+    if (el.closest(".kau-topbar")) return;
+
+    if (currentTheme === "dark") {
+      if (el.dataset.kauCard === "light") {
+        delete el.dataset.kauCard;
+        el.style.removeProperty("background-color");
+        el.style.removeProperty("border-color");
+        el.style.removeProperty("color");
+      }
+      return;
+    }
+
+    const bg = window.getComputedStyle(el).backgroundColor;
+    const match = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
+    if (!match) return;
+
+    const r = Number(match[1]);
+    const g = Number(match[2]);
+    const b = Number(match[3]);
+    const a = match[4] !== undefined ? Number(match[4]) : 1;
+
+    // Deteksi kotak dengan warna dasar gelap (slate-800, slate-900, slate-950, hitam)
+    if (a > 0.15 && r < 75 && g < 85 && b < 105) {
+      el.dataset.kauCard = "light";
+      el.style.setProperty("background-color", "#ffffff", "important");
+      el.style.setProperty("border-color", "#cbd5e1", "important");
+      el.style.setProperty("color", "#0f172a", "important");
+    }
+  });
+}
+
 export default function ControlNav() {
   const pathname = usePathname();
   const router = useRouter();
@@ -25,13 +63,27 @@ export default function ControlNav() {
       "light";
     setTheme(saved);
     document.documentElement.setAttribute("data-kau-theme", saved);
-  }, []);
+    syncSurfaceContrast(saved);
+  }, [pathname]);
+
+  useEffect(() => {
+    syncSurfaceContrast(theme);
+    const observer = new MutationObserver(() => {
+      syncSurfaceContrast(theme);
+    });
+    observer.observe(document.body, {
+      childList: true,
+      subtree: true,
+    });
+    return () => observer.disconnect();
+  }, [theme]);
 
   function toggleTheme() {
     const next = theme === "light" ? "dark" : "light";
     setTheme(next);
     localStorage.setItem("kau_ui_theme", next);
     document.documentElement.setAttribute("data-kau-theme", next);
+    syncSurfaceContrast(next);
   }
 
   async function handleLogout() {

@@ -14,62 +14,6 @@ const NAV_ITEMS = [
   { href: "/laporan-wa", label: "Laporan WA" },
 ];
 
-function isDarkColor(cssColor: string): boolean {
-  if (!cssColor || cssColor === "transparent" || cssColor === "rgba(0, 0, 0, 0)") {
-    return false;
-  }
-  const canvas = document.createElement("canvas");
-  canvas.width = 1;
-  canvas.height = 1;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) return false;
-  ctx.clearRect(0, 0, 1, 1);
-  ctx.fillStyle = cssColor;
-  ctx.fillRect(0, 0, 1, 1);
-  const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
-  if (a < 30) return false;
-  // Hitung tingkat kecerahan (luminance): < 110 berarti latar gelap
-  const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
-  return luminance < 110;
-}
-
-function syncSurfaceContrast(currentTheme: "light" | "dark") {
-  if (typeof document === "undefined") return;
-  const all = document.querySelectorAll<HTMLElement>(
-    "div, section, article, aside, form, table, thead, tbody, tr, th, td, header, footer"
-  );
-
-  all.forEach((el) => {
-    if (el.closest(".kau-topbar")) return;
-
-    if (currentTheme === "dark") {
-      if (el.dataset.kauCard === "light") {
-        delete el.dataset.kauCard;
-        el.style.removeProperty("background-color");
-        el.style.removeProperty("background-image");
-        el.style.removeProperty("border-color");
-        el.style.removeProperty("color");
-      }
-      return;
-    }
-
-    const cls = typeof el.className === "string" ? el.className : "";
-    const hasDarkClass =
-      /bg-(slate|gray|zinc|neutral|stone)-(800|900|950)/.test(cls) ||
-      /bg-\[#0/.test(cls);
-
-    const computedBg = window.getComputedStyle(el).backgroundColor;
-
-    if (hasDarkClass || isDarkColor(computedBg)) {
-      el.dataset.kauCard = "light";
-      el.style.setProperty("background-color", "#ffffff", "important");
-      el.style.setProperty("background-image", "none", "important");
-      el.style.setProperty("border-color", "#cbd5e1", "important");
-      el.style.setProperty("color", "#0f172a", "important");
-    }
-  });
-}
-
 export default function ControlNav() {
   const pathname = usePathname();
   const router = useRouter();
@@ -81,33 +25,85 @@ export default function ControlNav() {
       "light";
     setTheme(saved);
     document.documentElement.setAttribute("data-kau-theme", saved);
-    syncSurfaceContrast(saved);
-    const t1 = setTimeout(() => syncSurfaceContrast(saved), 150);
-    const t2 = setTimeout(() => syncSurfaceContrast(saved), 600);
-    return () => {
-      clearTimeout(t1);
-      clearTimeout(t2);
-    };
-  }, [pathname]);
+  }, []);
 
+  // Generator gelembung halus saat kursor menyentuh kotak/kartu/kolom
   useEffect(() => {
-    syncSurfaceContrast(theme);
-    const observer = new MutationObserver(() => {
-      syncSurfaceContrast(theme);
-    });
-    observer.observe(document.body, {
-      childList: true,
-      subtree: true,
-    });
-    return () => observer.disconnect();
-  }, [theme]);
+    let lastSpawn = 0;
+
+    function spawnBubble(x: number, y: number, count = 1) {
+      const isDark =
+        document.documentElement.getAttribute("data-kau-theme") === "dark";
+
+      for (let i = 0; i < count; i++) {
+        const bubble = document.createElement("span");
+        bubble.className = "kau-bubble-particle";
+
+        const size = Math.floor(Math.random() * 12) + 8; // 8px - 20px
+        const driftX = (Math.random() - 0.5) * 36;
+        const offsetX = (Math.random() - 0.5) * 18;
+        const offsetY = (Math.random() - 0.5) * 14;
+
+        bubble.style.width = `${size}px`;
+        bubble.style.height = `${size}px`;
+        bubble.style.left = `${x + offsetX}px`;
+        bubble.style.top = `${y + offsetY}px`;
+        bubble.style.setProperty("--bx", `${driftX}px`);
+
+        if (isDark) {
+          bubble.style.background =
+            "radial-gradient(circle at 30% 30%, rgba(253, 224, 71, 0.85), rgba(245, 158, 11, 0.18))";
+          bubble.style.border = "1px solid rgba(251, 191, 36, 0.65)";
+          bubble.style.boxShadow = "0 0 10px rgba(251, 191, 36, 0.35)";
+        } else {
+          bubble.style.background =
+            "radial-gradient(circle at 30% 30%, rgba(255, 255, 255, 0.95), rgba(56, 189, 248, 0.32))";
+          bubble.style.border = "1px solid rgba(14, 165, 233, 0.55)";
+          bubble.style.boxShadow = "0 2px 8px rgba(14, 165, 233, 0.25)";
+        }
+
+        document.body.appendChild(bubble);
+        setTimeout(() => bubble.remove(), 860);
+      }
+    }
+
+    function handleMouseOver(e: MouseEvent) {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      const card = target.closest(
+        '[class*="rounded-2xl"], [class*="rounded-3xl"], input, select, button'
+      );
+      if (!card) return;
+      const now = Date.now();
+      if (now - lastSpawn < 90) return;
+      lastSpawn = now;
+      spawnBubble(e.clientX, e.clientY, 2);
+    }
+
+    function handleMouseMove(e: MouseEvent) {
+      const target = e.target as HTMLElement | null;
+      if (!target) return;
+      const card = target.closest('[class*="rounded-2xl"], [class*="rounded-3xl"]');
+      if (!card) return;
+      const now = Date.now();
+      if (now - lastSpawn < 110) return;
+      lastSpawn = now;
+      spawnBubble(e.clientX, e.clientY, 1);
+    }
+
+    document.addEventListener("mouseover", handleMouseOver, { passive: true });
+    document.addEventListener("mousemove", handleMouseMove, { passive: true });
+    return () => {
+      document.removeEventListener("mouseover", handleMouseOver);
+      document.removeEventListener("mousemove", handleMouseMove);
+    };
+  }, []);
 
   function toggleTheme() {
     const next = theme === "light" ? "dark" : "light";
     setTheme(next);
     localStorage.setItem("kau_ui_theme", next);
     document.documentElement.setAttribute("data-kau-theme", next);
-    syncSurfaceContrast(next);
   }
 
   async function handleLogout() {

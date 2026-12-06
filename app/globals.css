@@ -11,9 +11,25 @@ body {
 }
 
 /* =========================================================
-   1. MODE CERAH (DEFAULT) — KARTU PUTIH BERSIH & KONTRAS MUTLAK
+   MODE CERAH (DEFAULT) — UBAH VARIABEL AKAR TAILWIND V4
+   Semua bg-slate-900/40, /60, /80, bg-slate-950 otomatis PUTIH!
    ========================================================= */
-html:not([data-kau-theme="dark"]),
+html:not([data-kau-theme="dark"]) {
+  --color-slate-950: #f8fafc;
+  --color-slate-900: #ffffff;
+  --color-slate-800: #e2e8f0;
+  --color-slate-700: #cbd5e1;
+  --color-gray-950: #f8fafc;
+  --color-gray-900: #ffffff;
+  --color-gray-800: #e2e8f0;
+  --color-zinc-950: #f8fafc;
+  --color-zinc-900: #ffffff;
+  --color-zinc-800: #e2e8f0;
+  --color-neutral-950: #f8fafc;
+  --color-neutral-900: #ffffff;
+  --color-neutral-800: #e2e8f0;
+}
+
 html:not([data-kau-theme="dark"]) body {
   background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 55%, #ecfdf5 100%) !important;
   color: #0f172a !important;
@@ -49,44 +65,26 @@ html:not([data-kau-theme="dark"]) .kau-logout-btn {
   color: #334155 !important;
 }
 
-/* Paksa semua kotak kartu & container berlatar gelap menjadi PUTIH BERSIH */
-html:not([data-kau-theme="dark"]) [class*="bg-slate-9"],
-html:not([data-kau-theme="dark"]) [class*="bg-gray-9"],
-html:not([data-kau-theme="dark"]) [class*="bg-zinc-9"],
-html:not([data-kau-theme="dark"]) [class*="bg-neutral-9"],
-html:not([data-kau-theme="dark"]) [class*="bg-[#0"],
-html:not([data-kau-theme="dark"]) [data-kau-card="light"] {
+/* Latar kode hex kustom gelap (#020617, #03050b, #05070f) */
+html:not([data-kau-theme="dark"]) [class*="bg-[#0"] {
   background-color: #ffffff !important;
-  background-image: none !important;
   color: #0f172a !important;
-  border-color: #cbd5e1 !important;
-  box-shadow: 0 4px 18px -4px rgba(15, 23, 42, 0.08) !important;
 }
 
-html:not([data-kau-theme="dark"]) [class*="bg-slate-8"],
-html:not([data-kau-theme="dark"]) [class*="bg-gray-8"] {
-  background-color: #f1f5f9 !important;
-  color: #0f172a !important;
-  border-color: #cbd5e1 !important;
-}
-
-/* Latar pembungkus utama halaman */
 html:not([data-kau-theme="dark"]) main,
 html:not([data-kau-theme="dark"]) div.min-h-screen {
   background: linear-gradient(135deg, #f0f9ff 0%, #ffffff 55%, #ecfdf5 100%) !important;
-  box-shadow: none !important;
 }
 
-/* Garis batas & pemisah */
-html:not([data-kau-theme="dark"]) [class*="border-slate-8"],
-html:not([data-kau-theme="dark"]) [class*="border-slate-7"],
-html:not([data-kau-theme="dark"]) [class*="border-gray-8"],
-html:not([data-kau-theme="dark"]) [class*="border-amber-500/2"],
-html:not([data-kau-theme="dark"]) [class*="border-amber-500/3"] {
+/* Bayangan & bingkai lembut untuk kartu putih */
+html:not([data-kau-theme="dark"]) [class*="rounded-2xl"][class*="border"],
+html:not([data-kau-theme="dark"]) [class*="rounded-3xl"][class*="border"],
+html:not([data-kau-theme="dark"]) [class*="rounded-xl"][class*="border"] {
   border-color: #cbd5e1 !important;
+  box-shadow: 0 4px 16px -4px rgba(15, 23, 42, 0.06);
 }
 
-/* Semua teks abu-abu terang diubah menjadi gelap tajam */
+/* Semua teks terang diubah menjadi gelap tajam agar 100% terbaca */
 html:not([data-kau-theme="dark"]) .text-white,
 html:not([data-kau-theme="dark"]) .text-slate-100,
 html:not([data-kau-theme="dark"]) .text-slate-200 {
@@ -105,7 +103,7 @@ html:not([data-kau-theme="dark"]) .text-slate-500 {
   color: #475569 !important;
 }
 
-/* Warna aksen tajam di atas latar putih */
+/* Warna aksen tajam di atas kartu putih */
 html:not([data-kau-theme="dark"]) .text-amber-200,
 html:not([data-kau-theme="dark"]) .text-amber-300,
 html:not([data-kau-theme="dark"]) .text-amber-400 {
@@ -146,10 +144,14 @@ html:not([data-kau-theme="dark"]) textarea::placeholder {
 }
 
 /* =========================================================
-   2. MODE GELAP MEWAH (SAAT TOMBOL 🌙 GELAP DIPILIH)
+   MODE GELAP MEWAH (SAAT TOMBOL 🌙 GELAP DIPILIH)
    ========================================================= */
 html[data-kau-theme="dark"] {
   color-scheme: dark;
+  --color-slate-950: #020617;
+  --color-slate-900: #0f172a;
+  --color-slate-800: #1e293b;
+  --color-slate-700: #334155;
 }
 
 html[data-kau-theme="dark"] body {
@@ -188,7 +190,7 @@ html[data-kau-theme="dark"] .kau-logout-btn {
 }
 
 /* =========================================================
-   3. TOMBOL BERWARNA DI KEDUA TEMA (SELALU KONTRAS TINGGI)
+   TOMBOL BERWARNA DI KEDUA TEMA (SELALU KONTRAS TINGGI)
    ========================================================= */
 [class*="bg-emerald-600"],
 [class*="bg-emerald-600"] *,

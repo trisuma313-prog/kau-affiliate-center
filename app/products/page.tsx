@@ -49,6 +49,33 @@ const PUBLIC_SITE_URL = "https://kau-affiliate-center.vercel.app";
 const fieldClass =
   "w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition focus:border-amber-400/60 focus:outline-none";
 
+function sanitizeOriginBase(raw?: string | null): string {
+  let val = (raw || "").trim();
+  const mdPair = val.match(/^\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/i);
+  if (mdPair?.[1]) {
+    val = mdPair[1];
+  } else {
+    const paren = val.match(/\((https?:\/\/[^\s)]+)\)/i);
+    if (paren?.[1]) val = paren[1];
+  }
+  val = val.replace(/^\[|\]$/g, "").replace(/\/+$/, "").trim();
+  if (!val || !/^https?:\/\//i.test(val) || /localhost|127\.0\.0\.1/i.test(val)) {
+    return PUBLIC_SITE_URL;
+  }
+  return val;
+}
+
+function getShareBaseUrl(): string {
+  const fromEnv = sanitizeOriginBase(process.env.NEXT_PUBLIC_SITE_URL);
+  if (fromEnv !== PUBLIC_SITE_URL || !process.env.NEXT_PUBLIC_SITE_URL) {
+    if (process.env.NEXT_PUBLIC_SITE_URL) return fromEnv;
+  }
+  if (typeof window !== "undefined" && window.location.origin) {
+    return sanitizeOriginBase(window.location.origin);
+  }
+  return PUBLIC_SITE_URL;
+}
+
 function slugifySegment(text: string): string {
   return text
     .toLowerCase()
@@ -59,29 +86,15 @@ function slugifySegment(text: string): string {
     .slice(0, 48);
 }
 
-function getShareBaseUrl(): string {
-  const configured = (process.env.NEXT_PUBLIC_SITE_URL || "").trim();
-  if (configured && !/localhost|127\.0\.0\.1/i.test(configured)) {
-    return configured.replace(/\/+$/, "");
-  }
-  if (
-    typeof window !== "undefined" &&
-    window.location.origin &&
-    !/localhost|127\.0\.0\.1/i.test(window.location.origin)
-  ) {
-    return window.location.origin.replace(/\/+$/, "");
-  }
-  return PUBLIC_SITE_URL;
-}
-
 function buildSmartGoLink(base: string, p: Product, source: string): string {
+  const cleanBase = sanitizeOriginBase(base);
   const nameSlug = slugifySegment(p.name) || "produk";
   const storeSlug = slugifySegment(p.marketplace || "shopee");
   const fullSlug =
     storeSlug && !nameSlug.endsWith(storeSlug)
       ? `${nameSlug}-${storeSlug}`
       : nameSlug;
-  const path = `${base}/go/${p.id}-${fullSlug}`;
+  const path = `${cleanBase}/go/${p.id}-${fullSlug}`;
   return source ? `${path}?src=${source}` : path;
 }
 

@@ -9,6 +9,7 @@ type StaffId = "kau" | "kami" | "dia" | "kamu" | "saya";
 type OfficeMode = "auto" | "work" | "lounge" | "fun";
 type SceneLighting = "daylight" | "night";
 type ZoneId = StaffId | "lounge" | "fun";
+type MissionTrack = "all" | "fbpro" | "affiliate";
 
 interface Staff3D {
   id: StaffId;
@@ -20,7 +21,6 @@ interface Staff3D {
   badgeHex: string;
   suitClass: string;
   accessory: string;
-  funIcon: string;
   workPos: [number, number];
   workPatrol: [number, number][];
   loungePos: [number, number];
@@ -38,13 +38,13 @@ interface Staff3D {
 interface BriefingEntry {
   id: string;
   command: string;
+  trackLabel: string;
   time: string;
   responses: {
     staffId: StaffId;
     name: string;
     division: string;
     accessory: string;
-    suitClass: string;
     text: string;
   }[];
 }
@@ -67,7 +67,6 @@ const STAFF_3D: Staff3D[] = [
     badgeHex: "#fbbf24",
     suitClass: "from-amber-400 to-amber-600",
     accessory: "👔",
-    funIcon: "⛳",
     workPos: [-8.5, -5.2],
     workPatrol: [
       [-8.5, -5.4],
@@ -90,14 +89,13 @@ const STAFF_3D: Staff3D[] = [
     camFocus: [-8.5, 1.2, -5.2],
     camPos: [-8.5, 7.6, 2.2],
     workBubble:
-      "Halo MAS KU! Seluruh 4 divisi sedang menyelaraskan link KAU Center, konten animasi FB Pro Tri SuMa, dan wahana hiburan.",
+      "Halo MAS KU! Jalur monetisasi FB Pro Tri SuMa dan jalur penjualan produk KAU Center sudah berjalan di ruang chat terpisah.",
     loungeBubble:
-      "Siang MAS KU! Lagi ngopi di Sky Lounge sambil menyusun peta jalan proyek animasi & hiburan publik.",
+      "Siang MAS KU! Lagi menyelaraskan jadwal produksi animasi edukasi dan evaluasi produk di Sky Lounge.",
     funBubble:
       "Santai sejenak di Arena Hiburan, MAS KU! Siap terima perintah kapan pun.",
     quickReplies: [
-      "Siap MAS KU! Seluruh divisi siap gerak serentak sesuai instruksi terbaru.",
-      "Prioritas hari ini: amankan target 8 postingan FB Pro Tri SuMa & pantau link pintar KAU.",
+      "Siap MAS KU! Jalur FB Pro murni edukasi dan jalur penjualan produk sudah dipisahkan.",
     ],
   },
   {
@@ -110,7 +108,6 @@ const STAFF_3D: Staff3D[] = [
     badgeHex: "#22d3ee",
     suitClass: "from-cyan-400 to-blue-600",
     accessory: "💻",
-    funIcon: "🎮",
     workPos: [0, -5.2],
     workPatrol: [
       [0, -5.4],
@@ -133,14 +130,13 @@ const STAFF_3D: Staff3D[] = [
     camFocus: [0, 1.2, -5.2],
     camPos: [0, 7.6, 2.4],
     workBubble:
-      "Halo MAS KU! Jalur redirect /go/ Shopee & Tokopedia aktif 100%, dan pondasi mode hiburan publik siap dibangun.",
+      "Halo MAS KU! Halaman /bio, /riset, /hiburan, dan jalur pelacakan produk /go/ aktif 100% tanpa error.",
     loungeBubble:
       "Server dingin & API stabil, MAS KU! Lagi rehat sebentar di Lounge.",
     funBubble:
-      "Lagi uji ketangkasan di layar game Arena Hiburan, MAS KU! Seru banget!",
+      "Lagi uji ketangkasan di layar game Arena Hiburan, MAS KU!",
     quickReplies: [
-      "Sistem link pelacak multi-marketplace & pratinjau WhatsApp/FB berjalan 0 error, MAS KU.",
-      "Kami siap bangun modul wahana hiburan interaktif & pemutar animasi di web kita!",
+      "Seluruh sistem KAU Center siap mendukung baik konten publik maupun penjualan produk.",
     ],
   },
   {
@@ -153,7 +149,6 @@ const STAFF_3D: Staff3D[] = [
     badgeHex: "#f472b6",
     suitClass: "from-pink-400 to-rose-600",
     accessory: "🎨",
-    funIcon: "🎤",
     workPos: [8.5, -5.2],
     workPatrol: [
       [8.5, -5.4],
@@ -176,14 +171,13 @@ const STAFF_3D: Staff3D[] = [
     camFocus: [8.5, 1.2, -5.2],
     camPos: [8.5, 7.6, 2.2],
     workBubble:
-      "Hai MAS KU! Naskah animasi edukasi 3D untuk FB Pro Tri SuMa & storyboard cerita keluarga sedang diracik di Studio!",
+      "Hai MAS KU! Studio siap produksi animasi edukasi murni untuk FB Pro Tri SuMa maupun konten promosi produk secara terpisah!",
     loungeBubble:
-      "Lagi cari inspirasi cerita animasi anak & tips rumah tangga sambil ngemil di Lounge, MAS KU!",
+      "Lagi merancang ide cerita animasi keluarga yang seru di Lounge, MAS KU!",
     funBubble:
-      "Lagi latihan suara & musik latar di panggung karaoke Arena Hiburan, MAS KU!",
+      "Lagi latihan musik latar animasi di panggung Arena Hiburan, MAS KU!",
     quickReplies: [
-      "Naskah & prompt animasi edukasi 9:16 siap dirender untuk kejar target 8 postingan FB Pro!",
-      "Dia juga menyiapkan seri cerita animasi hiburan yang ramah keluarga untuk semua penonton.",
+      "Naskah & prompt animasi edukasi 9:16 murni tanpa jualan siap dirender untuk FB Pro Tri SuMa!",
     ],
   },
   {
@@ -196,7 +190,6 @@ const STAFF_3D: Staff3D[] = [
     badgeHex: "#34d399",
     suitClass: "from-emerald-400 to-teal-600",
     accessory: "🚀",
-    funIcon: "🎱",
     workPos: [-9.5, 5.4],
     workPatrol: [
       [-9.5, 4.8],
@@ -220,14 +213,13 @@ const STAFF_3D: Staff3D[] = [
     camFocus: [-9.5, 1.2, 5.4],
     camPos: [-9.5, 7.8, 12.6],
     workBubble:
-      "Siap MAS KU! Strategi FB Pro 0/8 postingan & 0/14 cerita siap dijalankan, Meta Ads hemat siap boost video pemenang!",
+      "Siap MAS KU! Strategi organik FB Pro (8 postingan & 14 cerita tanpa link jualan) dipisah dari kampanye iklan produk!",
     loungeBubble:
       "Lagi analisis jam tayang emas FB Pro di Sky Lounge, MAS KU!",
     funBubble:
       "Lagi tanding biliar 8-ball di meja hijau Arena Hiburan, MAS KU!",
     quickReplies: [
-      "Begitu 4-6 video animasi organik naik, Kamu siap jalankan Meta Ads Rp 15rb/hari untuk video terbaik.",
-      "Pastikan link ?src=fb ditaruh di pinned comment agar jangkauan organik FB Pro tetap melesat!",
+      "Untuk FB Pro murni fokus watch time & interaksi tanpa link; untuk produk baru kita arahkan ke link KAU.",
     ],
   },
   {
@@ -240,7 +232,6 @@ const STAFF_3D: Staff3D[] = [
     badgeHex: "#a78bfa",
     suitClass: "from-violet-400 to-purple-600",
     accessory: "📊",
-    funIcon: "🍿",
     workPos: [9.5, 5.4],
     workPatrol: [
       [9.5, 5.6],
@@ -263,14 +254,13 @@ const STAFF_3D: Staff3D[] = [
     camFocus: [9.5, 1.2, 5.4],
     camPos: [9.5, 7.8, 12.6],
     workBubble:
-      "Halo MAS KU! Radar klik dari WA, FB Pro, dan katalog dipantau terus di hologram Observatory.",
+      "Halo MAS KU! Saya memantau metrik pertumbuhan FB Pro dan metrik klik produk secara terpisah di Observatory.",
     loungeBubble:
       "Data klik sinkron aman, MAS KU! Lagi menikmati teh hangat di Espresso Bar.",
     funBubble:
-      "Lagi review hasil animasi di layar Mini Cinema Arena Hiburan, MAS KU!",
+      "Lagi review tayangan animasi di layar Mini Cinema Arena Hiburan, MAS KU!",
     quickReplies: [
-      "Semua klik produk dari Shopee & Tokopedia terpantau real-time dan siap dirangkum ke Laporan WA.",
-      "Saya mencatat performa setiap video animasi & klik ?src=fb untuk memastikan segera pecah telor!",
+      "Laporan klik produk dan progres target FB Pro tercatat rapi dalam dua jalur terpisah.",
     ],
   },
 ];
@@ -345,7 +335,7 @@ export default function WebGL3DOfficePage() {
     "Seluruh Gedung KAU Tower (7 Zona)"
   );
 
-  // State Balon Obrolan 3D di atas kepala karakter yang disentuh kursor / diklik
+  // State Balon Obrolan 3D
   const [hoveredStaffId, setHoveredStaffId] = useState<StaffId | null>(null);
   const [pinnedStaffId, setPinnedStaffId] = useState<StaffId | null>(null);
   const [bubbleScreenPos, setBubbleScreenPos] = useState<{
@@ -359,11 +349,28 @@ export default function WebGL3DOfficePage() {
   const [bubbleInput, setBubbleInput] = useState("");
   const [bubbleLoading, setBubbleLoading] = useState(false);
 
-  // State Pusat Komando & Briefing Semua Divisi
+  // State Pusat Komando dengan Ruang Chat Terpisah per Jalur Target + Tombol Salin
   const [products, setProducts] = useState<ProductSummary[]>([]);
+  const [missionTrack, setMissionTrack] = useState<MissionTrack>("all");
   const [commandInput, setCommandInput] = useState("");
-  const [briefingLoading, setBriefingLoading] = useState(false);
-  const [briefings, setBriefings] = useState<BriefingEntry[]>([]);
+  const [loadingByTrack, setLoadingByTrack] = useState<
+    Record<MissionTrack, boolean>
+  >({
+    all: false,
+    fbpro: false,
+    affiliate: false,
+  });
+  const [briefingsByTrack, setBriefingsByTrack] = useState<
+    Record<MissionTrack, BriefingEntry[]>
+  >({
+    all: [],
+    fbpro: [],
+    affiliate: [],
+  });
+  const [copiedKey, setCopiedKey] = useState<string | null>(null);
+
+  const activeBriefings = briefingsByTrack[missionTrack];
+  const isTrackLoading = loadingByTrack[missionTrack];
 
   const isDay = sceneLight === "daylight";
   const schedule = useMemo(
@@ -419,61 +426,6 @@ export default function WebGL3DOfficePage() {
     [products]
   );
 
-  // Briefing pembuka otomatis saat halaman dibuka
-  useEffect(() => {
-    if (!now || briefings.length > 0) return;
-    const topProduct = products[0]?.name || "Blender Mini";
-    setBriefings([
-      {
-        id: "init-briefing",
-        command: "Status awal seluruh divisi hari ini",
-        time: schedule.timeText,
-        responses: [
-          {
-            staffId: "kau",
-            name: "Kau",
-            division: "Komando Utama",
-            accessory: "👔",
-            suitClass: "from-amber-400 to-amber-600",
-            text: `Siap, MAS KU! Seluruh divisi bergerak aktif. Arahkan kursor ke kepala anggota divisi di gedung 3D untuk obrolan balon langsung, atau klik ruangan mana pun untuk langsung masuk.`,
-          },
-          {
-            staffId: "kami",
-            name: "Kami",
-            division: "KAU-Core",
-            accessory: "💻",
-            suitClass: "from-cyan-400 to-blue-600",
-            text: `Link pintar multi-marketplace (Shopee & Tokopedia) siap tempur. Infrastruktur siap dikembangkan ke studio animasi & hiburan publik.`,
-          },
-          {
-            staffId: "dia",
-            name: "Dia",
-            division: "KAU-Konten",
-            accessory: "🎨",
-            suitClass: "from-pink-400 to-rose-600",
-            text: `Naskah & prompt animasi edukasi 3D untuk akun FB Pro Tri SuMa siap produksi mengejar target 8/8 postingan.`,
-          },
-          {
-            staffId: "kamu",
-            name: "Kamu",
-            division: "KAU-Ads",
-            accessory: "🚀",
-            suitClass: "from-emerald-400 to-teal-600",
-            text: `Strategi organik FB Pro + Meta Ads hemat Rp 15rb/hari siap dorong video pemenang agar segera pecah telor.`,
-          },
-          {
-            staffId: "saya",
-            name: "Saya",
-            division: "KAU-Pantau",
-            accessory: "📊",
-            suitClass: "from-violet-400 to-purple-600",
-            text: `Terpantau ${products.length} produk aktif dengan total ${totalClicks} klik (tertinggi: ${topProduct}).`,
-          },
-        ],
-      },
-    ]);
-  }, [now, briefings.length, products, totalClicks, schedule.timeText]);
-
   function enterZoneDirectly(zoneId: ZoneId) {
     if (zoneId === "lounge") {
       setMode("lounge");
@@ -505,7 +457,7 @@ export default function WebGL3DOfficePage() {
     desiredCamPosRef.current = new THREE.Vector3(0, 19.5, 22.5);
   }
 
-  // === MESIN RENDERING WEBGL 3D (DIRECT ROOM CLICK + HOVER SPEECH BUBBLE) ===
+  // === MESIN RENDERING WEBGL 3D ===
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
@@ -603,17 +555,14 @@ export default function WebGL3DOfficePage() {
       return mesh;
     }
 
-    // Pondasi & Lantai Utama
     createBox(26.6, 0.7, 19.6, isDay ? 0xcbd5e1 : 0x0f172a, 0, -0.35, 0.5, { metalness: 0.3 });
     createBox(26.0, 0.12, 19.0, isDay ? 0xf8fafc : 0x162038, 0, 0.06, 0.5, { roughness: 0.35 });
 
-    // Lis Emas
     createBox(26.2, 0.22, 0.2, 0xfbbf24, 0, 0.14, -8.95, { emissive: 0xd97706 });
     createBox(26.2, 0.22, 0.2, 0xfbbf24, 0, 0.14, 9.95, { emissive: 0xd97706 });
     createBox(0.2, 0.22, 19.0, 0xfbbf24, -12.95, 0.14, 0.5, { emissive: 0xd97706 });
     createBox(0.2, 0.22, 19.0, 0xfbbf24, 12.95, 0.14, 0.5, { emissive: 0xd97706 });
 
-    // Dinding & Jendela
     const wallColor = isDay ? 0xf1f5f9 : 0x1e293b;
     createBox(26.2, 3.8, 0.35, wallColor, 0, 1.9, -8.9);
     [-8.5, 0, 8.5].forEach((wx) => {
@@ -625,7 +574,6 @@ export default function WebGL3DOfficePage() {
     createBox(0.35, 3.8, 19.0, wallColor, -12.9, 1.9, 0.5);
     createBox(0.35, 3.8, 19.0, wallColor, 12.9, 1.9, 0.5);
 
-    // Sekat Kaca
     const glassColor = isDay ? 0x94a3b8 : 0x64748b;
     createBox(0.18, 2.8, 7.6, glassColor, -4.3, 1.4, -5.0, { opacity: 0.5 });
     createBox(0.18, 2.8, 7.6, glassColor, 4.3, 1.4, -5.0, { opacity: 0.5 });
@@ -638,7 +586,6 @@ export default function WebGL3DOfficePage() {
     createBox(0.18, 2.2, 8.8, 0xfb923c, 0.2, 1.1, 5.4, { opacity: 0.45 });
     createBox(0.18, 2.5, 8.8, glassColor, 6.2, 1.25, 5.4, { opacity: 0.5 });
 
-    // Tanaman Hias
     [
       [-11.8, -0.5],
       [11.8, -0.5],
@@ -649,15 +596,13 @@ export default function WebGL3DOfficePage() {
       createBox(0.75, 0.85, 0.75, 0x22c55e, px, 0.95, pz, { roughness: 0.8 });
     });
 
-    // === 7 ZONA RUANGAN YANG BISA DIKLIK LANGSUNG UNTUK MASUK ===
-    // 1. Ruang Kau (Executive Suite)
+    // 7 Zona Ruangan
     createBox(7.8, 0.1, 7.2, isDay ? 0xfef3c7 : 0x451a03, -8.5, 0.14, -5.1, { zoneId: "kau" });
     createBox(3.4, 0.9, 1.5, 0x78350f, -8.5, 0.5, -6.8, { zoneId: "kau" });
     createBox(3.6, 0.14, 1.7, 0xb45309, -8.5, 0.98, -6.8, { zoneId: "kau" });
     createBox(1.3, 1.4, 0.3, 0x1e293b, -8.5, 1.3, -7.8, { zoneId: "kau" });
     createBox(4.2, 1.8, 0.15, 0xfbbf24, -8.5, 2.2, -8.65, { emissive: 0xd97706, zoneId: "kau" });
 
-    // 2. Ruang Kami (Core Server Lab)
     createBox(7.8, 0.1, 7.2, isDay ? 0xe0f2fe : 0x083344, 0, 0.14, -5.1, { zoneId: "kami" });
     createBox(1.1, 2.7, 1.1, 0x0f172a, -2.6, 1.4, -7.6, { zoneId: "kami" });
     createBox(1.1, 2.7, 1.1, 0x0f172a, 2.6, 1.4, -7.6, { zoneId: "kami" });
@@ -666,7 +611,6 @@ export default function WebGL3DOfficePage() {
     createBox(3.2, 0.85, 1.4, isDay ? 0xcbd5e1 : 0x1e293b, 0, 0.48, -6.7, { zoneId: "kami" });
     createBox(2.2, 0.95, 0.12, 0x38bdf8, 0, 1.4, -7.1, { emissive: 0x0284c7, zoneId: "kami" });
 
-    // 3. Ruang Dia (Creative & Animation Studio)
     createBox(7.8, 0.1, 7.2, isDay ? 0xfce7f3 : 0x500724, 8.5, 0.14, -5.1, { zoneId: "dia" });
     createBox(3.0, 0.85, 1.4, isDay ? 0xfbcfe8 : 0x831843, 8.5, 0.48, -6.7, { zoneId: "dia" });
     createBox(2.8, 1.7, 0.15, 0xf472b6, 8.5, 2.1, -8.65, { emissive: 0xdb2777, zoneId: "dia" });
@@ -681,12 +625,10 @@ export default function WebGL3DOfficePage() {
     ringMesh.position.set(10.6, 2.25, -6.5);
     scene.add(ringMesh);
 
-    // 4. Ruang Kamu (Ads War-Room)
     createBox(5.8, 0.1, 8.2, isDay ? 0xd1fae5 : 0x064e3b, -9.5, 0.14, 5.5, { zoneId: "kamu" });
     createBox(2.8, 0.85, 1.4, isDay ? 0xa7f3d0 : 0x065f46, -9.5, 0.48, 3.5, { zoneId: "kamu" });
     createBox(3.4, 1.7, 0.15, 0x34d399, -9.5, 2.0, 1.2, { emissive: 0x059669, zoneId: "kamu" });
 
-    // 5. Sky VIP Lounge
     createBox(5.6, 0.1, 8.2, isDay ? 0xffedd5 : 0x431407, -3.0, 0.14, 5.5, { zoneId: "lounge" });
     createBox(3.8, 0.65, 1.1, 0x9a3412, -3.0, 0.38, 3.0, { zoneId: "lounge" });
     createBox(3.8, 0.7, 0.35, 0x7c2d12, -3.0, 0.95, 2.62, { zoneId: "lounge" });
@@ -694,7 +636,6 @@ export default function WebGL3DOfficePage() {
     createBox(1.8, 0.45, 1.1, 0xd97706, -2.7, 0.28, 4.8, { zoneId: "lounge" });
     createBox(0.7, 0.65, 0.6, 0xe2e8f0, -2.7, 0.82, 4.8, { metalness: 0.8, zoneId: "lounge" });
 
-    // 6. Arena Hiburan & Biliar
     createBox(5.4, 0.1, 8.2, isDay ? 0xf3e8ff : 0x3b0764, 3.2, 0.14, 5.5, { zoneId: "fun" });
     createBox(3.0, 0.75, 1.8, 0x78350f, 3.2, 0.42, 3.3, { zoneId: "fun" });
     createBox(2.6, 0.1, 1.4, 0x16a34a, 3.2, 0.82, 3.3, { emissive: 0x15803d, zoneId: "fun" });
@@ -704,7 +645,6 @@ export default function WebGL3DOfficePage() {
     createBox(3.2, 1.6, 0.15, 0xd946ef, 3.2, 1.8, 1.1, { emissive: 0xa21caf, zoneId: "fun" });
     createBox(2.4, 0.25, 1.4, isDay ? 0xd8b4fe : 0x581c87, 3.2, 0.2, 8.5, { zoneId: "fun" });
 
-    // 7. Ruang Saya (Data Observatory)
     createBox(5.8, 0.1, 8.2, isDay ? 0xede9fe : 0x2e1065, 9.5, 0.14, 5.5, { zoneId: "saya" });
     createBox(2.6, 0.85, 2.6, isDay ? 0xddd6fe : 0x4c1d95, 9.5, 0.48, 3.8, { zoneId: "saya" });
     const holoGeo = new THREE.OctahedronGeometry(0.65, 0);
@@ -718,7 +658,6 @@ export default function WebGL3DOfficePage() {
     holoMesh.position.set(9.5, 1.8, 3.8);
     scene.add(holoMesh);
 
-    // Papan Nama Ruangan di Lantai
     const roomSigns: { text: string; pos: [number, number, number]; color: string }[] = [
       { text: "👔 Ruang Kau", pos: [-8.5, 0.35, -2.0], color: "#f59e0b" },
       { text: "💻 Ruang Kami", pos: [0, 0.35, -2.0], color: "#06b6d4" },
@@ -735,7 +674,6 @@ export default function WebGL3DOfficePage() {
       scene.add(sign);
     });
 
-    // === KARAKTER 3D DENGAN PATROLI & DETEKSI HOVER GELEMBUNG OBROLAN ===
     const characterGroups: Record<
       StaffId,
       {
@@ -842,7 +780,6 @@ export default function WebGL3DOfficePage() {
       pointer.y = -((clientY - rect.top) / rect.height) * 2 + 1;
     }
 
-    // Sentuh kursor ke karakter -> munculkan balon obrolan interaktif!
     function handlePointerMove(event: PointerEvent) {
       updatePointer(event.clientX, event.clientY);
       raycaster.setFromCamera(pointer, camera);
@@ -867,13 +804,12 @@ export default function WebGL3DOfficePage() {
       downClientY = event.clientY;
     }
 
-    // Klik karakter -> kunci balon obrolan; Klik ruangan -> langsung masuk ke ruangan!
     function handlePointerUp(event: PointerEvent) {
       const moved = Math.hypot(
         event.clientX - downClientX,
         event.clientY - downClientY
       );
-      if (moved > 6) return; // Abaikan jika user sedang menyeret kamera 360
+      if (moved > 6) return;
 
       updatePointer(event.clientX, event.clientY);
       raycaster.setFromCamera(pointer, camera);
@@ -938,7 +874,6 @@ export default function WebGL3DOfficePage() {
         const isInteracting = st.id === focusedStaffId;
 
         if (isInteracting) {
-          // Saat disentuh kursor / diajak ngobrol: berhenti sejenak, menoleh ramah & memantul antusias!
           entry.group.position.y = Math.abs(Math.sin(elapsed * 6)) * 0.18;
           entry.body.rotation.z = Math.sin(elapsed * 6) * 0.06;
           const lookAngle = Math.atan2(
@@ -1001,7 +936,6 @@ export default function WebGL3DOfficePage() {
       controls.update();
       renderer.render(scene, camera);
 
-      // Proyeksikan posisi kepala karakter ke koordinat layar 2D untuk balon obrolan
       if (focusedStaffId && characterGroups[focusedStaffId] && container) {
         const g = characterGroups[focusedStaffId].group;
         headWorldVec.set(g.position.x, g.position.y + 2.85, g.position.z);
@@ -1035,7 +969,18 @@ export default function WebGL3DOfficePage() {
     };
   }, [isDay]);
 
-  // Balas langsung di dalam balon obrolan 3D karakter
+  async function handleCopyText(key: string, text: string) {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedKey(key);
+      setTimeout(() => {
+        setCopiedKey((prev) => (prev === key ? null : prev));
+      }, 2000);
+    } catch {
+      window.prompt("Salin teks hasil divisi:", text);
+    }
+  }
+
   async function handleBubbleChat(staff: Staff3D, customQuestion?: string) {
     const q = (customQuestion ?? bubbleInput).trim();
     if (!q || bubbleLoading) return;
@@ -1068,15 +1013,32 @@ export default function WebGL3DOfficePage() {
     }
   }
 
-  // Kirim perintah serentak ke Kau & Seluruh Divisi di Pusat Komando
-  async function sendAllDivisionsCommand(presetCommand?: string) {
+  async function sendAllDivisionsCommand(
+    presetCommand?: string,
+    overrideTrack?: MissionTrack
+  ) {
+    const track = overrideTrack ?? missionTrack;
     const cmd = (presetCommand ?? commandInput).trim();
-    if (!cmd || briefingLoading) return;
+    if (!cmd || loadingByTrack[track]) return;
 
     if (!presetCommand) setCommandInput("");
-    setBriefingLoading(true);
+    setLoadingByTrack((prev) => ({ ...prev, [track]: true }));
 
     const timeNow = getWibSchedule(new Date()).timeText;
+
+    const trackDirective =
+      track === "fbpro"
+        ? "[JALUR KHUSUS: MONETISASI & PERTUMBUHAN ORGANIK FB PRO 'Tri SuMa' — DILARANG menyertakan atau memaksakan link afiliasi / jualan produk. Fokus 100% pada kualitas cerita animasi, edukasi, hiburan, watch time, komentar, dan share organik.]"
+        : track === "affiliate"
+        ? "[JALUR KHUSUS: PENJUALAN PRODUK & AFFILIATE KAU CENTER — Fokus 100% pada konversi klik link pintar /go/, penawaran produk terbaik, dan peningkatan penjualan.]"
+        : "[JALUR LINTAS PROYEK — Pisahkan dengan jelas antara tugas konten organik FB Pro (tanpa link jualan) dan tugas penjualan produk affiliate.]";
+
+    const trackBadge =
+      track === "fbpro"
+        ? "🎬 Ruang FB Pro Murni (Tanpa Jualan)"
+        : track === "affiliate"
+        ? "🛍️ Ruang Jual Produk Affiliate"
+        : "🌐 Ruang Lintas Proyek";
 
     try {
       const results = await Promise.all(
@@ -1087,7 +1049,7 @@ export default function WebGL3DOfficePage() {
               headers: { "Content-Type": "application/json" },
               body: JSON.stringify({
                 staffId: st.id,
-                message: `Perintah dari MAS KU untuk semua proyek (Affiliate, FB Pro Tri SuMa, Meta Ads, Animasi Edukasi & Hiburan): "${cmd}". Berikan jawaban/laporan singkat, spesifik, dan siap aksi dari sudut pandang divisimu (${st.division}) maksimal 2 kalimat.`,
+                message: `${trackDirective}\nPerintah dari MAS KU: "${cmd}". Berikan jawaban/laporan singkat dan siap aksi dari sudut pandang divisimu (${st.division}) maksimal 2-3 kalimat.`,
                 history: [],
               }),
             });
@@ -1097,7 +1059,6 @@ export default function WebGL3DOfficePage() {
               name: st.name,
               division: st.division,
               accessory: st.accessory,
-              suitClass: st.suitClass,
               text: data.reply || st.quickReplies[0],
             };
           } catch {
@@ -1106,25 +1067,35 @@ export default function WebGL3DOfficePage() {
               name: st.name,
               division: st.division,
               accessory: st.accessory,
-              suitClass: st.suitClass,
               text: st.quickReplies[0],
             };
           }
         })
       );
 
-      setBriefings((prev) => [
-        {
-          id: `brief-${Date.now()}`,
-          command: cmd,
-          time: timeNow,
-          responses: results,
-        },
+      setBriefingsByTrack((prev) => ({
         ...prev,
-      ]);
+        [track]: [
+          {
+            id: `brief-${Date.now()}`,
+            command: cmd,
+            trackLabel: trackBadge,
+            time: timeNow,
+            responses: results,
+          },
+          ...prev[track],
+        ],
+      }));
     } finally {
-      setBriefingLoading(false);
+      setLoadingByTrack((prev) => ({ ...prev, [track]: false }));
     }
+  }
+
+  function clearCurrentTrackChat() {
+    setBriefingsByTrack((prev) => ({
+      ...prev,
+      [missionTrack]: [],
+    }));
   }
 
   return (
@@ -1227,7 +1198,7 @@ export default function WebGL3DOfficePage() {
       </header>
 
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-5 sm:px-6 lg:grid-cols-12">
-        {/* KIRI: DUNIA 3D INTERAKTIF (KLIK LANGSUNG RUANGAN & BALON OBROLAN DI ATAS KEPALA) */}
+        {/* KIRI: DUNIA 3D INTERAKTIF */}
         <section className="lg:col-span-7">
           <div className="relative h-[620px] w-full overflow-hidden rounded-3xl border border-amber-500/25 bg-[#040712] shadow-2xl">
             <div className="absolute left-3.5 top-3.5 z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-800/90 bg-slate-950/85 px-3 py-1.5 text-[11px] backdrop-blur">
@@ -1268,16 +1239,49 @@ export default function WebGL3DOfficePage() {
                       {activeBubbleStaff.division}
                     </span>
                   </div>
-                  {pinnedStaffId && (
-                    <button
-                      type="button"
-                      onClick={() => setPinnedStaffId(null)}
-                      className="rounded-md px-1.5 py-0.5 text-[11px] text-slate-400 hover:bg-slate-800 hover:text-white"
-                      title="Tutup balon obrolan"
-                    >
-                      ✕
-                    </button>
-                  )}
+                  <div className="flex items-center gap-1">
+                    {bubbleCustomReply[activeBubbleStaff.id] && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          void handleCopyText(
+                            `bubble-${activeBubbleStaff.id}`,
+                            bubbleCustomReply[activeBubbleStaff.id] || ""
+                          )
+                        }
+                        className="rounded-md px-1.5 py-0.5 text-[10px] text-slate-300 hover:bg-slate-800 hover:text-amber-300"
+                        title="Salin jawaban"
+                      >
+                        {copiedKey === `bubble-${activeBubbleStaff.id}` ? "✅" : "📋"}
+                      </button>
+                    )}
+                    {bubbleCustomReply[activeBubbleStaff.id] && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          setBubbleCustomReply((prev) => {
+                            const copy = { ...prev };
+                            delete copy[activeBubbleStaff.id];
+                            return copy;
+                          })
+                        }
+                        className="rounded-md px-1.5 py-0.5 text-[10px] text-slate-400 hover:bg-slate-800 hover:text-rose-300"
+                        title="Reset obrolan balon"
+                      >
+                        🗑️
+                      </button>
+                    )}
+                    {pinnedStaffId && (
+                      <button
+                        type="button"
+                        onClick={() => setPinnedStaffId(null)}
+                        className="rounded-md px-1.5 py-0.5 text-[11px] text-slate-400 hover:bg-slate-800 hover:text-white"
+                        title="Tutup balon obrolan"
+                      >
+                        ✕
+                      </button>
+                    )}
+                  </div>
                 </div>
 
                 <p className="mt-2 leading-relaxed text-slate-200">
@@ -1337,7 +1341,6 @@ export default function WebGL3DOfficePage() {
                   </button>
                 </form>
 
-                {/* Ekor Segitiga Balon Obrolan */}
                 <div className="absolute -bottom-2 left-1/2 h-3.5 w-3.5 -translate-x-1/2 rotate-45 border-b-2 border-r-2 border-amber-400 bg-slate-950" />
               </div>
             )}
@@ -1346,10 +1349,10 @@ export default function WebGL3DOfficePage() {
           </div>
         </section>
 
-        {/* KANAN: PUSAT KOMANDO & BRIEFING SERENTAK SELURUH DIVISI */}
+        {/* KANAN: PUSAT KOMANDO DENGAN RUANG CHAT TERPISAH PER PILIHAN & TOMBOL SALIN PER DIVISI */}
         <section className="flex h-[620px] flex-col overflow-hidden rounded-3xl border border-amber-500/25 bg-slate-900/80 shadow-2xl lg:col-span-5">
           <div className="border-b border-slate-800 bg-slate-950/85 p-4">
-            <div className="flex items-center justify-between gap-2">
+            <div className="flex items-start justify-between gap-2">
               <div>
                 <span className="inline-flex items-center rounded-full border border-amber-400/30 bg-amber-500/10 px-2.5 py-0.5 text-[10px] font-semibold uppercase tracking-wider text-amber-300">
                   Pusat Komando Semua Proyek
@@ -1357,101 +1360,276 @@ export default function WebGL3DOfficePage() {
                 <h2 className="mt-1 text-base font-bold text-white">
                   Briefing Kau & Seluruh Divisi
                 </h2>
-                <p className="text-xs text-slate-400">
-                  Affiliate • FB Pro & Meta Ads • Studio Animasi & Hiburan Publik
-                </p>
               </div>
+
+              {activeBriefings.length > 0 && (
+                <button
+                  type="button"
+                  onClick={clearCurrentTrackChat}
+                  className="rounded-xl border border-rose-500/35 bg-rose-500/10 px-2.5 py-1.5 text-[11px] font-semibold text-rose-200 transition hover:bg-rose-500/20"
+                  title="Bersihkan chat di ruang tab yang sedang aktif"
+                >
+                  🗑️ Bersihkan Ruang Ini
+                </button>
+              )}
             </div>
 
-            {/* Tombol Perintah Cepat Lintas Proyek */}
-            <div className="mt-3 flex flex-wrap gap-1.5">
+            {/* Tab Ruang Chat Terpisah per Pilihan Target */}
+            <div className="mt-2.5 grid grid-cols-3 gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1 text-[11px]">
               <button
                 type="button"
-                disabled={briefingLoading}
-                onClick={() =>
-                  void sendAllDivisionsCommand(
-                    "Laporkan progres terbaru masing-masing divisi untuk target monetisasi FB Pro Tri SuMa & klik KAU Center."
-                  )
-                }
-                className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-[11px] text-slate-200 transition hover:border-amber-400/50 hover:text-amber-200 disabled:opacity-50"
+                onClick={() => setMissionTrack("all")}
+                className={`flex items-center justify-center gap-1 rounded-lg py-1.5 font-medium transition ${
+                  missionTrack === "all"
+                    ? "bg-amber-400 font-bold text-slate-950"
+                    : "text-slate-400 hover:text-white"
+                }`}
               >
-                📋 Laporan Semua Divisi
+                <span>🌐 Semua Jalur</span>
+                {briefingsByTrack.all.length > 0 && (
+                  <span className="rounded-full bg-black/20 px-1.5 text-[10px]">
+                    {briefingsByTrack.all.length}
+                  </span>
+                )}
               </button>
               <button
                 type="button"
-                disabled={briefingLoading}
-                onClick={() =>
-                  void sendAllDivisionsCommand(
-                    "Siapkan konsep produksi konten animasi edukasi 3D & wahana hiburan publik yang menarik untuk semua orang."
-                  )
-                }
-                className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-[11px] text-slate-200 transition hover:border-pink-400/50 hover:text-pink-200 disabled:opacity-50"
+                onClick={() => setMissionTrack("fbpro")}
+                className={`flex items-center justify-center gap-1 rounded-lg py-1.5 font-medium transition ${
+                  missionTrack === "fbpro"
+                    ? "bg-fuchsia-400 font-bold text-slate-950"
+                    : "text-slate-400 hover:text-white"
+                }`}
               >
-                🎬 Rancang Animasi & Hiburan
+                <span>🎬 FB Pro Murni</span>
+                {briefingsByTrack.fbpro.length > 0 && (
+                  <span className="rounded-full bg-black/20 px-1.5 text-[10px]">
+                    {briefingsByTrack.fbpro.length}
+                  </span>
+                )}
               </button>
               <button
                 type="button"
-                disabled={briefingLoading}
-                onClick={() =>
-                  void sendAllDivisionsCommand(
-                    "Susun langkah taktis hari ini agar akun FB Pro cepat tembus monetisasi dan link affiliate pecah telor."
-                  )
-                }
-                className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-[11px] text-slate-200 transition hover:border-emerald-400/50 hover:text-emerald-200 disabled:opacity-50"
+                onClick={() => setMissionTrack("affiliate")}
+                className={`flex items-center justify-center gap-1 rounded-lg py-1.5 font-medium transition ${
+                  missionTrack === "affiliate"
+                    ? "bg-emerald-400 font-bold text-slate-950"
+                    : "text-slate-400 hover:text-white"
+                }`}
               >
-                🚀 Misi Pecah Telor
+                <span>🛍️ Jual Produk</span>
+                {briefingsByTrack.affiliate.length > 0 && (
+                  <span className="rounded-full bg-black/20 px-1.5 text-[10px]">
+                    {briefingsByTrack.affiliate.length}
+                  </span>
+                )}
               </button>
+            </div>
+
+            {/* Tombol Perintah Cepat sesuai Ruang Tab yang Sedang Dibuka */}
+            <div className="mt-2.5 flex flex-wrap gap-1.5">
+              {missionTrack === "fbpro" && (
+                <>
+                  <button
+                    type="button"
+                    disabled={isTrackLoading}
+                    onClick={() =>
+                      void sendAllDivisionsCommand(
+                        "Buatkan ide, naskah singkat, dan prompt animasi edukasi murni untuk akun FB Pro Tri SuMa agar mengejar syarat monetisasi (tanpa link jualan).",
+                        "fbpro"
+                      )
+                    }
+                    className="rounded-full border border-fuchsia-500/35 bg-fuchsia-500/10 px-3 py-1 text-[11px] text-fuchsia-200 transition hover:bg-fuchsia-500/20 disabled:opacity-50"
+                  >
+                    🎬 Buat Naskah & Prompt Animasi
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isTrackLoading}
+                    onClick={() =>
+                      void sendAllDivisionsCommand(
+                        "Susun jadwal & ide cerita hiburan keluarga untuk kejar target 8 postingan dan 14 cerita FB Pro minggu ini.",
+                        "fbpro"
+                      )
+                    }
+                    className="rounded-full border border-fuchsia-500/35 bg-fuchsia-500/10 px-3 py-1 text-[11px] text-fuchsia-200 transition hover:bg-fuchsia-500/20 disabled:opacity-50"
+                  >
+                    📅 Rencana Target 8/8 & 14/14
+                  </button>
+                </>
+              )}
+
+              {missionTrack === "affiliate" && (
+                <>
+                  <button
+                    type="button"
+                    disabled={isTrackLoading}
+                    onClick={() =>
+                      void sendAllDivisionsCommand(
+                        "Siapkan sudut pandang promosi & copywriting untuk produk pilihan KAU Center agar segera pecah telor penjualan.",
+                        "affiliate"
+                      )
+                    }
+                    className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-[11px] text-emerald-200 transition hover:bg-emerald-500/20 disabled:opacity-50"
+                  >
+                    🛍️ Racik Promosi Produk
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isTrackLoading}
+                    onClick={() =>
+                      void sendAllDivisionsCommand(
+                        "Analisis produk dengan klik tertinggi dan saran langkah iklan/sebar link tercepat.",
+                        "affiliate"
+                      )
+                    }
+                    className="rounded-full border border-emerald-500/35 bg-emerald-500/10 px-3 py-1 text-[11px] text-emerald-200 transition hover:bg-emerald-500/20 disabled:opacity-50"
+                  >
+                    📈 Evaluasi Klik & Konversi
+                  </button>
+                </>
+              )}
+
+              {missionTrack === "all" && (
+                <>
+                  <button
+                    type="button"
+                    disabled={isTrackLoading}
+                    onClick={() =>
+                      void sendAllDivisionsCommand(
+                        "Laporkan status masing-masing divisi saat ini secara ringkas.",
+                        "all"
+                      )
+                    }
+                    className="rounded-full border border-amber-500/35 bg-amber-500/10 px-3 py-1 text-[11px] text-amber-200 transition hover:bg-amber-500/20 disabled:opacity-50"
+                  >
+                    📋 Laporan Semua Divisi
+                  </button>
+                  <button
+                    type="button"
+                    disabled={isTrackLoading}
+                    onClick={() =>
+                      void sendAllDivisionsCommand(
+                        "Susun prioritas kerja hari ini untuk menyeimbangkan produksi animasi FB Pro dan promosi produk KAU Center.",
+                        "all"
+                      )
+                    }
+                    className="rounded-full border border-slate-700 bg-slate-900 px-3 py-1 text-[11px] text-slate-200 transition hover:border-amber-400/50 disabled:opacity-50"
+                  >
+                    🎯 Prioritas Hari Ini
+                  </button>
+                </>
+              )}
             </div>
           </div>
 
-          {/* Daftar Laporan & Jawaban Serentak Seluruh Divisi */}
+          {/* Daftar Laporan & Jawaban Terpisah Sesuai Tab yang Aktif */}
           <div className="flex-1 space-y-4 overflow-y-auto p-4">
-            {briefingLoading && (
+            {isTrackLoading && (
               <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3.5 text-xs text-amber-200">
-                ⏳ Kau & seluruh kepala divisi (Kami, Dia, Kamu, Saya) sedang menyusun laporan untuk MAS KU...
+                ⏳ Kau & seluruh kepala divisi sedang menyusun jawaban di ruang{" "}
+                <strong>
+                  {missionTrack === "fbpro"
+                    ? "🎬 FB Pro Murni"
+                    : missionTrack === "affiliate"
+                    ? "🛍️ Jual Produk"
+                    : "🌐 Semua Jalur"}
+                </strong>
+                ...
               </div>
             )}
 
-            {briefings.map((b) => (
-              <div
-                key={b.id}
-                className="space-y-2.5 rounded-2xl border border-slate-800 bg-slate-950/85 p-3.5"
-              >
-                <div className="flex items-start justify-between gap-2 border-b border-slate-800/80 pb-2">
-                  <div>
-                    <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-400">
-                      Perintah MAS KU • {b.time}
-                    </span>
-                    <p className="mt-0.5 text-xs font-semibold text-white">
+            {activeBriefings.length === 0 && !isTrackLoading ? (
+              <div className="flex h-full flex-col items-center justify-center rounded-2xl border border-dashed border-slate-800 p-6 text-center">
+                <span className="text-3xl">
+                  {missionTrack === "fbpro"
+                    ? "🎬"
+                    : missionTrack === "affiliate"
+                    ? "🛍️"
+                    : "🌐"}
+                </span>
+                <p className="mt-2 text-xs font-semibold text-slate-200">
+                  {missionTrack === "fbpro"
+                    ? "Ruang Chat Khusus Animasi & Monetisasi FB Pro"
+                    : missionTrack === "affiliate"
+                    ? "Ruang Chat Khusus Penjualan Produk & Affiliate"
+                    : "Ruang Chat Komando Lintas Proyek"}
+                </p>
+                <p className="mt-1 max-w-xs text-[11px] leading-relaxed text-slate-400">
+                  {missionTrack === "fbpro"
+                    ? "Chat di ruang ini terpisah dari ruang jualan produk dan difokuskan 100% pada konten animasi edukasi/hiburan FB Pro Tri SuMa."
+                    : missionTrack === "affiliate"
+                    ? "Chat di ruang ini terpisah dari ruang FB Pro murni dan difokuskan pada penjualan produk & komisi KAU Center."
+                    : "Gunakan ruang ini untuk koordinasi umum seluruh proyek tanpa mengganggu chat di ruang FB Pro maupun Jual Produk."}
+                </p>
+              </div>
+            ) : (
+              activeBriefings.map((b) => (
+                <div
+                  key={b.id}
+                  className="space-y-2.5 rounded-2xl border border-slate-800 bg-slate-950/85 p-3.5"
+                >
+                  <div className="border-b border-slate-800/80 pb-2">
+                    <div className="flex flex-wrap items-center justify-between gap-1">
+                      <span className="text-[10px] font-semibold uppercase tracking-wider text-amber-400">
+                        Perintah MAS KU • {b.time}
+                      </span>
+                      <span className="rounded-full bg-slate-800 px-2 py-0.5 text-[10px] text-slate-300">
+                        {b.trackLabel}
+                      </span>
+                    </div>
+                    <p className="mt-1 text-xs font-semibold text-white">
                       “{b.command}”
                     </p>
                   </div>
-                </div>
 
-                <div className="space-y-2">
-                  {b.responses.map((r) => (
-                    <div
-                      key={r.staffId}
-                      className="rounded-xl border border-slate-800/90 bg-slate-900/70 p-2.5 text-xs"
-                    >
-                      <div className="flex items-center gap-1.5">
-                        <span>{r.accessory}</span>
-                        <span className="font-bold text-amber-300">{r.name}</span>
-                        <span className="text-[10px] text-slate-400">
-                          ({r.division})
-                        </span>
-                      </div>
-                      <p className="mt-1 leading-relaxed text-slate-200">
-                        {r.text}
-                      </p>
-                    </div>
-                  ))}
+                  <div className="space-y-2">
+                    {b.responses.map((r) => {
+                      const copyId = `${b.id}-${r.staffId}`;
+                      const isCopied = copiedKey === copyId;
+                      return (
+                        <div
+                          key={r.staffId}
+                          className="rounded-xl border border-slate-800/90 bg-slate-900/70 p-2.5 text-xs"
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-1.5">
+                              <span>{r.accessory}</span>
+                              <span className="font-bold text-amber-300">
+                                {r.name}
+                              </span>
+                              <span className="text-[10px] text-slate-400">
+                                ({r.division})
+                              </span>
+                            </div>
+
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyText(copyId, r.text)}
+                              className={`rounded-lg border px-2 py-0.5 text-[10px] font-semibold transition ${
+                                isCopied
+                                  ? "border-emerald-400/50 bg-emerald-500/20 text-emerald-300"
+                                  : "border-slate-700 bg-slate-950 text-slate-300 hover:border-amber-400/50 hover:text-amber-200"
+                              }`}
+                              title={`Salin hasil dari ${r.name}`}
+                            >
+                              {isCopied ? "✅ Tersalin" : "📋 Salin"}
+                            </button>
+                          </div>
+
+                          <p className="mt-1.5 leading-relaxed text-slate-200">
+                            {r.text}
+                          </p>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
-              </div>
-            ))}
+              ))
+            )}
           </div>
 
-          {/* Input Perintah untuk Kau & Seluruh Divisi */}
+          {/* Input Perintah */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -1464,12 +1642,18 @@ export default function WebGL3DOfficePage() {
                 type="text"
                 value={commandInput}
                 onChange={(e) => setCommandInput(e.target.value)}
-                placeholder="Beri perintah untuk Kau & semua divisi (Affiliate, Animasi, Hiburan)..."
+                placeholder={
+                  missionTrack === "fbpro"
+                    ? "Ketik perintah di ruang FB Pro Murni (tanpa link jualan)..."
+                    : missionTrack === "affiliate"
+                    ? "Ketik perintah di ruang Jual Produk KAU Center..."
+                    : "Ketik perintah di ruang Lintas Proyek..."
+                }
                 className="flex-1 rounded-xl border border-slate-800 bg-slate-900 px-3.5 py-2.5 text-xs text-white placeholder:text-slate-500 focus:border-amber-400/60 focus:outline-none sm:text-sm"
               />
               <button
                 type="submit"
-                disabled={briefingLoading || !commandInput.trim()}
+                disabled={isTrackLoading || !commandInput.trim()}
                 className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-2.5 text-xs font-semibold text-slate-950 transition hover:from-amber-300 hover:to-amber-400 disabled:opacity-50 sm:text-sm"
               >
                 Perintah

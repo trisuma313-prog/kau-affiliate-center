@@ -44,6 +44,8 @@ const DEMAND_STYLE: Record<string, string> = {
 
 const DEMAND_ORDER: Record<string, number> = { high: 3, medium: 2, low: 1 };
 
+const PUBLIC_SITE_URL = "https://kau-affiliate-center.vercel.app";
+
 const fieldClass =
   "w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition focus:border-amber-400/60 focus:outline-none";
 
@@ -55,6 +57,21 @@ function slugifySegment(text: string): string {
     .replace(/[^a-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .slice(0, 48);
+}
+
+function getShareBaseUrl(): string {
+  const configured = (process.env.NEXT_PUBLIC_SITE_URL || "").trim();
+  if (configured && !/localhost|127\.0\.0\.1/i.test(configured)) {
+    return configured.replace(/\/+$/, "");
+  }
+  if (
+    typeof window !== "undefined" &&
+    window.location.origin &&
+    !/localhost|127\.0\.0\.1/i.test(window.location.origin)
+  ) {
+    return window.location.origin.replace(/\/+$/, "");
+  }
+  return PUBLIC_SITE_URL;
 }
 
 function buildSmartGoLink(base: string, p: Product, source: string): string {
@@ -140,7 +157,7 @@ export default function ProductsPage() {
   }
 
   async function copyGoLink(p: Product) {
-    const base = process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
+    const base = getShareBaseUrl();
     const link = buildSmartGoLink(base, p, source);
     try {
       await navigator.clipboard.writeText(link);

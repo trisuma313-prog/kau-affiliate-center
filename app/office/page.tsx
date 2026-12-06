@@ -20,8 +20,11 @@ interface Staff3D {
   accessory: string;
   funIcon: string;
   workPos: [number, number];
+  workPatrol: [number, number][];
   loungePos: [number, number];
+  loungePatrol: [number, number][];
   funPos: [number, number];
+  funPatrol: [number, number][];
   camFocus: [number, number, number];
   workStatus: string;
   loungeStatus: string;
@@ -56,15 +59,31 @@ const STAFF_3D: Staff3D[] = [
     suitClass: "from-amber-400 to-amber-600",
     accessory: "👔",
     funIcon: "⛳",
-    workPos: [-8.5, -5.5],
+    workPos: [-8.5, -5.2],
+    workPatrol: [
+      [-8.5, -5.4],
+      [-10.4, -4.2],
+      [-6.6, -4.0],
+      [-8.5, -2.8],
+    ],
     loungePos: [-2.8, 4.8],
+    loungePatrol: [
+      [-2.8, 4.6],
+      [-1.8, 5.4],
+      [-3.6, 5.5],
+    ],
     funPos: [3.2, 4.6],
-    camFocus: [-8.5, 1.2, -5.5],
-    workStatus: "Memimpin koordinasi seluruh divisi dari meja direktur",
-    loungeStatus: "Menikmati Espresso sambil meninjau strategi besok",
-    funStatus: "Santai mengawasi tim di Arena Hiburan & Biliar",
+    funPatrol: [
+      [3.2, 4.7],
+      [2.1, 4.3],
+      [4.3, 4.5],
+    ],
+    camFocus: [-8.5, 1.2, -5.2],
+    workStatus: "Memimpin koordinasi seluruh divisi & meninjau papan target",
+    loungeStatus: "Menikmati Espresso sambil berdiskusi santai dengan tim",
+    funStatus: "Santai mengawasi pertandingan biliar di Arena Hiburan",
     greetingMorning: "Selamat pagi, MAS KU! Gedung 3D KAU Tower siap beroperasi penuh.",
-    greetingDay: "Siang, MAS KU! Setiap kepala divisi aktif di ruangannya masing-masing.",
+    greetingDay: "Siang, MAS KU! Setiap kepala divisi aktif bergerak di ruangannya masing-masing.",
     greetingEvening: "Malam, MAS KU! Silakan tinjau ruangan kerja atau area hiburan tim.",
   },
   {
@@ -77,15 +96,31 @@ const STAFF_3D: Staff3D[] = [
     suitClass: "from-cyan-400 to-blue-600",
     accessory: "💻",
     funIcon: "🎮",
-    workPos: [0, -5.5],
-    loungePos: [-4.2, 6.2],
-    funPos: [1.8, 6.0],
-    camFocus: [0, 1.2, -5.5],
-    workStatus: "Menjaga rak server, API Open Graph & trigger Supabase",
-    loungeStatus: "Ngopi hitam di sofa kulit Lounge setelah deploy mulus",
-    funStatus: "Mabar PS5 Racing Simulator di Arena Hiburan",
+    workPos: [0, -5.2],
+    workPatrol: [
+      [0, -5.4],
+      [-2.3, -6.2],
+      [2.3, -6.2],
+      [0, -3.5],
+    ],
+    loungePos: [-4.0, 6.1],
+    loungePatrol: [
+      [-4.0, 6.0],
+      [-3.1, 6.8],
+      [-4.4, 7.2],
+    ],
+    funPos: [1.9, 6.0],
+    funPatrol: [
+      [1.9, 6.0],
+      [1.5, 7.3],
+      [2.5, 6.6],
+    ],
+    camFocus: [0, 1.2, -5.2],
+    workStatus: "Mengecek rak server kiri-kanan & menjaga API Supabase",
+    loungeStatus: "Ngopi hitam di sofa Lounge setelah deploy sistem mulus",
+    funStatus: "Mabar game balap di layar raksasa Arena Hiburan",
     greetingMorning: "Pagi MAS KU! Rak server di Lab dingin dan stabil 100%.",
-    greetingDay: "Halo MAS KU! Semua jalur API & database berjalan kilat.",
+    greetingDay: "Halo MAS KU! Lagi keliling cek rak server & jalur API database.",
     greetingEvening: "Malam MAS KU! Lagi santai melepas penat setelah bereskan sistem.",
   },
   {
@@ -98,15 +133,31 @@ const STAFF_3D: Staff3D[] = [
     suitClass: "from-pink-400 to-rose-600",
     accessory: "🎨",
     funIcon: "🎤",
-    workPos: [8.5, -5.5],
-    loungePos: [-1.5, 6.2],
-    funPos: [4.6, 6.0],
-    camFocus: [8.5, 1.2, -5.5],
-    workStatus: "Produksi konten FB Pro & visual katalog di bawah Ring-Light",
-    loungeStatus: "Ngemil croissant & cari inspirasi segar di VIP Lounge",
+    workPos: [8.5, -5.2],
+    workPatrol: [
+      [8.5, -5.4],
+      [10.2, -5.8],
+      [6.8, -4.4],
+      [8.8, -3.2],
+    ],
+    loungePos: [-1.7, 6.1],
+    loungePatrol: [
+      [-1.7, 6.0],
+      [-2.4, 7.0],
+      [-1.4, 7.4],
+    ],
+    funPos: [4.5, 6.0],
+    funPatrol: [
+      [4.5, 6.0],
+      [3.4, 7.8],
+      [4.7, 7.2],
+    ],
+    camFocus: [8.5, 1.2, -5.2],
+    workStatus: "Syuting konten katalog di bawah Ring-Light & meracik hook",
+    loungeStatus: "Ngemil croissant & cari inspirasi visual di VIP Lounge",
     funStatus: "Karaoke lagu hits di panggung mini Arena Hiburan",
     greetingMorning: "Pagi MAS KU! Lampu studio sudah nyala, ide konten siap jalan!",
-    greetingDay: "Siang MAS KU! Baru selesai poles hook konten biar makin ramai klik.",
+    greetingDay: "Siang MAS KU! Baru selesai atur pencahayaan Ring-Light buat konten.",
     greetingEvening: "Malam MAS KU! Lagi cari mood segar biar besok makin kreatif.",
   },
   {
@@ -119,16 +170,33 @@ const STAFF_3D: Staff3D[] = [
     suitClass: "from-emerald-400 to-teal-600",
     accessory: "🚀",
     funIcon: "🎱",
-    workPos: [-9.2, 5.8],
-    loungePos: [-4.0, 7.8],
-    funPos: [2.0, 7.7],
-    camFocus: [-9.2, 1.2, 5.8],
-    workStatus: "Mengkalibrasi target audiens & efisiensi CPC Meta Ads",
+    workPos: [-9.5, 5.4],
+    workPatrol: [
+      [-9.5, 4.8],
+      [-11.0, 6.2],
+      [-8.0, 6.4],
+      [-9.5, 7.8],
+    ],
+    loungePos: [-3.9, 7.6],
+    loungePatrol: [
+      [-3.9, 7.6],
+      [-2.9, 8.2],
+      [-4.3, 6.6],
+    ],
+    funPos: [2.1, 3.2],
+    funPatrol: [
+      [1.6, 3.3],
+      [3.2, 2.2],
+      [4.8, 3.3],
+      [3.2, 4.4],
+    ],
+    camFocus: [-9.5, 1.2, 5.4],
+    workStatus: "Memantau layar performa iklan & kalibrasi target audiens",
     loungeStatus: "Istirahat di sofa Lounge sambil pantau tren pasar",
-    funStatus: "Tanding Biliar 8-Ball di meja hijau Arena Hiburan",
+    funStatus: "Keliling meja hijau tanding Biliar 8-Ball di Arena Hiburan",
     greetingMorning: "Pagi MAS KU! War-Room iklan siap tancap gas kapan pun MAS KU mau.",
     greetingDay: "Siang MAS KU! Struktur kampanye hemat budget sudah terkalibrasi.",
-    greetingEvening: "Malam MAS KU! Lagi santai sebentar sebelum baca performa malam.",
+    greetingEvening: "Malam MAS KU! Lagi santai tanding biliar sebelum baca performa malam.",
   },
   {
     id: "saya",
@@ -140,11 +208,27 @@ const STAFF_3D: Staff3D[] = [
     suitClass: "from-violet-400 to-purple-600",
     accessory: "📊",
     funIcon: "🍿",
-    workPos: [9.2, 5.8],
-    loungePos: [-1.7, 7.8],
-    funPos: [4.4, 7.7],
-    camFocus: [9.2, 1.2, 5.8],
-    workStatus: "Membaca menara hologram klik per kanal (WA, FB, Katalog)",
+    workPos: [9.5, 5.4],
+    workPatrol: [
+      [9.5, 5.6],
+      [11.0, 4.2],
+      [8.0, 4.2],
+      [9.5, 7.6],
+    ],
+    loungePos: [-1.8, 7.6],
+    loungePatrol: [
+      [-1.8, 7.6],
+      [-2.7, 8.3],
+      [-1.5, 6.5],
+    ],
+    funPos: [4.3, 7.6],
+    funPatrol: [
+      [4.3, 7.6],
+      [2.8, 8.2],
+      [4.6, 6.6],
+    ],
+    camFocus: [9.5, 1.2, 5.4],
+    workStatus: "Mengelilingi hologram data klik & memverifikasi konversi",
     loungeStatus: "Menyeruput teh hangat di Espresso Bar Lounge",
     funStatus: "Nonton film pendek & musik santai di Mini Cinema",
     greetingMorning: "Pagi MAS KU! Hologram data klik di Observatory sudah sinkron penuh.",
@@ -199,14 +283,14 @@ function getWibSchedule(now: Date) {
   return { timeText, autoState, label, period };
 }
 
-function makeLabelSprite(text: string, borderHex = "#fbbf24", isDay = false) {
+function makeLabelSprite(text: string, borderHex = "#fbbf24", isDay = true) {
   const canvas = document.createElement("canvas");
   canvas.width = 320;
   canvas.height = 84;
   const ctx = canvas.getContext("2d");
   if (ctx) {
     ctx.fillStyle = isDay
-      ? "rgba(255, 255, 255, 0.94)"
+      ? "rgba(255, 255, 255, 0.95)"
       : "rgba(5, 9, 20, 0.88)";
     ctx.beginPath();
     ctx.roundRect(10, 12, 300, 60, 28);
@@ -235,9 +319,10 @@ export default function WebGL3DOfficePage() {
   const desiredCamPosRef = useRef<THREE.Vector3 | null>(null);
   const desiredTargetRef = useRef<THREE.Vector3 | null>(null);
 
-  const [now, setNow] = useState<Date>(() => new Date());
+  // Gunakan state null dulu saat SSR agar tidak memicu Hydration Issue di Next.js
+  const [now, setNow] = useState<Date | null>(null);
   const [selectedId, setSelectedId] = useState<StaffId>("kau");
-  const [mode, setMode] = useState<OfficeMode>("auto");
+  const [mode, setMode] = useState<OfficeMode>("work");
   const [sceneLight, setSceneLight] = useState<SceneLighting>("daylight");
   const [products, setProducts] = useState<ProductSummary[]>([]);
   const [input, setInput] = useState("");
@@ -251,7 +336,10 @@ export default function WebGL3DOfficePage() {
   });
 
   const isDay = sceneLight === "daylight";
-  const schedule = useMemo(() => getWibSchedule(now), [now]);
+  const schedule = useMemo(
+    () => (now ? getWibSchedule(now) : { timeText: "Aktif WIB", autoState: "work" as const, label: "5 Divisi Aktif Bekerja", period: "day" as const }),
+    [now]
+  );
   const activeState: "work" | "lounge" | "fun" =
     mode === "auto" ? schedule.autoState : mode;
 
@@ -267,6 +355,7 @@ export default function WebGL3DOfficePage() {
   }, [selectedId]);
 
   useEffect(() => {
+    setNow(new Date());
     const t = setInterval(() => setNow(new Date()), 15000);
     return () => clearInterval(t);
   }, []);
@@ -292,6 +381,7 @@ export default function WebGL3DOfficePage() {
   );
 
   useEffect(() => {
+    if (!now) return;
     setChats((prev) => {
       if (prev[selectedId].length > 0) return prev;
       const greet =
@@ -306,7 +396,7 @@ export default function WebGL3DOfficePage() {
           ? `Lagi santai seru di Arena Hiburan (${selectedStaff.funStatus.toLowerCase()}).`
           : activeState === "lounge"
           ? `Lagi rehat sejenak di Sky VIP Lounge (${selectedStaff.loungeStatus.toLowerCase()}).`
-          : `Lagi bertugas di ${selectedStaff.roomTitle} (${selectedStaff.workStatus.toLowerCase()}).`;
+          : `Lagi aktif bertugas di ${selectedStaff.roomTitle} (${selectedStaff.workStatus.toLowerCase()}).`;
 
       return {
         ...prev,
@@ -321,7 +411,7 @@ export default function WebGL3DOfficePage() {
         ],
       };
     });
-  }, [selectedId, selectedStaff, schedule, activeState]);
+  }, [now, selectedId, selectedStaff, schedule, activeState]);
 
   function flyToRoom(staff: Staff3D) {
     setSelectedId(staff.id);
@@ -354,7 +444,7 @@ export default function WebGL3DOfficePage() {
     desiredCamPosRef.current = new THREE.Vector3(0, 19.5, 22.5);
   }
 
-  // === MESIN RENDERING WEBGL 3D (THREE.JS) ===
+  // === MESIN RENDERING WEBGL 3D DENGAN PATROLI PERGERAKAN AKTIF ===
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
@@ -376,8 +466,7 @@ export default function WebGL3DOfficePage() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
-    container.innerHTML = "";
-    container.appendChild(renderer.domElement);
+    container.replaceChildren(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -388,7 +477,6 @@ export default function WebGL3DOfficePage() {
     controls.target.set(0, 0.8, 0.5);
     controlsRef.current = controls;
 
-    // Pencahayaan Gedung (Cerah Siang vs Malam)
     const hemiLight = new THREE.HemisphereLight(
       isDay ? 0xffffff : 0xdbeafe,
       isDay ? 0xe0f2fe : 0x0f172a,
@@ -442,40 +530,29 @@ export default function WebGL3DOfficePage() {
       return mesh;
     }
 
-    // 1. PONDASI & LANTAI UTAMA GEDUNG KAU TOWER
-    createBox(26.6, 0.7, 19.6, isDay ? 0xcbd5e1 : 0x0f172a, 0, -0.35, 0.5, {
-      metalness: 0.3,
-    });
-    createBox(26.0, 0.12, 19.0, isDay ? 0xf8fafc : 0x162038, 0, 0.06, 0.5, {
-      roughness: 0.35,
-    });
+    // Pondasi & Lantai
+    createBox(26.6, 0.7, 19.6, isDay ? 0xcbd5e1 : 0x0f172a, 0, -0.35, 0.5, { metalness: 0.3 });
+    createBox(26.0, 0.12, 19.0, isDay ? 0xf8fafc : 0x162038, 0, 0.06, 0.5, { roughness: 0.35 });
 
-    // Lis Emas Keliling Lantai
+    // Lis Emas
     createBox(26.2, 0.22, 0.2, 0xfbbf24, 0, 0.14, -8.95, { emissive: 0xd97706 });
     createBox(26.2, 0.22, 0.2, 0xfbbf24, 0, 0.14, 9.95, { emissive: 0xd97706 });
     createBox(0.2, 0.22, 19.0, 0xfbbf24, -12.95, 0.14, 0.5, { emissive: 0xd97706 });
     createBox(0.2, 0.22, 19.0, 0xfbbf24, 12.95, 0.14, 0.5, { emissive: 0xd97706 });
 
-    // 2. DINDING LUAR GEDUNG TINGGI
+    // Dinding & Jendela
     const wallColor = isDay ? 0xf1f5f9 : 0x1e293b;
     createBox(26.2, 3.8, 0.35, wallColor, 0, 1.9, -8.9);
-    createBox(7.2, 2.1, 0.42, isDay ? 0x7dd3fc : 0x38bdf8, -8.5, 2.0, -8.9, {
-      emissive: 0x0284c7,
-      opacity: 0.5,
+    [-8.5, 0, 8.5].forEach((wx) => {
+      createBox(7.2, 2.1, 0.42, isDay ? 0x7dd3fc : 0x38bdf8, wx, 2.0, -8.9, {
+        emissive: 0x0284c7,
+        opacity: 0.5,
+      });
     });
-    createBox(7.2, 2.1, 0.42, isDay ? 0x7dd3fc : 0x38bdf8, 0, 2.0, -8.9, {
-      emissive: 0x0284c7,
-      opacity: 0.5,
-    });
-    createBox(7.2, 2.1, 0.42, isDay ? 0x7dd3fc : 0x38bdf8, 8.5, 2.0, -8.9, {
-      emissive: 0x0284c7,
-      opacity: 0.5,
-    });
-
     createBox(0.35, 3.8, 19.0, wallColor, -12.9, 1.9, 0.5);
     createBox(0.35, 3.8, 19.0, wallColor, 12.9, 1.9, 0.5);
 
-    // 3. SEKAT KACA ANTAR RUANGAN
+    // Sekat Kaca
     const glassColor = isDay ? 0x94a3b8 : 0x64748b;
     createBox(0.18, 2.8, 7.6, glassColor, -4.3, 1.4, -5.0, { opacity: 0.5 });
     createBox(0.18, 2.8, 7.6, glassColor, 4.3, 1.4, -5.0, { opacity: 0.5 });
@@ -488,7 +565,7 @@ export default function WebGL3DOfficePage() {
     createBox(0.18, 2.2, 8.8, 0xfb923c, 0.2, 1.1, 5.4, { opacity: 0.45 });
     createBox(0.18, 2.5, 8.8, glassColor, 6.2, 1.25, 5.4, { opacity: 0.5 });
 
-    // Tanaman Hias Segar di Sudut Koridor
+    // Tanaman Hias
     [
       [-11.8, -0.5],
       [11.8, -0.5],
@@ -499,29 +576,21 @@ export default function WebGL3DOfficePage() {
       createBox(0.75, 0.85, 0.75, 0x22c55e, px, 0.95, pz, { roughness: 0.8 });
     });
 
-    // === 4. FURNITUR 3D DETAIL SETIAP RUANGAN ===
-
-    // A. SUITE KAU
+    // Furnitur 7 Zona
     createBox(7.8, 0.08, 7.2, isDay ? 0xfef3c7 : 0x451a03, -8.5, 0.14, -5.1);
     createBox(3.4, 0.9, 1.5, 0x78350f, -8.5, 0.5, -6.8);
     createBox(3.6, 0.14, 1.7, 0xb45309, -8.5, 0.98, -6.8);
     createBox(1.3, 1.4, 0.3, 0x1e293b, -8.5, 1.3, -7.8);
     createBox(4.2, 1.8, 0.15, 0xfbbf24, -8.5, 2.2, -8.65, { emissive: 0xd97706 });
 
-    // B. LAB KAMI
     createBox(7.8, 0.08, 7.2, isDay ? 0xe0f2fe : 0x083344, 0, 0.14, -5.1);
     createBox(1.1, 2.7, 1.1, 0x0f172a, -2.6, 1.4, -7.6);
     createBox(1.1, 2.7, 1.1, 0x0f172a, 2.6, 1.4, -7.6);
-    const serverLed1 = createBox(0.8, 0.15, 0.08, 0x22d3ee, -2.6, 2.1, -7.02, {
-      emissive: 0x06b6d4,
-    });
-    const serverLed2 = createBox(0.8, 0.15, 0.08, 0x34d399, 2.6, 2.1, -7.02, {
-      emissive: 0x10b981,
-    });
+    const serverLed1 = createBox(0.8, 0.15, 0.08, 0x22d3ee, -2.6, 2.1, -7.02, { emissive: 0x06b6d4 });
+    const serverLed2 = createBox(0.8, 0.15, 0.08, 0x34d399, 2.6, 2.1, -7.02, { emissive: 0x10b981 });
     createBox(3.2, 0.85, 1.4, isDay ? 0xcbd5e1 : 0x1e293b, 0, 0.48, -6.7);
     createBox(2.2, 0.95, 0.12, 0x38bdf8, 0, 1.4, -7.1, { emissive: 0x0284c7 });
 
-    // C. STUDIO DIA
     createBox(7.8, 0.08, 7.2, isDay ? 0xfce7f3 : 0x500724, 8.5, 0.14, -5.1);
     createBox(3.0, 0.85, 1.4, isDay ? 0xfbcfe8 : 0x831843, 8.5, 0.48, -6.7);
     createBox(2.8, 1.7, 0.15, 0xf472b6, 8.5, 2.1, -8.65, { emissive: 0xdb2777 });
@@ -536,12 +605,10 @@ export default function WebGL3DOfficePage() {
     ringMesh.position.set(10.6, 2.25, -6.5);
     scene.add(ringMesh);
 
-    // D. WAR-ROOM KAMU
     createBox(5.8, 0.08, 8.2, isDay ? 0xd1fae5 : 0x064e3b, -9.5, 0.14, 5.5);
     createBox(2.8, 0.85, 1.4, isDay ? 0xa7f3d0 : 0x065f46, -9.5, 0.48, 3.5);
     createBox(3.4, 1.7, 0.15, 0x34d399, -9.5, 2.0, 1.2, { emissive: 0x059669 });
 
-    // E. SKY VIP LOUNGE & ESPRESSO BAR
     createBox(5.6, 0.08, 8.2, isDay ? 0xffedd5 : 0x431407, -3.0, 0.14, 5.5);
     createBox(3.8, 0.65, 1.1, 0x9a3412, -3.0, 0.38, 3.0);
     createBox(3.8, 0.7, 0.35, 0x7c2d12, -3.0, 0.95, 2.62);
@@ -549,17 +616,15 @@ export default function WebGL3DOfficePage() {
     createBox(1.8, 0.45, 1.1, 0xd97706, -2.7, 0.28, 4.8);
     createBox(0.7, 0.65, 0.6, 0xe2e8f0, -2.7, 0.82, 4.8, { metalness: 0.8 });
 
-    // F. ARENA HIBURAN & GAME ZONE
     createBox(5.4, 0.08, 8.2, isDay ? 0xf3e8ff : 0x3b0764, 3.2, 0.14, 5.5);
     createBox(3.0, 0.75, 1.8, 0x78350f, 3.2, 0.42, 3.3);
     createBox(2.6, 0.1, 1.4, 0x16a34a, 3.2, 0.82, 3.3, { emissive: 0x15803d });
-    createBox(0.14, 0.14, 0.14, 0xffffff, 2.6, 0.92, 3.3);
-    createBox(0.14, 0.14, 0.14, 0xef4444, 3.5, 0.92, 3.2);
-    createBox(0.14, 0.14, 0.14, 0xfacc15, 3.65, 0.92, 3.4);
+    const ballWhite = createBox(0.14, 0.14, 0.14, 0xffffff, 2.6, 0.92, 3.3);
+    const ballRed = createBox(0.14, 0.14, 0.14, 0xef4444, 3.5, 0.92, 3.2);
+    const ballYellow = createBox(0.14, 0.14, 0.14, 0xfacc15, 3.65, 0.92, 3.4);
     createBox(3.2, 1.6, 0.15, 0xd946ef, 3.2, 1.8, 1.1, { emissive: 0xa21caf });
     createBox(2.4, 0.25, 1.4, isDay ? 0xd8b4fe : 0x581c87, 3.2, 0.2, 8.5);
 
-    // G. OBSERVATORY SAYA
     createBox(5.8, 0.08, 8.2, isDay ? 0xede9fe : 0x2e1065, 9.5, 0.14, 5.5);
     createBox(2.6, 0.85, 2.6, isDay ? 0xddd6fe : 0x4c1d95, 9.5, 0.48, 3.8);
     const holoGeo = new THREE.OctahedronGeometry(0.65, 0);
@@ -573,17 +638,18 @@ export default function WebGL3DOfficePage() {
     holoMesh.position.set(9.5, 1.8, 3.8);
     scene.add(holoMesh);
 
-    // === 5. KARAKTER 3D ANGGOTA KANTOR ===
+    // === KARAKTER 3D DENGAN PATROLI PERGERAKAN AKTIF ===
     const characterGroups: Record<
       StaffId,
       {
         group: THREE.Group;
+        body: THREE.Mesh;
         ring: THREE.Mesh;
         targetPos: THREE.Vector3;
       }
     > = {} as Record<
       StaffId,
-      { group: THREE.Group; ring: THREE.Mesh; targetPos: THREE.Vector3 }
+      { group: THREE.Group; body: THREE.Mesh; ring: THREE.Mesh; targetPos: THREE.Vector3 }
     >;
 
     const clickableMeshes: THREE.Object3D[] = [];
@@ -662,6 +728,7 @@ export default function WebGL3DOfficePage() {
 
       characterGroups[st.id] = {
         group,
+        body,
         ring,
         targetPos: new THREE.Vector3(initCoords[0], 0, initCoords[1]),
       };
@@ -704,41 +771,67 @@ export default function WebGL3DOfficePage() {
       frameId = requestAnimationFrame(animate);
       const elapsed = clock.getElapsedTime();
 
-      holoMesh.rotation.y = elapsed * 1.4;
-      holoMesh.position.y = 1.85 + Math.sin(elapsed * 2.5) * 0.14;
+      // Animasi alat ruangan (Hologram, Server LED, Ring-Light, Bola Biliar)
+      holoMesh.rotation.y = elapsed * 1.6;
+      holoMesh.position.y = 1.85 + Math.sin(elapsed * 2.5) * 0.16;
+      ringMesh.rotation.y = Math.sin(elapsed * 1.4) * 0.45;
       serverLed1.visible = Math.floor(elapsed * 3) % 2 === 0;
-      serverLed2.visible = Math.floor(elapsed * 2) % 2 === 0;
+      serverLed2.visible = Math.floor(elapsed * 2.3) % 2 === 0;
+
+      // Gerakan bola biliar di meja hijau
+      ballWhite.position.x = 2.6 + Math.sin(elapsed * 1.8) * 0.45;
+      ballRed.position.x = 3.5 + Math.cos(elapsed * 1.5) * 0.35;
+      ballYellow.position.z = 3.4 + Math.sin(elapsed * 2.1) * 0.32;
 
       const currentMode = activeStateRef.current;
       const currentSelected = selectedIdRef.current;
 
+      // Patroli pergerakan aktif tiap divisi (berpindah titik setiap ~3.5 detik + ayunan langkah)
       STAFF_3D.forEach((st, idx) => {
         const entry = characterGroups[st.id];
         if (!entry) return;
 
-        const [tx, tz] =
+        const waypoints =
           currentMode === "fun"
-            ? st.funPos
+            ? st.funPatrol
             : currentMode === "lounge"
-            ? st.loungePos
-            : st.workPos;
+            ? st.loungePatrol
+            : st.workPatrol;
+
+        const stepIndex =
+          Math.floor((elapsed + idx * 1.35) / 3.6) % waypoints.length;
+        const [tx, tz] = waypoints[stepIndex];
 
         entry.targetPos.set(tx, 0, tz);
-        entry.group.position.lerp(entry.targetPos, 0.045);
 
-        if (currentMode === "fun") {
-          entry.group.position.y = Math.abs(Math.sin(elapsed * 4.5 + idx)) * 0.32;
-          entry.group.rotation.y = Math.sin(elapsed * 2.5 + idx) * 0.45;
-        } else if (currentMode === "lounge") {
-          entry.group.position.y = Math.sin(elapsed * 2.0 + idx) * 0.06;
-          entry.group.rotation.y = Math.sin(elapsed * 1.2 + idx) * 0.25;
+        const dx = entry.targetPos.x - entry.group.position.x;
+        const dz = entry.targetPos.z - entry.group.position.z;
+        const dist = Math.hypot(dx, dz);
+
+        // Gerak jalan halus menuju titik patroli divisi
+        entry.group.position.x += dx * 0.032;
+        entry.group.position.z += dz * 0.032;
+
+        if (dist > 0.08) {
+          // Sedang melangkah aktif: tubuh memantul ritmis & menghadap arah jalan
+          entry.group.position.y = Math.abs(Math.sin(elapsed * 9 + idx)) * 0.16;
+          entry.body.rotation.z = Math.sin(elapsed * 9 + idx) * 0.09;
+          const targetAngle = Math.atan2(dx, dz);
+          entry.group.rotation.y += (targetAngle - entry.group.rotation.y) * 0.12;
         } else {
-          entry.group.position.y = Math.sin(elapsed * 3.0 + idx) * 0.05;
-          entry.group.rotation.y = Math.PI;
+          // Sudah sampai titik kerja: animasi aktivitas sesuai zona
+          entry.body.rotation.z *= 0.85;
+          if (currentMode === "fun") {
+            entry.group.position.y = Math.abs(Math.sin(elapsed * 4.5 + idx)) * 0.28;
+            entry.group.rotation.y = Math.sin(elapsed * 2.5 + idx) * 0.45;
+          } else {
+            entry.group.position.y = Math.sin(elapsed * 3.2 + idx) * 0.05;
+            entry.group.rotation.y = Math.PI + Math.sin(elapsed * 1.5 + idx) * 0.25;
+          }
         }
 
         const isSel = st.id === currentSelected;
-        const pulse = isSel ? 1 + Math.sin(elapsed * 5) * 0.18 : 0.92;
+        const pulse = isSel ? 1 + Math.sin(elapsed * 5) * 0.2 : 0.94;
         entry.ring.scale.set(pulse, pulse, 1);
       });
 
@@ -811,6 +904,20 @@ export default function WebGL3DOfficePage() {
         ...prev,
         [selectedId]: [...prev[selectedId], replyMsg],
       }));
+    } catch {
+      setChats((prev) => ({
+        ...prev,
+        [selectedId]: [
+          ...prev[selectedId],
+          {
+            id: `s-${Date.now()}`,
+            sender: "staff",
+            staffId: selectedId,
+            text: `Siap MAS KU! ${selectedStaff.name} terus memantau tugas di ${selectedStaff.roomTitle}.`,
+            time: schedule.timeText,
+          },
+        ],
+      }));
     } finally {
       setSending(false);
     }
@@ -818,7 +925,6 @@ export default function WebGL3DOfficePage() {
 
   return (
     <main className="min-h-screen bg-[#03050b] text-slate-100">
-      {/* Top Executive Header */}
       <header className="sticky top-0 z-30 border-b border-amber-500/20 bg-slate-950/90 backdrop-blur">
         <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div className="flex items-center gap-3">
@@ -842,7 +948,6 @@ export default function WebGL3DOfficePage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
-            {/* Sakelar Cahaya Gedung 3D (Cerah / Malam) */}
             <button
               type="button"
               onClick={() => setSceneLight(isDay ? "night" : "daylight")}
@@ -918,7 +1023,6 @@ export default function WebGL3DOfficePage() {
       </header>
 
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-5 sm:px-6 lg:grid-cols-12">
-        {/* KIRI (7 Kolom): Gedung 3D WebGL Interaktif */}
         <section className="space-y-4 lg:col-span-7">
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800/90 bg-slate-900/70 p-2.5">
             <div className="flex flex-wrap items-center gap-1.5">
@@ -946,7 +1050,6 @@ export default function WebGL3DOfficePage() {
             </div>
           </div>
 
-          {/* Canvas WebGL 3D */}
           <div className="relative h-[565px] w-full overflow-hidden rounded-3xl border border-amber-500/25 bg-[#040712] shadow-2xl">
             <div className="absolute left-3.5 top-3.5 z-20 flex items-center gap-2 rounded-2xl border border-slate-800/90 bg-slate-950/85 px-3 py-1.5 text-[11px] backdrop-blur">
               <button
@@ -969,7 +1072,7 @@ export default function WebGL3DOfficePage() {
                   ? "☕ Sky VIP Lounge & Espresso Bar"
                   : "🏢 5 Ruangan Kerja Eksekutif"}
               </p>
-              <p className="text-slate-400">7 Zona Gedung 3D Volumetrik</p>
+              <p className="text-slate-400">5 Divisi Patroli Aktif</p>
             </div>
 
             <div
@@ -1002,7 +1105,6 @@ export default function WebGL3DOfficePage() {
           </div>
         </section>
 
-        {/* KANAN (5 Kolom): Panel Tegur Sapa & Interaksi Tatap Muka */}
         <section className="flex h-[630px] flex-col overflow-hidden rounded-3xl border border-amber-500/25 bg-slate-900/80 shadow-2xl lg:col-span-5">
           <div className="border-b border-slate-800 bg-slate-950/80 p-4">
             <div className="flex items-center justify-between gap-3">

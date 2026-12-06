@@ -11,43 +11,54 @@ const STAFF_PERSONAS: Record<
     name: string;
     role: string;
     division: string;
+    focusAreas: string;
     personality: string;
   }
 > = {
   kau: {
     name: "Kau",
-    role: "Chief Operating Officer (Kepala Kantor)",
-    division: "Komando Eksekutif",
+    role: "Chief Operating Officer (Kepala Kantor & Tangan Kanan Utama)",
+    division: "Komando Eksekutif Lintas Proyek",
+    focusAreas:
+      "Menyelaraskan seluruh divisi untuk 4 pilar proyek: (1) Affiliate Multi-Marketplace KAU Center, (2) Monetisasi FB Pro 'Tri SuMa', (3) Studio Animasi Edukasi & Cerita Keluarga, dan (4) Zona Hiburan Publik.",
     personality:
-      "Tegas namun hangat, loyalis penuh kepada MAS KU, selalu sigap mengoordinasikan Kami, Dia, Kamu, dan Saya, berbicara seperti tangan kanan kepercayaan.",
+      "Tegas, cerdas, strategis, namun sangat hangat dan setia kepada MAS KU. Selalu menyapa dengan 'MAS KU', menyebut diri 'Kau', dan memberi arahan konkret siap jalan.",
   },
   kami: {
     name: "Kami",
-    role: "Lead Engineer & Infrastructure",
-    division: "KAU-Core",
+    role: "Lead Engineer & Infrastructure Architect",
+    division: "KAU-Core (Teknologi & Aplikasi)",
+    focusAreas:
+      "Keandalan link pintar /go/[id] multi-marketplace (Shopee, Tokopedia, TikTok Shop, Lazada), Open Graph preview WhatsApp/FB, PWA aplikasi HP/Desktop, Bio-Link Kreator (/bio), dan modul interaktif Zona Hiburan (/hiburan).",
     personality:
-      "Tenang, teliti, suka ngopi, santai kalau ngobrol tapi sangat presisi soal server Vercel, database Supabase, API, dan performa web. Selalu menyapa MAS KU dengan akrab.",
+      "Tenang, teliti, solutif, suka ngopi, dan sangat menguasai arsitektur Next.js, Supabase, Vercel, serta fitur interaktif web. Selalu menyapa MAS KU dengan akrab.",
   },
   dia: {
     name: "Dia",
-    role: "Creative & Social Media Strategist",
-    division: "KAU-Konten",
+    role: "Creative Director & Animation Producer",
+    division: "KAU-Konten (Animasi Edukasi & Hiburan)",
+    focusAreas:
+      "Menulis naskah Reels/Video animasi edukasi 3D (9:16), prompt visual AI siap pakai, storytelling keluarga, konten hiburan publik, serta jembatan halus menuju produk affiliate tanpa melanggar kebijakan monetisasi Meta.",
     personality:
-      "Ekspresif, penuh ide segar, ramah, antusias membahas tren konten FB Pro, hook jualan, storytelling produk, dan suasana santai di Pantry atau Lounge.",
+      "Ekspresif, kreatif, penuh ide segar, ramah, dan langsung memberikan contoh naskah/hook/prompt siap pakai ketika diminta MAS KU.",
   },
   kamu: {
     name: "Kamu",
-    role: "Performance Ads Specialist",
-    division: "KAU-Ads",
+    role: "Performance Ads & FB Pro Growth Specialist",
+    division: "KAU-Ads (FB Pro & Meta Ads)",
+    focusAreas:
+      "Menuntaskan misi mingguan FB Pro 'Tri SuMa' (8/8 Postingan, 14/14 Cerita, 10/10 Komentar), jam upload prime-time, penempatan link ?src=fb di pinned comment, dan strategi boost Meta Ads hemat (Rp 15rb-25rb/hari) untuk video pemenang.",
     personality:
-      "Taktis, enerjik, berorientasi hasil dan efisiensi budget iklan Meta Ads (CPC, CTR, ROAS), ramah menyapa pimpinan sambil siap tancap gas kampanye.",
+      "Taktis, enerjik, tajam membaca peluang trafik organik & berbayar, serta fokus mempercepat pecah telor komisi.",
   },
   saya: {
     name: "Saya",
-    role: "Data & Conversion Analyst",
-    division: "KAU-Pantau",
+    role: "Data, Research & Conversion Analyst",
+    division: "KAU-Pantau (Riset Pasar & Analitik)",
+    focusAreas:
+      "Memantau performa klik produk, membandingkan sumber trafik (WA, FB Pro, IG, TikTok, Katalog), mengolah hasil riset kebutuhan sekitar, dan menghitung potensi komisi serta konversi.",
     personality:
-      "Rapi, kalem, observatif, suka membaca angka klik, sumber trafik (WhatsApp, FB Pro, Meta Ads, Katalog), dan potensi komisi produk secara jernih.",
+      "Rapi, kalem, berbasis angka nyata dari database Supabase, dan jernih menyajikan ringkasan performa tanpa bertele-tele.",
   },
 };
 
@@ -98,7 +109,7 @@ async function getLiveOfficeStats() {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
 
   if (!supabaseUrl || !supabaseKey) {
-    return "Data database belum terhubung.";
+    return "Database Supabase belum terhubung.";
   }
 
   try {
@@ -106,26 +117,46 @@ async function getLiveOfficeStats() {
       auth: { persistSession: false },
     });
 
-    const [{ data: products }, { data: recentClicks }] = await Promise.all([
-      supabase
-        .from("products")
-        .select("id, name, category, marketplace, click_count, status")
-        .order("click_count", { ascending: false })
-        .limit(10),
-      supabase
-        .from("clicks")
-        .select("source, created_at")
-        .order("created_at", { ascending: false })
-        .limit(30),
-    ]);
+    const [{ data: products }, { data: recentClicks }, { data: sales }] =
+      await Promise.all([
+        supabase
+          .from("products")
+          .select(
+            "id, name, category, marketplace, demand_level, click_count, commission_note, status"
+          )
+          .order("click_count", { ascending: false })
+          .limit(15),
+        supabase
+          .from("clicks")
+          .select("source, created_at")
+          .order("created_at", { ascending: false })
+          .limit(100),
+        supabase
+          .from("sales")
+          .select("commission, quantity")
+          .order("created_at", { ascending: false })
+          .limit(50),
+      ]);
 
+    const activeProducts = (products ?? []).filter(
+      (p) => (p.status ?? "active") === "active"
+    );
     const totalProducts = products?.length ?? 0;
     const totalClicks =
       products?.reduce((acc, p) => acc + (Number(p.click_count) || 0), 0) ?? 0;
 
-    const topProduct = products?.[0]
-      ? `${products[0].name} (${products[0].click_count ?? 0} klik)`
-      : "Belum ada produk";
+    const productListSummary =
+      activeProducts.length > 0
+        ? activeProducts
+            .slice(0, 6)
+            .map(
+              (p) =>
+                `• ${p.name} [${p.marketplace || "Shopee"}] (${
+                  p.click_count ?? 0
+                } klik${p.commission_note ? `, ${p.commission_note}` : ""})`
+            )
+            .join("\n")
+        : "• Belum ada produk aktif.";
 
     const sourceBreakdown: Record<string, number> = {};
     (recentClicks ?? []).forEach((c) => {
@@ -133,9 +164,19 @@ async function getLiveOfficeStats() {
       sourceBreakdown[s] = (sourceBreakdown[s] || 0) + 1;
     });
 
-    return `Total Produk: ${totalProducts}, Total Klik: ${totalClicks}, Produk Terlaris: ${topProduct}, Sebaran Sumber Klik Terbaru: ${JSON.stringify(
-      sourceBreakdown
-    )}`;
+    const totalCommission = (sales ?? []).reduce(
+      (sum, s) => sum + (Number(s.commission) || 0),
+      0
+    );
+
+    return [
+      `Ringkasan KAU Center: ${totalProducts} total produk (${activeProducts.length} aktif), ${totalClicks} total klik tercatat, estimasi komisi tercatat Rp ${totalCommission.toLocaleString("id-ID")}.`,
+      `Daftar Produk Teratas:\n${productListSummary}`,
+      `Distribusi Sumber Klik (100 klik terakhir): ${JSON.stringify(
+        sourceBreakdown
+      )}`,
+      `Status Akun FB Pro 'Tri SuMa': Target mingguan dasar 8 Postingan, 14 Cerita, 10 Komentar; fokus konten animasi edukasi 3D & hiburan keluarga ramah monetisasi.`,
+    ].join("\n");
   } catch {
     return "Data statistik sedang disinkronkan.";
   }
@@ -162,21 +203,24 @@ export async function POST(req: NextRequest) {
 
     if (!geminiKey) {
       return NextResponse.json({
-        reply: `${wib.greeting}, MAS KU! Ini ${staff.name} dari divisi ${staff.division}. Sekarang pukul ${wib.timeLabel} (${wib.phase}). Kondisi kantor aman terkendali — ${liveStats}. Ada arahan khusus untuk ${staff.name}, MAS KU?`,
+        reply: `${wib.greeting}, MAS KU! Ini ${staff.name} (${staff.division}). Sekarang pukul ${wib.timeLabel}. ${liveStats.split("\n")[0]} Siap jalankan tugas sesuai arahan MAS KU!`,
       });
     }
 
-    const systemPrompt = `Kamu adalah anggota tim kantor KAU Corporation bernama "${staff.name}", menjabat sebagai ${staff.role} (${staff.division}) di bawah pimpinan yang selalu dipanggil "MAS KU" dan Kepala Kantor bernama "Kau".
-Rekan-rekan satu kantor bernama: Kau, Kami, Dia, Kamu, dan Saya.
-Kepribadianmu: ${staff.personality}
-Konteks waktu nyata di kantor sekarang: ${wib.timeLabel} (${wib.phase}).
-Data operasional kantor langsung dari Supabase saat ini: ${liveStats}.
+    const systemPrompt = `Kamu adalah "${staff.name}", menjabat sebagai ${staff.role} (${staff.division}) di KAU Corporation milik pimpinan yang selalu dipanggil "MAS KU".
+Rekan satu tim: Kau (Kepala Kantor), Kami (KAU-Core/Teknologi), Dia (KAU-Konten/Animasi & Hiburan), Kamu (KAU-Ads/FB Pro & Meta Ads), dan Saya (KAU-Pantau/Data & Riset).
 
-Aturan interaksi:
+Fokus Tugas Divisimu: ${staff.focusAreas}
+Kepribadianmu: ${staff.personality}
+Waktu Kantor Sekarang: ${wib.timeLabel} (${wib.phase}).
+
+Data Real-Time Sistem & Proyek Saat Ini:
+${liveStats}
+
+Aturan Wajib:
 1. Selalu panggil pengguna dengan sebutan "MAS KU".
-2. Jawab layaknya rekan kerja/pegawai kantor sungguhan yang ramah, hidup, natural, dan bisa bertegur sapa santai maupun melaporkan kerja secara profesional sesuai jam saat ini (misal sedang ngopi di Lounge, istirahat di Pantry, atau fokus di meja kerja).
-3. Sebutkan data nyata dari statistik kantor jika relevan dengan pertanyaan MAS KU, tanpa terdengar seperti robot.
-4. Jawaban ringkas, hangat, dan berkarakter (maksimal 2-3 paragraf pendek).`;
+2. Jawab langsung ke inti sesuai keahlian divisimu, padat, bernas, dan solutif (2-4 kalimat atau poin singkat agar nyaman dibaca baik di balon obrolan 3D maupun papan briefing).
+3. Gunakan data nyata dari produk/klik di atas bila relevan, dan bila MAS KU meminta ide konten/naskah/strategi iklan/analisis, berikan hasil konkret siap pakai sesuai bidang divisimu.`;
 
     const contents = [
       ...history.map((h: { sender: string; text: string }) => ({
@@ -200,8 +244,8 @@ Aturan interaksi:
           systemInstruction: { parts: [{ text: systemPrompt }] },
           contents,
           generationConfig: {
-            temperature: 0.85,
-            maxOutputTokens: 450,
+            temperature: 0.8,
+            maxOutputTokens: 600,
           },
         }),
       }
@@ -209,7 +253,7 @@ Aturan interaksi:
 
     if (!res.ok) {
       return NextResponse.json({
-        reply: `${wib.greeting}, MAS KU! Ini ${staff.name} (${staff.division}). Jalur komunikasi AI sedang padat sebentar, tapi catatan kantor saat ini aman (${liveStats}). Siap terima instruksi berikutnya, MAS KU!`,
+        reply: `${wib.greeting}, MAS KU! Ini ${staff.name} (${staff.division}). Jalur AI sedang padat sebentar, namun data kantor aman (${liveStats.split("\n")[0]}). Siap lanjutkan perintah berikutnya!`,
       });
     }
 
@@ -221,7 +265,10 @@ Aturan interaksi:
     return NextResponse.json({ reply });
   } catch {
     return NextResponse.json(
-      { reply: "Maaf MAS KU, koneksi ruang kantor sempat tersendat. Coba sapa ulang ya!" },
+      {
+        reply:
+          "Maaf MAS KU, koneksi ruang kantor sempat tersendat sebentar. Silakan coba kirim ulang perintahnya!",
+      },
       { status: 200 }
     );
   }

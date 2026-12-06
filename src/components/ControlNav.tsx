@@ -14,10 +14,29 @@ const NAV_ITEMS = [
   { href: "/laporan-wa", label: "Laporan WA" },
 ];
 
+function isDarkColor(cssColor: string): boolean {
+  if (!cssColor || cssColor === "transparent" || cssColor === "rgba(0, 0, 0, 0)") {
+    return false;
+  }
+  const canvas = document.createElement("canvas");
+  canvas.width = 1;
+  canvas.height = 1;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) return false;
+  ctx.clearRect(0, 0, 1, 1);
+  ctx.fillStyle = cssColor;
+  ctx.fillRect(0, 0, 1, 1);
+  const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+  if (a < 30) return false;
+  // Hitung tingkat kecerahan (luminance): < 110 berarti latar gelap
+  const luminance = 0.299 * r + 0.587 * g + 0.114 * b;
+  return luminance < 110;
+}
+
 function syncSurfaceContrast(currentTheme: "light" | "dark") {
   if (typeof document === "undefined") return;
   const all = document.querySelectorAll<HTMLElement>(
-    "div, section, article, aside, form, table, header, footer"
+    "div, section, article, aside, form, table, thead, tbody, tr, th, td, header, footer"
   );
 
   all.forEach((el) => {
@@ -27,25 +46,24 @@ function syncSurfaceContrast(currentTheme: "light" | "dark") {
       if (el.dataset.kauCard === "light") {
         delete el.dataset.kauCard;
         el.style.removeProperty("background-color");
+        el.style.removeProperty("background-image");
         el.style.removeProperty("border-color");
         el.style.removeProperty("color");
       }
       return;
     }
 
-    const bg = window.getComputedStyle(el).backgroundColor;
-    const match = bg.match(/rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)/);
-    if (!match) return;
+    const cls = typeof el.className === "string" ? el.className : "";
+    const hasDarkClass =
+      /bg-(slate|gray|zinc|neutral|stone)-(800|900|950)/.test(cls) ||
+      /bg-\[#0/.test(cls);
 
-    const r = Number(match[1]);
-    const g = Number(match[2]);
-    const b = Number(match[3]);
-    const a = match[4] !== undefined ? Number(match[4]) : 1;
+    const computedBg = window.getComputedStyle(el).backgroundColor;
 
-    // Deteksi kotak dengan warna dasar gelap (slate-800, slate-900, slate-950, hitam)
-    if (a > 0.15 && r < 75 && g < 85 && b < 105) {
+    if (hasDarkClass || isDarkColor(computedBg)) {
       el.dataset.kauCard = "light";
       el.style.setProperty("background-color", "#ffffff", "important");
+      el.style.setProperty("background-image", "none", "important");
       el.style.setProperty("border-color", "#cbd5e1", "important");
       el.style.setProperty("color", "#0f172a", "important");
     }
@@ -64,6 +82,12 @@ export default function ControlNav() {
     setTheme(saved);
     document.documentElement.setAttribute("data-kau-theme", saved);
     syncSurfaceContrast(saved);
+    const t1 = setTimeout(() => syncSurfaceContrast(saved), 150);
+    const t2 = setTimeout(() => syncSurfaceContrast(saved), 600);
+    return () => {
+      clearTimeout(t1);
+      clearTimeout(t2);
+    };
   }, [pathname]);
 
   useEffect(() => {

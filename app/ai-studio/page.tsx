@@ -435,6 +435,8 @@ export default function AiStudioPage() {
   const [workMode, setWorkMode] = useState<StudioWorkMode>("single");
   const [products, setProducts] = useState<StudioProduct[]>([]);
   const [selectedId, setSelectedId] = useState("");
+  const [productQuery, setProductQuery] = useState("");
+  const [productDropdownOpen, setProductDropdownOpen] = useState(false);
   const [multiSelectedIds, setMultiSelectedIds] = useState<number[]>([]);
   const [multiHeadline, setMultiHeadline] = useState("");
   const [multiSearch, setMultiSearch] = useState("");
@@ -525,6 +527,19 @@ export default function AiStudioPage() {
   }, []);
 
   const shareBase = useMemo(() => resolveShareOrigin(origin), [origin]);
+
+  const filteredSingleProducts = useMemo(() => {
+    const q = productQuery.trim().toLowerCase();
+    const list = !q
+      ? products
+      : products.filter(
+          (p) =>
+            p.name.toLowerCase().includes(q) ||
+            (p.category || "").toLowerCase().includes(q) ||
+            (p.marketplace || "").toLowerCase().includes(q)
+        );
+    return list.slice(0, 8);
+  }, [products, productQuery]);
 
   const selected = useMemo(
     () => products.find((p) => String(p.id) === selectedId) || null,
@@ -1667,50 +1682,122 @@ export default function AiStudioPage() {
 
               <section className={cardClass}>
                 <div className="grid gap-4 sm:grid-cols-3">
-                  <div className="space-y-1.5">
-                    <label className={labelClass}>Produk ({products.length})</label>
-                    <div className="max-h-44 space-y-1.5 overflow-y-auto rounded-2xl border border-slate-700/80 bg-slate-950/90 p-2">
-                      {products.map((p) => {
-                        const active = String(p.id) === selectedId;
-                        return (
-                          <button
-                            key={p.id}
-                            type="button"
-                            onClick={() => {
-                              const nextId = String(p.id);
-                              setSelectedId(nextId);
-                              setIsCustomLinkEdited(false);
-                              setLinkNotice(null);
-                              setLinkError(null);
-                              setPriceInput(
-                                p.price && p.price > 0
-                                  ? formatRupiahDigits(p.price)
-                                  : ""
-                              );
-                              setPriceNotice(null);
-                              setPriceError(null);
-                              setPastedImageUrl("");
-                              setVideoRefUrl("");
-                              setCustomVisualPrompt("");
-                              setUploadedPreview(null);
-                              setAiError(null);
-                              setImageSavedMsg(null);
-                              setImageBroken(false);
-                              setImageLoading(true);
-                              setVideoRefreshKey((k) => k + 1);
-                            }}
-                            className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold transition ${
-                              active
-                                ? "bg-amber-400 text-slate-950 shadow-sm"
-                                : "bg-slate-900/90 text-slate-100 hover:bg-slate-800"
-                            }`}
-                          >
-                            <span className="truncate pr-2">{p.name}</span>
-                            {active && <span className="shrink-0">✓</span>}
-                          </button>
-                        );
-                      })}
+                  <div className="relative space-y-1.5">
+                    <div className="flex items-center justify-between">
+                      <label className={labelClass}>Cari &amp; Pilih Produk ({products.length})</label>
+                      {productDropdownOpen && (
+                        <button
+                          type="button"
+                          onClick={() => setProductDropdownOpen(false)}
+                          className="text-[11px] font-semibold text-amber-400 hover:underline"
+                        >
+                          Tutup
+                        </button>
+                      )}
                     </div>
+
+                    <div className="relative">
+                      <input
+                        type="text"
+                        value={productDropdownOpen ? productQuery : (selected?.name || productQuery)}
+                        onFocus={() => {
+                          setProductQuery("");
+                          setProductDropdownOpen(true);
+                        }}
+                        onChange={(e) => {
+                          setProductQuery(e.target.value);
+                          if (!productDropdownOpen) setProductDropdownOpen(true);
+                        }}
+                        placeholder="Ketik nama produk untuk mencari..."
+                        className={`${fieldClass} pr-16 font-semibold`}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => {
+                          if (productDropdownOpen) {
+                            setProductDropdownOpen(false);
+                          } else {
+                            setProductQuery("");
+                            setProductDropdownOpen(true);
+                          }
+                        }}
+                        className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg border border-slate-700 bg-slate-900 px-2.5 py-1 text-[11px] font-semibold text-amber-300 hover:bg-slate-800"
+                      >
+                        {productDropdownOpen ? "✕" : "Cari"}
+                      </button>
+                    </div>
+
+                    {productDropdownOpen && (
+                      <div className="absolute left-0 right-0 z-30 mt-1 max-h-60 space-y-1 overflow-y-auto rounded-2xl border border-amber-400/40 bg-slate-950 p-2 shadow-2xl">
+                        {filteredSingleProducts.length === 0 ? (
+                          <p className="px-3 py-2.5 text-xs text-slate-400">
+                            Produk &quot;{productQuery}&quot; tidak ditemukan.
+                          </p>
+                        ) : (
+                          <>
+                            {filteredSingleProducts.map((p) => {
+                              const active = String(p.id) === selectedId;
+                              return (
+                                <button
+                                  key={p.id}
+                                  type="button"
+                                  onClick={() => {
+                                    const nextId = String(p.id);
+                                    setSelectedId(nextId);
+                                    setProductQuery(p.name);
+                                    setProductDropdownOpen(false);
+                                    setIsCustomLinkEdited(false);
+                                    setLinkNotice(null);
+                                    setLinkError(null);
+                                    setPriceInput(
+                                      p.price && p.price > 0
+                                        ? formatRupiahDigits(p.price)
+                                        : ""
+                                    );
+                                    setPriceNotice(null);
+                                    setPriceError(null);
+                                    setPastedImageUrl("");
+                                    setVideoRefUrl("");
+                                    setCustomVisualPrompt("");
+                                    setUploadedPreview(null);
+                                    setAiError(null);
+                                    setImageSavedMsg(null);
+                                    setImageBroken(false);
+                                    setImageLoading(true);
+                                    setVideoRefreshKey((k) => k + 1);
+                                  }}
+                                  className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold transition ${
+                                    active
+                                      ? "bg-amber-400 text-slate-950"
+                                      : "bg-slate-900/90 text-slate-100 hover:bg-slate-800"
+                                  }`}
+                                >
+                                  <div className="min-w-0 pr-2">
+                                    <p className="truncate">{p.name}</p>
+                                    <p
+                                      className={`text-[10px] font-normal ${
+                                        active ? "text-slate-900" : "text-slate-400"
+                                      }`}
+                                    >
+                                      {p.marketplace || "Shopee"}
+                                      {p.price && p.price > 0
+                                        ? ` • Rp ${p.price.toLocaleString("id-ID")}`
+                                        : ""}
+                                    </p>
+                                  </div>
+                                  {active && <span className="shrink-0">✓</span>}
+                                </button>
+                              );
+                            })}
+                            {products.length > 8 && (
+                              <p className="px-2 pt-1 text-center text-[10px] text-slate-400">
+                                Menampilkan maks. 8 hasil teratas — ketik kata kunci lebih spesifik untuk menyaring.
+                              </p>
+                            )}
+                          </>
+                        )}
+                      </div>
+                    )}
                   </div>
 
                   <div className="space-y-1.5">
@@ -2353,5 +2440,6 @@ export default function AiStudioPage() {
     </AuthGuard>
   );
 }
+
 
 

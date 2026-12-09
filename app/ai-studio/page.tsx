@@ -1668,81 +1668,101 @@ export default function AiStudioPage() {
               <section className={cardClass}>
                 <div className="grid gap-4 sm:grid-cols-3">
                   <div className="space-y-1.5">
-                    <label className={labelClass}>Produk</label>
-                    <select
-                      value={selectedId}
-                      onChange={(e) => {
-                        const nextId = e.target.value;
-                        const found = products.find(
-                          (p) => String(p.id) === nextId
+                    <label className={labelClass}>Produk ({products.length})</label>
+                    <div className="max-h-44 space-y-1.5 overflow-y-auto rounded-2xl border border-slate-700/80 bg-slate-950/90 p-2">
+                      {products.map((p) => {
+                        const active = String(p.id) === selectedId;
+                        return (
+                          <button
+                            key={p.id}
+                            type="button"
+                            onClick={() => {
+                              const nextId = String(p.id);
+                              setSelectedId(nextId);
+                              setIsCustomLinkEdited(false);
+                              setLinkNotice(null);
+                              setLinkError(null);
+                              setPriceInput(
+                                p.price && p.price > 0
+                                  ? formatRupiahDigits(p.price)
+                                  : ""
+                              );
+                              setPriceNotice(null);
+                              setPriceError(null);
+                              setPastedImageUrl("");
+                              setVideoRefUrl("");
+                              setCustomVisualPrompt("");
+                              setUploadedPreview(null);
+                              setAiError(null);
+                              setImageSavedMsg(null);
+                              setImageBroken(false);
+                              setImageLoading(true);
+                              setVideoRefreshKey((k) => k + 1);
+                            }}
+                            className={`flex w-full items-center justify-between rounded-xl px-3 py-2 text-left text-xs font-semibold transition ${
+                              active
+                                ? "bg-amber-400 text-slate-950 shadow-sm"
+                                : "bg-slate-900/90 text-slate-100 hover:bg-slate-800"
+                            }`}
+                          >
+                            <span className="truncate pr-2">{p.name}</span>
+                            {active && <span className="shrink-0">✓</span>}
+                          </button>
                         );
-                        setSelectedId(nextId);
-                        setIsCustomLinkEdited(false);
-                        setLinkNotice(null);
-                        setLinkError(null);
-                        setPriceInput(
-                          found?.price && found.price > 0
-                            ? formatRupiahDigits(found.price)
-                            : ""
-                        );
-                        setPriceNotice(null);
-                        setPriceError(null);
-                        setPastedImageUrl("");
-                        setVideoRefUrl("");
-                        setCustomVisualPrompt("");
-                        setUploadedPreview(null);
-                        setAiError(null);
-                        setImageSavedMsg(null);
-                        setImageBroken(false);
-                        setImageLoading(true);
-                        setVideoRefreshKey((k) => k + 1);
-                      }}
-                      className={fieldClass}
-                    >
-                      {products.map((p) => (
-                        <option key={p.id} value={String(p.id)}>
-                          {p.name}
-                        </option>
-                      ))}
-                    </select>
+                      })}
+                    </div>
                   </div>
 
                   <div className="space-y-1.5">
                     <label className={labelClass}>Gaya Promosi</label>
-                    <select
-                      value={angle}
-                      onChange={(e) => {
-                        setAngle(e.target.value as PromoAngle);
-                        setCustomVisualPrompt("");
-                        setAiError(null);
-                      }}
-                      className={fieldClass}
-                    >
-                      <option value="problem-solution">Masalah & Solusi</option>
-                      <option value="promo-urgency">Promo & Cek Harga</option>
-                      <option value="honest-review">Catatan Singkat</option>
-                      <option value="short-video">
-                        Naskah Shopee Video / TikTok
-                      </option>
-                    </select>
+                    <div className="grid grid-cols-2 gap-1.5">
+                      {[
+                        { id: "problem-solution", label: "Masalah & Solusi" },
+                        { id: "promo-urgency", label: "Promo & Harga" },
+                        { id: "honest-review", label: "Catatan Singkat" },
+                        { id: "short-video", label: "Video / TikTok" },
+                      ].map((item) => (
+                        <button
+                          key={item.id}
+                          type="button"
+                          onClick={() => {
+                            setAngle(item.id as PromoAngle);
+                            setCustomVisualPrompt("");
+                            setAiError(null);
+                          }}
+                          className={`rounded-xl px-2.5 py-2 text-left text-xs font-semibold transition ${
+                            angle === item.id
+                              ? "bg-amber-400 text-slate-950"
+                              : "border border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800"
+                          }`}
+                        >
+                          {item.label}
+                        </button>
+                      ))}
+                    </div>
                   </div>
 
                   <div className="space-y-1.5">
                     <label className={labelClass}>Kanal Link Utama</label>
-                    <select
-                      value={channel}
-                      onChange={(e) => {
-                        setChannel(e.target.value);
-                        setIsCustomLinkEdited(false);
-                      }}
-                      className={fieldClass}
-                    >
+                    <div className="flex flex-wrap gap-1.5">
                       {CHANNELS.map((c) => (
-                        <option key={c.key} value={c.key}>
-                          {c.label} (?src={c.key})
-                        </option>
+                        <button
+                          key={c.key}
+                          type="button"
+                          onClick={() => {
+                            setChannel(c.key);
+                            setIsCustomLinkEdited(false);
+                          }}
+                          className={`rounded-xl px-2.5 py-1.5 text-xs font-semibold transition ${
+                            channel === c.key
+                              ? "bg-amber-400 text-slate-950"
+                              : "border border-slate-700 bg-slate-900 text-slate-100 hover:bg-slate-800"
+                          }`}
+                        >
+                          {c.label}
+                        </button>
                       ))}
-                    </select>
+                    </div>
                   </div>
                 </div>
 
@@ -2333,4 +2353,5 @@ export default function AiStudioPage() {
     </AuthGuard>
   );
 }
+
 

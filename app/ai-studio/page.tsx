@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import ControlNav from "../../src/components/ControlNav";
@@ -441,7 +441,7 @@ export default function AiStudioPage() {
 
   const [angle, setAngle] = useState<PromoAngle>("problem-solution");
   const [channel, setChannel] = useState("wa");
-  const [linkTarget, setLinkTarget] = useState<LinkTargetMode>("catalog");
+  const [linkTarget, setLinkTarget] = useState<LinkTargetMode>("marketplace");
   const [customNote, setCustomNote] = useState("");
   const [disclosure, setDisclosure] = useState(true);
   const [origin, setOrigin] = useState<string>(PUBLIC_ORIGIN);

@@ -134,7 +134,7 @@ export default function EditProductForm() {
     const subject = name.trim() || "produk e-commerce";
     const cat = category.trim() ? `, kategori ${category.trim()}` : "";
     setAiPrompt(
-      `Foto produk studio komersial ${subject}${cat}, objek utama fokus di tengah, pencahayaan lembut terang, latar meja estetik bersih, tajam HD, tanpa teks atau watermark`
+      `Commercial studio product photography of ${subject}${cat}, centered main product, clean aesthetic table surface, bright soft lighting, high resolution e-commerce catalog photo, no text, no watermark`
     );
   }
 
@@ -154,7 +154,7 @@ export default function EditProductForm() {
       const seed = Math.floor(Math.random() * 999999);
       const generatedUrl = `https://image.pollinations.ai/prompt/${encoded}?width=800&height=800&nologo=true&seed=${seed}`;
       setImageUrl(generatedUrl);
-      setSuccessMsg("Gambar AI berhasil dibuat sesuai prompt Anda. Klik Simpan jika sudah cocok.");
+      setSuccessMsg("Gambar AI dibuat sesuai prompt Anda. Klik Simpan Perubahan jika sudah sesuai.");
     } finally {
       setGeneratingAi(false);
     }
@@ -291,7 +291,6 @@ export default function EditProductForm() {
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 className={fieldClass}
-                placeholder="Contoh: Cetakan Sosis Stainless Food Grade"
                 required
               />
             </div>
@@ -303,7 +302,6 @@ export default function EditProductForm() {
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
                 className={fieldClass}
-                placeholder="Dapur / Elektronik / Fashion"
               />
             </div>
 
@@ -314,7 +312,6 @@ export default function EditProductForm() {
                 value={marketplace}
                 onChange={(e) => setMarketplace(e.target.value)}
                 className={fieldClass}
-                placeholder="Shopee"
               />
             </div>
 
@@ -325,7 +322,6 @@ export default function EditProductForm() {
                 value={priceInput}
                 onChange={(e) => setPriceInput(e.target.value)}
                 className={fieldClass}
-                placeholder="35000"
               />
             </div>
 
@@ -336,7 +332,6 @@ export default function EditProductForm() {
                 value={commissionInput}
                 onChange={(e) => setCommissionInput(e.target.value)}
                 className={fieldClass}
-                placeholder="5"
               />
             </div>
 
@@ -353,7 +348,7 @@ export default function EditProductForm() {
                 required
               />
               <p className="text-xs text-slate-400">
-                Link ini disimpan dan dibagikan persis apa adanya tanpa diubah ke /go/ agar pratinjau gambar Shopee muncul di Status WhatsApp.
+                Link ini disimpan & dibagikan apa adanya tanpa diubah ke /go/ agar gambar pratinjau Shopee muncul di Status WA.
               </p>
             </div>
           </div>
@@ -366,7 +361,7 @@ export default function EditProductForm() {
                 Gambar Produk (Upload Perangkat atau Generator AI Editable)
               </h2>
               <p className="text-xs text-slate-400">
-                Pilih foto dari galeri/folder perangkat, atau edit prompt AI secara manual lalu klik Generate.
+                Foto dari perangkat tidak akan pernah ditimpa AI. Prompt AI hanya jalan jika Anda mengklik tombol Generate.
               </p>
             </div>
 
@@ -428,7 +423,7 @@ export default function EditProductForm() {
                   value={aiPrompt}
                   onChange={(e) => setAiPrompt(e.target.value)}
                   className={fieldClass}
-                  placeholder="Tulis detail bentuk, warna, bahan, dan latar produk yang diinginkan..."
+                  placeholder="Tulis detail bentuk, warna, bahan, dan latar produk..."
                 />
                 <div className="flex justify-end">
                   <button
@@ -451,7 +446,6 @@ export default function EditProductForm() {
               value={description}
               onChange={(e) => setDescription(e.target.value)}
               className={fieldClass}
-              placeholder="Tuliskan poin keunggulan untuk caption promosi..."
             />
           </div>
 

@@ -215,7 +215,6 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
                           copyText(product.id, "link", directUrl)
                         }
                         className="bg-slate-700 hover:bg-slate-600 transition-colors py-2.5 px-3 rounded-lg text-xs font-semibold shrink-0"
-                        title="Salin link asli Shopee/Marketplace"
                       >
                         {isLinkCopied ? "✅ Link Asli" : "📋 Link Asli"}
                       </button>
@@ -230,7 +229,6 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
                           )
                         }
                         className="bg-indigo-600 hover:bg-indigo-500 transition-colors py-2.5 px-3 rounded-lg text-xs font-semibold shrink-0"
-                        title="Salin caption promosi + link asli"
                       >
                         {isCaptionCopied ? "✅ Caption" : "📢 Caption"}
                       </button>

@@ -1,9 +1,10 @@
-"use client";
+﻿"use client";
 
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "../../../src/lib/supabase";
+import { uploadProductImage } from "../../../src/lib/uploadProductImage";
 import AuthGuard from "../../../src/components/AuthGuard";
 import ControlNav from "../../../src/components/ControlNav";
 
@@ -48,6 +49,7 @@ export default function NewProductPage() {
   const [affiliateUrl, setAffiliateUrl] = useState("");
   const [sourceLinks, setSourceLinks] = useState<Record<string, string>>({});
   const [imageUrl, setImageUrl] = useState("");
+  const [aiPrompt, setAiPrompt] = useState("");
   const [price, setPrice] = useState("");
   const [commissionRate, setCommissionRate] = useState("");
   const [commissionNote, setCommissionNote] = useState("");
@@ -55,9 +57,10 @@ export default function NewProductPage() {
   const [description, setDescription] = useState("");
   const [status, setStatus] = useState("active");
   const [saving, setSaving] = useState(false);
+  const [uploadingImg, setUploadingImg] = useState(false);
+  const [generatingAi, setGeneratingAi] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
-  const [fetchingImage, setFetchingImage] = useState(false);
   const [imageMsg, setImageMsg] = useState<string | null>(null);
 
   useEffect(() => {
@@ -113,35 +116,47 @@ export default function NewProductPage() {
     }
   }
 
-  async function autoFillImage() {
+  async function handleFileUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
     setImageMsg(null);
-    if (!affiliateUrl.trim()) {
-      setImageMsg("Isi link affiliate dulu.");
+    setUploadingImg(true);
+    try {
+      const publicUrl = await uploadProductImage(file);
+      setImageUrl(publicUrl);
+      setImageMsg("Foto dari perangkat berhasil diunggah permanen.");
+    } catch (err) {
+      setImageMsg(err instanceof Error ? err.message : "Gagal unggah foto.");
+    } finally {
+      setUploadingImg(false);
+      e.target.value = "";
+    }
+  }
+
+  function fillSuggestedPrompt() {
+    const subject = name.trim() || "produk e-commerce";
+    const selected = categories.find((c) => String(c.id) === categoryId);
+    const cat = selected ? `, kategori ${selected.name}` : "";
+    setAiPrompt(
+      `Commercial studio product photography of ${subject}${cat}, centered main product, clean aesthetic table surface, bright soft lighting, high resolution e-commerce catalog photo, no text, no watermark`
+    );
+  }
+
+  function handleGenerateAiImage() {
+    const promptText = aiPrompt.trim() || name.trim();
+    if (!promptText) {
+      setImageMsg("Isi nama produk atau tulis prompt gambar AI dulu.");
       return;
     }
-    setFetchingImage(true);
-    try {
-      const { data } = await supabase.auth.getSession();
-      const res = await fetch("/api/product-image", {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          Authorization: `Bearer ${data.session?.access_token ?? ""}`,
-        },
-        body: JSON.stringify({ url: affiliateUrl.trim() }),
-      });
-      const json = await res.json();
-      if (res.ok && json.image) {
-        setImageUrl(json.image);
-        setImageMsg("Gambar terisi otomatis.");
-      } else {
-        setImageMsg(json.error ?? "Gagal mengambil gambar.");
-      }
-    } catch {
-      setImageMsg("Gagal menghubungi server.");
-    } finally {
-      setFetchingImage(false);
-    }
+    setGeneratingAi(true);
+    const encoded = encodeURIComponent(promptText);
+    const seed = Math.floor(Math.random() * 999999);
+    setImageUrl(
+      `https://image.pollinations.ai/prompt/${encoded}?width=800&height=800&nologo=true&seed=${seed}`
+    );
+    setImageMsg("Gambar AI dibuat sesuai prompt Anda.");
+    setGeneratingAi(false);
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -196,10 +211,11 @@ export default function NewProductPage() {
 
     setSaving(true);
 
+    const { data: userData } = await supabase.auth.getUser();
+
     const { error } = await supabase.from("products").insert([
       {
         name: name.trim(),
-        // kolom teks lama tetap diisi supaya halaman lain tidak rusak
         category: selected?.name ?? "Umum",
         category_id: selected?.id ?? null,
         marketplace: marketplace.trim() || "Marketplace",
@@ -213,6 +229,7 @@ export default function NewProductPage() {
         description: description.trim() || null,
         status,
         click_count: 0,
+        user_id: userData.user?.id ?? null,
       },
     ]);
 
@@ -240,7 +257,7 @@ export default function NewProductPage() {
               Tambah Produk Baru
             </h1>
             <p className="text-sm text-slate-400">
-              Catat detail produk, gambar referensi, potensi komisi, dan tingkat permintaan.
+              Catat detail produk, upload foto dari perangkat atau generate AI dengan prompt yang bebas diedit.
             </p>
           </div>
 
@@ -301,7 +318,7 @@ export default function NewProductPage() {
             </div>
 
             <div className="space-y-1.5">
-              <label className={labelClass}>Link Tujuan / Affiliate URL *</label>
+              <label className={labelClass}>Link Affiliate Asli (Shopee / Marketplace) *</label>
               <input
                 type="url"
                 value={affiliateUrl}
@@ -309,8 +326,8 @@ export default function NewProductPage() {
                 placeholder="https://s.shopee.co.id/..."
                 className={inputClass}
               />
-              <p className="text-xs text-slate-500">
-                Link utama. Dipakai kalau sumber klik tidak punya link khusus di bawah.
+              <p className="text-xs text-slate-400">
+                Link disimpan dan dibagikan persis apa adanya tanpa diubah ke /go/ agar gambar produk Shopee muncul di Status WA.
               </p>
             </div>
 
@@ -319,10 +336,6 @@ export default function NewProductPage() {
                 Link per sumber (opsional)
               </summary>
               <div className="mt-4 space-y-3">
-                <p className="text-xs text-slate-400">
-                  Buat link di Shopee Affiliate dengan Tag ke 1 diisi sama dengan
-                  tag sumber (wa, tiktok, ig, ...), lalu tempel di sini. Kosong = pakai link utama.
-                </p>
                 {SOURCES.map((s) => (
                   <div key={s.key} className="flex flex-wrap items-center gap-2">
                     <span className="w-20 shrink-0 text-xs text-slate-300">
@@ -355,30 +368,64 @@ export default function NewProductPage() {
               </div>
             </details>
 
-            <div className="space-y-1.5">
-              <label className={labelClass}>
-                URL / Path Gambar Referensi (Opsional)
-              </label>
+            <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950/50 p-4">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <label className={labelClass}>Gambar Produk (Perangkat / AI Editable)</label>
+                <label className="cursor-pointer rounded-lg bg-amber-500 px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-400">
+                  {uploadingImg ? "Mengunggah..." : "📁 Pilih Foto dari Perangkat"}
+                  <input
+                    type="file"
+                    accept="image/*"
+                    onChange={handleFileUpload}
+                    disabled={uploadingImg}
+                    className="hidden"
+                  />
+                </label>
+              </div>
+
               <input
                 type="text"
                 value={imageUrl}
                 onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="Contoh: /images/blender-mini.jpg atau https://..."
+                placeholder="URL gambar tersimpan otomatis saat upload atau tempel link gambar..."
                 className={inputClass}
               />
-              <div className="flex flex-wrap items-center gap-3 pt-1">
-                <button
-                  type="button"
-                  onClick={autoFillImage}
-                  disabled={fetchingImage}
-                  className="rounded-lg bg-amber-500 px-3 py-1.5 text-xs font-semibold text-slate-950 hover:bg-amber-400 disabled:opacity-50"
-                >
-                  {fetchingImage ? "Mengambil..." : "Ambil gambar otomatis"}
-                </button>
-                {imageMsg && (
-                  <span className="text-xs text-slate-300">{imageMsg}</span>
-                )}
+
+              <div className="space-y-1.5 pt-1">
+                <div className="flex items-center justify-between gap-2">
+                  <span className="text-[11px] font-medium text-slate-400">
+                    Prompt Gambar AI (Opsional & Bebas Diedit)
+                  </span>
+                  <button
+                    type="button"
+                    onClick={fillSuggestedPrompt}
+                    className="text-[11px] font-medium text-amber-400 hover:underline"
+                  >
+                    Isi Saran Prompt dari Nama Produk
+                  </button>
+                </div>
+                <textarea
+                  rows={2}
+                  value={aiPrompt}
+                  onChange={(e) => setAiPrompt(e.target.value)}
+                  placeholder="Tulis detail bentuk, warna, bahan, dan latar produk..."
+                  className={inputClass}
+                />
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  {imageMsg && (
+                    <span className="text-xs text-emerald-400">{imageMsg}</span>
+                  )}
+                  <button
+                    type="button"
+                    onClick={handleGenerateAiImage}
+                    disabled={generatingAi}
+                    className="ml-auto rounded-lg border border-indigo-500/40 bg-indigo-600/20 px-3 py-1.5 text-xs font-semibold text-indigo-200 hover:bg-indigo-600/40"
+                  >
+                    {generatingAi ? "Membuat..." : "✨ Generate Gambar Sesuai Prompt"}
+                  </button>
+                </div>
               </div>
+
               {imageUrl.trim() && (
                 <div className="pt-2">
                   <p className="text-xs text-slate-400 mb-1.5">Pratinjau Gambar:</p>
@@ -432,7 +479,7 @@ export default function NewProductPage() {
                   type="text"
                   value={commissionNote}
                   onChange={(e) => setCommissionNote(e.target.value)}
-                  placeholder="Kosongkan agar terisi otomatis dari harga & %"
+                  placeholder="Kosongkan agar terisi otomatis"
                   className={inputClass}
                 />
               </div>
@@ -484,8 +531,8 @@ export default function NewProductPage() {
 
               <button
                 type="submit"
-                disabled={saving}
-                className="bg-amber-500 hover:bg-amber-400 disabled:opacity-60 text-slate-950 transition-colors px-5 py-2.5 rounded-xl text-sm font-semibold"
+                disabled={saving || uploadingImg}
+                className="bg-amber-500 hover:bg-amber-400 text-slate-950 font-bold px-6 py-2.5 rounded-xl text-sm disabled:opacity-50"
               >
                 {saving ? "Menyimpan..." : "Simpan Produk"}
               </button>

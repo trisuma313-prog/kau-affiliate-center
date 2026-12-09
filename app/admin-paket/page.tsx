@@ -49,9 +49,11 @@ export default function AdminPaketPage() {
   const [loading, setLoading] = useState(true);
   const [savingId, setSavingId] = useState<string | null>(null);
   const [statusMsg, setStatusMsg] = useState<string | null>(null);
+  const [errorMsg, setErrorMsg] = useState<string | null>(null);
 
   async function loadAllData() {
     setLoading(true);
+    setErrorMsg(null);
     const { data: authData } = await supabase.auth.getUser();
     const currentEmail = (authData.user?.email ?? "").toLowerCase();
 
@@ -76,6 +78,9 @@ export default function AdminPaketPage() {
         .order("created_at", { ascending: false }),
     ]);
 
+    if (userRes.error) setErrorMsg(`Info user_access: ${userRes.error.message}`);
+    if (planRes.error) setErrorMsg(`Info paket: ${planRes.error.message}`);
+
     if (userRes.data) setUsers(userRes.data as UserAccessRecord[]);
     if (planRes.data) setPlans(planRes.data as SubscriptionPlan[]);
     if (wsRes.data) setWorkspaces(wsRes.data as WorkspaceTenant[]);
@@ -86,6 +91,41 @@ export default function AdminPaketPage() {
     void loadAllData();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function initDefaultPlans() {
+    setSavingId("init_plans");
+    setErrorMsg(null);
+    setStatusMsg(null);
+
+    const { error } = await supabase.from("subscription_plans").upsert([
+      {
+        id: "pro_monthly",
+        name: "Paket Pro Bulanan",
+        billing_cycle: "monthly",
+        price_idr: 99000,
+        max_products: 250,
+        max_staff: 5,
+        is_active: true,
+      },
+      {
+        id: "pro_yearly",
+        name: "Paket VIP Tahunan",
+        billing_cycle: "yearly",
+        price_idr: 899000,
+        max_products: 1000,
+        max_staff: 5,
+        is_active: true,
+      },
+    ]);
+
+    setSavingId(null);
+    if (error) {
+      setErrorMsg(`Gagal membuat paket default: ${error.message}`);
+    } else {
+      setStatusMsg("2 Paket Langganan (Bulanan & Tahunan) berhasil dibuat!");
+      void loadAllData();
+    }
+  }
 
   async function approveAndExtendUser(
     user: UserAccessRecord,
@@ -110,7 +150,7 @@ export default function AdminPaketPage() {
 
     setSavingId(null);
     if (error) {
-      setStatusMsg(`Gagal mengizinkan ${user.email}: ${error.message}`);
+      setErrorMsg(`Gagal mengizinkan ${user.email}: ${error.message}`);
     } else {
       setStatusMsg(
         `Akses ${user.email} (${planLabel}) DIIZINKAN hingga ${baseDate.toLocaleDateString(
@@ -133,7 +173,7 @@ export default function AdminPaketPage() {
 
     setSavingId(null);
     if (error) {
-      setStatusMsg(`Gagal memblokir ${user.email}: ${error.message}`);
+      setErrorMsg(`Gagal memblokir ${user.email}: ${error.message}`);
     } else {
       setStatusMsg(`Akses login ${user.email} dinonaktifkan.`);
       void loadAllData();
@@ -167,7 +207,7 @@ export default function AdminPaketPage() {
 
     setSavingId(null);
     if (error) {
-      setStatusMsg(`Gagal menyimpan paket ${plan.name}: ${error.message}`);
+      setErrorMsg(`Gagal menyimpan paket ${plan.name}: ${error.message}`);
     } else {
       setStatusMsg(`Harga & ketentuan "${plan.name}" berhasil diperbarui!`);
     }
@@ -193,7 +233,7 @@ export default function AdminPaketPage() {
 
     setSavingId(null);
     if (error) {
-      setStatusMsg(`Gagal mengaktifkan ${ws.brand_name}: ${error.message}`);
+      setErrorMsg(`Gagal mengaktifkan ${ws.brand_name}: ${error.message}`);
     } else {
       setStatusMsg(
         `Kantor "${ws.brand_name}" aktif hingga ${baseDate.toLocaleDateString(
@@ -263,6 +303,12 @@ export default function AdminPaketPage() {
               </a>
             </div>
           </div>
+
+          {errorMsg && (
+            <div className="rounded-2xl border border-rose-500/40 bg-rose-500/10 p-3.5 text-xs font-medium text-rose-200">
+              ⚠️ {errorMsg}
+            </div>
+          )}
 
           {statusMsg && (
             <div className="rounded-2xl border border-emerald-400/40 bg-emerald-500/10 p-3.5 text-xs font-medium text-emerald-200">
@@ -404,11 +450,30 @@ export default function AdminPaketPage() {
 
           {/* BAGIAN 2: ATUR HARGA PAKET SEWA */}
           <section className="space-y-4">
-            <h2 className="text-base font-bold text-white">
-              2. Pengaturan Harga Paket Langganan (Bulanan &amp; Tahunan)
-            </h2>
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <h2 className="text-base font-bold text-white">
+                2. Pengaturan Harga Paket Langganan (Bulanan &amp; Tahunan)
+              </h2>
+              {plans.length === 0 && !loading && (
+                <button
+                  type="button"
+                  disabled={savingId === "init_plans"}
+                  onClick={() => void initDefaultPlans()}
+                  className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300"
+                >
+                  {savingId === "init_plans"
+                    ? "Membuat Paket..."
+                    : "+ Aktifkan 2 Paket Sewa Default"}
+                </button>
+              )}
+            </div>
+
             {loading ? (
               <p className="text-xs text-slate-400">Memuat paket...</p>
+            ) : plans.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-xs text-slate-400">
+                Belum ada paket sewa di database. Klik tombol <strong>+ Aktifkan 2 Paket Sewa Default</strong> di kanan atas untuk memunculkannya.
+              </div>
             ) : (
               <div className="grid gap-4 md:grid-cols-2">
                 {plans.map((plan) => (

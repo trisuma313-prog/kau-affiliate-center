@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -44,65 +44,20 @@ const DEMAND_STYLE: Record<string, string> = {
 
 const DEMAND_ORDER: Record<string, number> = { high: 3, medium: 2, low: 1 };
 
-const PUBLIC_SITE_URL = "https://kau-affiliate-center.vercel.app";
-
 const fieldClass =
   "w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition focus:border-amber-400/60 focus:outline-none";
-
-function sanitizeOriginBase(raw?: string | null): string {
-  let val = (raw || "").trim();
-  const mdPair = val.match(/^\[[^\]]*\]\((https?:\/\/[^\s)]+)\)/i);
-  if (mdPair?.[1]) {
-    val = mdPair[1];
-  } else {
-    const paren = val.match(/\((https?:\/\/[^\s)]+)\)/i);
-    if (paren?.[1]) val = paren[1];
-  }
-  val = val.replace(/^\[|\]$/g, "").replace(/\/+$/, "").trim();
-  if (!val || !/^https?:\/\//i.test(val) || /localhost|127\.0\.0\.1/i.test(val)) {
-    return PUBLIC_SITE_URL;
-  }
-  return val;
-}
-
-function getShareBaseUrl(): string {
-  const fromEnv = sanitizeOriginBase(process.env.NEXT_PUBLIC_SITE_URL);
-  if (fromEnv !== PUBLIC_SITE_URL || !process.env.NEXT_PUBLIC_SITE_URL) {
-    if (process.env.NEXT_PUBLIC_SITE_URL) return fromEnv;
-  }
-  if (typeof window !== "undefined" && window.location.origin) {
-    return sanitizeOriginBase(window.location.origin);
-  }
-  return PUBLIC_SITE_URL;
-}
-
-function slugifySegment(text: string): string {
-  return text
-    .toLowerCase()
-    .normalize("NFD")
-    .replace(/[\u0300-\u036f]/g, "")
-    .replace(/[^a-z0-9]+/g, "-")
-    .replace(/^-+|-+$/g, "")
-    .slice(0, 48);
-}
-
-function buildSmartGoLink(base: string, p: Product, source: string): string {
-  const cleanBase = sanitizeOriginBase(base);
-  const nameSlug = slugifySegment(p.name) || "produk";
-  const storeSlug = slugifySegment(p.marketplace || "shopee");
-  const fullSlug =
-    storeSlug && !nameSlug.endsWith(storeSlug)
-      ? `${nameSlug}-${storeSlug}`
-      : nameSlug;
-  const path = `${cleanBase}/go/${p.id}-${fullSlug}`;
-  return source ? `${path}?src=${source}` : path;
-}
 
 function imageSrc(url?: string | null): string | null {
   if (!url) return null;
   const t = url.trim();
   if (!t) return null;
-  if (t.startsWith("/") || /^https?:\/\//i.test(t)) return t;
+  if (
+    t.startsWith("/") ||
+    t.startsWith("data:image/") ||
+    /^https?:\/\//i.test(t)
+  ) {
+    return t;
+  }
   return `https://${t}`;
 }
 
@@ -169,14 +124,15 @@ export default function ProductsPage() {
     setTimeout(() => setNotice(null), 2600);
   }
 
-  async function copyGoLink(p: Product) {
-    const base = getShareBaseUrl();
-    const link = buildSmartGoLink(base, p, source);
+  async function copyDirectLink(p: Product) {
+    const link = (p.affiliate_url || "").trim();
+    if (!link) {
+      flash("Link affiliate belum diisi. Klik Edit untuk menambahkannya.");
+      return;
+    }
     try {
       await navigator.clipboard.writeText(link);
-      flash(
-        `Link ${p.marketplace || "Marketplace"} tersalin (tercatat otomatis di KAU): ${link}`
-      );
+      flash(`Link asli ${p.marketplace || "Shopee"} tersalin: ${link}`);
     } catch {
       window.prompt("Salin link ini:", link);
     }
@@ -271,8 +227,8 @@ export default function ProductsPage() {
                 Daftar Produk
               </h1>
               <p className="max-w-xl text-sm leading-relaxed text-slate-400">
-                Kelola produk Shopee, Tokopedia, maupun marketplace lain—setiap
-                link otomatis tercatat di KAU Center.
+                Kelola produk Shopee, Tokopedia, maupun marketplace lain—link asli
+                langsung siap tempel di Status WhatsApp.
               </p>
             </div>
             <Link
@@ -347,7 +303,6 @@ export default function ProductsPage() {
               value={source}
               onChange={(e) => setSource(e.target.value)}
               className={fieldClass}
-              title="Sumber yang ditempel di link saat menekan Salin"
             >
               {SOURCES.map((s) => (
                 <option key={s.key || "none"} value={s.key}>
@@ -451,8 +406,7 @@ export default function ProductsPage() {
                         )}
                         {noLink && (
                           <p className="text-xs text-rose-300">
-                            ⚠ Link affiliate belum diisi. Klik produk ini akan
-                            dialihkan ke beranda.
+                            ⚠️ Link affiliate belum diisi. Klik Edit untuk menambahkannya.
                           </p>
                         )}
                       </div>
@@ -461,7 +415,7 @@ export default function ProductsPage() {
                     <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-800/70 pt-4">
                       <button
                         type="button"
-                        onClick={() => copyGoLink(p)}
+                        onClick={() => copyDirectLink(p)}
                         className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:from-amber-300 hover:to-amber-400"
                       >
                         Salin link ({p.marketplace || "Shopee"})

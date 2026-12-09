@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -14,10 +14,13 @@ const NAV_ITEMS = [
   { href: "/laporan-wa", label: "Laporan WA" },
 ];
 
+const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.trim().toLowerCase();
+
 export default function ControlNav() {
   const pathname = usePathname();
   const router = useRouter();
   const [theme, setTheme] = useState<"light" | "dark">("light");
+  const [isAdmin, setIsAdmin] = useState(false);
 
   useEffect(() => {
     const saved =
@@ -25,9 +28,15 @@ export default function ControlNav() {
       "light";
     setTheme(saved);
     document.documentElement.setAttribute("data-kau-theme", saved);
+
+    supabase.auth.getUser().then(({ data }) => {
+      const email = (data.user?.email ?? "").toLowerCase();
+      if (ADMIN_EMAIL && email === ADMIN_EMAIL) {
+        setIsAdmin(true);
+      }
+    });
   }, []);
 
-  // Generator gelembung halus saat kursor menyentuh kotak/kartu/kolom
   useEffect(() => {
     let lastSpawn = 0;
 
@@ -39,7 +48,7 @@ export default function ControlNav() {
         const bubble = document.createElement("span");
         bubble.className = "kau-bubble-particle";
 
-        const size = Math.floor(Math.random() * 12) + 8; // 8px - 20px
+        const size = Math.floor(Math.random() * 12) + 8;
         const driftX = (Math.random() - 0.5) * 36;
         const offsetX = (Math.random() - 0.5) * 18;
         const offsetY = (Math.random() - 0.5) * 14;
@@ -141,6 +150,19 @@ export default function ControlNav() {
               </Link>
             );
           })}
+
+          {isAdmin && (
+            <Link
+              href="/admin-paket"
+              className={`rounded-xl px-3 py-1.5 text-xs font-bold transition sm:text-sm ${
+                pathname?.startsWith("/admin-paket")
+                  ? "bg-amber-400 text-slate-950 shadow-sm"
+                  : "border border-amber-500/40 bg-amber-500/10 text-amber-400 hover:bg-amber-500/20"
+              }`}
+            >
+              👑 Izin & Sewa
+            </Link>
+          )}
 
           <button
             type="button"

@@ -1,8 +1,20 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import AuthGuard from "../../src/components/AuthGuard";
+import ControlNav from "../../src/components/ControlNav";
 import { supabase } from "../../src/lib/supabase";
+
+interface UserAccessRecord {
+  user_id: string;
+  email: string;
+  full_name: string | null;
+  is_approved: boolean;
+  plan_name: string | null;
+  expires_at: string | null;
+  created_at: string;
+}
 
 interface SubscriptionPlan {
   id: string;
@@ -26,7 +38,12 @@ interface WorkspaceTenant {
   created_at: string;
 }
 
+const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.trim().toLowerCase();
+
 export default function AdminPaketPage() {
+  const router = useRouter();
+  const [authorizedAdmin, setAuthorizedAdmin] = useState(false);
+  const [users, setUsers] = useState<UserAccessRecord[]>([]);
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [workspaces, setWorkspaces] = useState<WorkspaceTenant[]>([]);
   const [loading, setLoading] = useState(true);
@@ -35,7 +52,20 @@ export default function AdminPaketPage() {
 
   async function loadAllData() {
     setLoading(true);
-    const [planRes, wsRes] = await Promise.all([
+    const { data: authData } = await supabase.auth.getUser();
+    const currentEmail = (authData.user?.email ?? "").toLowerCase();
+
+    if (ADMIN_EMAIL && currentEmail !== ADMIN_EMAIL) {
+      router.replace("/office");
+      return;
+    }
+    setAuthorizedAdmin(true);
+
+    const [userRes, planRes, wsRes] = await Promise.all([
+      supabase
+        .from("user_access")
+        .select("*")
+        .order("created_at", { ascending: false }),
       supabase
         .from("subscription_plans")
         .select("*")
@@ -46,6 +76,7 @@ export default function AdminPaketPage() {
         .order("created_at", { ascending: false }),
     ]);
 
+    if (userRes.data) setUsers(userRes.data as UserAccessRecord[]);
     if (planRes.data) setPlans(planRes.data as SubscriptionPlan[]);
     if (wsRes.data) setWorkspaces(wsRes.data as WorkspaceTenant[]);
     setLoading(false);
@@ -53,7 +84,61 @@ export default function AdminPaketPage() {
 
   useEffect(() => {
     void loadAllData();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function approveAndExtendUser(
+    user: UserAccessRecord,
+    daysToAdd: number,
+    planLabel: string
+  ) {
+    setSavingId(user.user_id);
+    setStatusMsg(null);
+
+    const currentExpiry = user.expires_at ? new Date(user.expires_at) : new Date();
+    const baseDate = currentExpiry > new Date() ? currentExpiry : new Date();
+    baseDate.setDate(baseDate.getDate() + daysToAdd);
+
+    const { error } = await supabase
+      .from("user_access")
+      .update({
+        is_approved: true,
+        plan_name: planLabel,
+        expires_at: baseDate.toISOString(),
+      })
+      .eq("user_id", user.user_id);
+
+    setSavingId(null);
+    if (error) {
+      setStatusMsg(`Gagal mengizinkan ${user.email}: ${error.message}`);
+    } else {
+      setStatusMsg(
+        `Akses ${user.email} (${planLabel}) DIIZINKAN hingga ${baseDate.toLocaleDateString(
+          "id-ID",
+          { day: "2-digit", month: "short", year: "numeric" }
+        )}!`
+      );
+      void loadAllData();
+    }
+  }
+
+  async function blockUserAccess(user: UserAccessRecord) {
+    setSavingId(user.user_id);
+    setStatusMsg(null);
+
+    const { error } = await supabase
+      .from("user_access")
+      .update({ is_approved: false })
+      .eq("user_id", user.user_id);
+
+    setSavingId(null);
+    if (error) {
+      setStatusMsg(`Gagal memblokir ${user.email}: ${error.message}`);
+    } else {
+      setStatusMsg(`Akses login ${user.email} dinonaktifkan.`);
+      void loadAllData();
+    }
+  }
 
   function updateLocalPlan(
     id: string,
@@ -88,10 +173,7 @@ export default function AdminPaketPage() {
     }
   }
 
-  async function activateWorkspace(
-    ws: WorkspaceTenant,
-    daysToAdd: number
-  ) {
+  async function activateWorkspace(ws: WorkspaceTenant, daysToAdd: number) {
     setSavingId(ws.id);
     setStatusMsg(null);
 
@@ -131,42 +213,53 @@ export default function AdminPaketPage() {
 
     setSavingId(null);
     if (!error) {
-      setStatusMsg(`Akses "${ws.brand_name}" dinonaktifkan (Expired).`);
+      setStatusMsg(`Akses "${ws.brand_name}" dinonaktifkan.`);
       void loadAllData();
     }
   }
 
+  if (!authorizedAdmin && loading) {
+    return (
+      <AuthGuard>
+        <div className="min-h-screen bg-[#03050b] flex items-center justify-center text-sm text-slate-400">
+          Memverifikasi hak akses Super-Admin...
+        </div>
+      </AuthGuard>
+    );
+  }
+
   return (
     <AuthGuard>
-      <main className="min-h-screen bg-[#03050b] px-4 py-8 text-slate-100 sm:px-6">
-        <div className="mx-auto max-w-6xl space-y-8">
+      <div className="min-h-screen bg-[#03050b] text-slate-100">
+        <ControlNav />
+        <main className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
           <div className="flex flex-wrap items-center justify-between gap-4 border-b border-amber-500/20 pb-5">
             <div>
               <span className="rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                Super-Admin KAU SaaS
+                Pusat Kendali Super-Admin
               </span>
               <h1 className="mt-2 text-2xl font-extrabold text-white">
-                Manajemen Harga Paket Sewa &amp; Penyewa Kantor 3D
+                Perizinan Pengguna (.APK / .EXE) &amp; Manajemen Sewa
               </h1>
               <p className="text-xs text-slate-400">
-                Atur nominal sewa bulanan/tahunan secara bebas dan aktifkan
-                akses pelanggan setelah pembayaran diterima.
+                Setujui pengguna baru yang mendaftar, perpanjang masa sewa (+7 / +30 / +365 hari), atau atur tarif sewa langsung dari sini.
               </p>
             </div>
             <div className="flex gap-2">
+              <button
+                type="button"
+                onClick={() => void loadAllData()}
+                className="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-amber-400/50"
+              >
+                🔄 Muat Ulang Data
+              </button>
               <a
                 href="/sewa"
                 target="_blank"
                 rel="noreferrer"
                 className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-3.5 py-2 text-xs font-semibold text-amber-200 hover:bg-amber-500/20"
               >
-                🔗 Lihat Halaman Publik /sewa
-              </a>
-              <a
-                href="/office"
-                className="rounded-xl border border-slate-700 bg-slate-900 px-3.5 py-2 text-xs font-medium text-slate-200 hover:border-amber-400/50"
-              >
-                🏢 Kembali ke KAU Tower
+                🔗 Halaman Publik /sewa
               </a>
             </div>
           </div>
@@ -177,10 +270,142 @@ export default function AdminPaketPage() {
             </div>
           )}
 
-          {/* BAGIAN 1: ATUR HARGA PAKET SEWA */}
+          {/* BAGIAN 1: PERIZINAN AKUN PENGGUNA APLIKASI (.APK / .EXE / WEB) */}
+          <section className="space-y-4">
+            <div className="flex items-center justify-between">
+              <h2 className="text-base font-bold text-white">
+                1. Daftar Akun Pengguna &amp; Perizinan Masuk ({users.length})
+              </h2>
+              <span className="text-xs text-slate-400">
+                Pengguna baru otomatis muncul di sini saat pertama kali login
+              </span>
+            </div>
+
+            {users.length === 0 ? (
+              <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-xs text-slate-400">
+                Belum ada pengguna lain yang mengajukan akses login.
+              </div>
+            ) : (
+              <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/75">
+                <table className="w-full text-left text-xs">
+                  <thead className="border-b border-slate-800 bg-slate-950 text-slate-400">
+                    <tr>
+                      <th className="px-4 py-3">Email Pengguna</th>
+                      <th className="px-4 py-3">Status Izin</th>
+                      <th className="px-4 py-3">Paket</th>
+                      <th className="px-4 py-3">Masa Berlaku</th>
+                      <th className="px-4 py-3 text-right">Kontrol Izin &amp; Sewa</th>
+                    </tr>
+                  </thead>
+                  <tbody className="divide-y divide-slate-800">
+                    {users.map((u) => {
+                      const isExpired =
+                        u.expires_at &&
+                        new Date(u.expires_at).getTime() < Date.now();
+                      const activeNow = u.is_approved && !isExpired;
+
+                      return (
+                        <tr key={u.user_id} className="hover:bg-slate-900">
+                          <td className="px-4 py-3 font-semibold text-white">
+                            {u.email}
+                            <div className="text-[10px] font-normal text-slate-400">
+                              Daftar:{" "}
+                              {new Date(u.created_at).toLocaleDateString("id-ID")}
+                            </div>
+                          </td>
+                          <td className="px-4 py-3">
+                            <span
+                              className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
+                                activeNow
+                                  ? "bg-emerald-500/20 text-emerald-300"
+                                  : isExpired
+                                  ? "bg-rose-500/20 text-rose-300"
+                                  : "bg-amber-500/20 text-amber-300"
+                              }`}
+                            >
+                              {activeNow
+                                ? "Diizinkan"
+                                : isExpired
+                                ? "Masa Sewa Habis"
+                                : "Menunggu Izin"}
+                            </span>
+                          </td>
+                          <td className="px-4 py-3 text-amber-300">
+                            {u.plan_name || "Starter"}
+                          </td>
+                          <td className="px-4 py-3 text-slate-300">
+                            {u.expires_at
+                              ? new Date(u.expires_at).toLocaleDateString(
+                                  "id-ID",
+                                  {
+                                    day: "2-digit",
+                                    month: "short",
+                                    year: "numeric",
+                                  }
+                                )
+                              : "-"}
+                          </td>
+                          <td className="px-4 py-3 text-right">
+                            <div className="flex flex-wrap justify-end gap-1.5">
+                              <button
+                                type="button"
+                                disabled={savingId === u.user_id}
+                                onClick={() =>
+                                  void approveAndExtendUser(u, 7, "Trial 7 Hari")
+                                }
+                                className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] font-semibold text-slate-200 hover:bg-slate-700"
+                              >
+                                Trial +7 Hari
+                              </button>
+                              <button
+                                type="button"
+                                disabled={savingId === u.user_id}
+                                onClick={() =>
+                                  void approveAndExtendUser(u, 30, "Pro Bulanan")
+                                }
+                                className="rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-emerald-400"
+                              >
+                                Izinkan +30 Hari
+                              </button>
+                              <button
+                                type="button"
+                                disabled={savingId === u.user_id}
+                                onClick={() =>
+                                  void approveAndExtendUser(
+                                    u,
+                                    365,
+                                    "VIP Tahunan"
+                                  )
+                                }
+                                className="rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-300"
+                              >
+                                +1 Tahun
+                              </button>
+                              {u.is_approved && (
+                                <button
+                                  type="button"
+                                  disabled={savingId === u.user_id}
+                                  onClick={() => void blockUserAccess(u)}
+                                  className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-[11px] text-rose-200 hover:bg-rose-500/20"
+                                >
+                                  Blokir
+                                </button>
+                              )}
+                            </div>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
+              </div>
+            )}
+          </section>
+
+          {/* BAGIAN 2: ATUR HARGA PAKET SEWA */}
           <section className="space-y-4">
             <h2 className="text-base font-bold text-white">
-              1. Pengaturan Harga Paket Langganan (Bulanan &amp; Tahunan)
+              2. Pengaturan Harga Paket Langganan (Bulanan &amp; Tahunan)
             </h2>
             {loading ? (
               <p className="text-xs text-slate-400">Memuat paket...</p>
@@ -281,27 +506,21 @@ export default function AdminPaketPage() {
             )}
           </section>
 
-          {/* BAGIAN 2: DAFTAR PENYEWA & AKTIVASI MASA AKTIF */}
-          <section className="space-y-4">
-            <h2 className="text-base font-bold text-white">
-              2. Daftar Penyewa Kantor 3D &amp; Status Masa Aktif ({workspaces.length})
-            </h2>
-
-            {workspaces.length === 0 ? (
-              <div className="rounded-2xl border border-dashed border-slate-800 p-8 text-center text-xs text-slate-400">
-                Belum ada penyewa yang mendaftar dari halaman /sewa.
-              </div>
-            ) : (
+          {/* BAGIAN 3: DAFTAR WORKSPACE PENYEWA KANTOR 3D */}
+          {workspaces.length > 0 && (
+            <section className="space-y-4">
+              <h2 className="text-base font-bold text-white">
+                3. Daftar Workspace dari Halaman /sewa ({workspaces.length})
+              </h2>
               <div className="overflow-x-auto rounded-2xl border border-slate-800 bg-slate-900/75">
                 <table className="w-full text-left text-xs">
                   <thead className="border-b border-slate-800 bg-slate-950 text-slate-400">
                     <tr>
                       <th className="px-4 py-3">Brand / Kantor</th>
                       <th className="px-4 py-3">Pemilik &amp; Email</th>
-                      <th className="px-4 py-3">Paket</th>
                       <th className="px-4 py-3">Status</th>
                       <th className="px-4 py-3">Berlaku Sampai</th>
-                      <th className="px-4 py-3 text-right">Aksi Aktivasi</th>
+                      <th className="px-4 py-3 text-right">Aksi</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-slate-800">
@@ -309,9 +528,6 @@ export default function AdminPaketPage() {
                       <tr key={ws.id} className="hover:bg-slate-900">
                         <td className="px-4 py-3 font-bold text-white">
                           {ws.brand_name}
-                          <div className="text-[10px] font-normal text-slate-400">
-                            /{ws.slug}
-                          </div>
                         </td>
                         <td className="px-4 py-3">
                           <div className="text-slate-200">{ws.owner_name}</div>
@@ -319,52 +535,25 @@ export default function AdminPaketPage() {
                             {ws.owner_email}
                           </div>
                         </td>
-                        <td className="px-4 py-3 text-amber-300">
-                          {ws.plan_id || "-"}
-                        </td>
-                        <td className="px-4 py-3">
-                          <span
-                            className={`rounded-full px-2.5 py-0.5 text-[10px] font-bold uppercase ${
-                              ws.subscription_status === "active"
-                                ? "bg-emerald-500/20 text-emerald-300"
-                                : ws.subscription_status === "trial"
-                                ? "bg-amber-500/20 text-amber-300"
-                                : "bg-rose-500/20 text-rose-300"
-                            }`}
-                          >
-                            {ws.subscription_status}
-                          </span>
+                        <td className="px-4 py-3 text-amber-300 uppercase">
+                          {ws.subscription_status}
                         </td>
                         <td className="px-4 py-3 text-slate-300">
-                          {new Date(ws.expires_at).toLocaleDateString("id-ID", {
-                            day: "2-digit",
-                            month: "short",
-                            year: "numeric",
-                          })}
+                          {new Date(ws.expires_at).toLocaleDateString("id-ID")}
                         </td>
                         <td className="px-4 py-3 text-right">
-                          <div className="flex flex-wrap justify-end gap-1.5">
+                          <div className="flex justify-end gap-1.5">
                             <button
                               type="button"
-                              disabled={savingId === ws.id}
                               onClick={() => void activateWorkspace(ws, 30)}
-                              className="rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-emerald-400"
+                              className="rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-slate-950"
                             >
                               +30 Hari
                             </button>
                             <button
                               type="button"
-                              disabled={savingId === ws.id}
-                              onClick={() => void activateWorkspace(ws, 365)}
-                              className="rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-300"
-                            >
-                              +1 Tahun
-                            </button>
-                            <button
-                              type="button"
-                              disabled={savingId === ws.id}
                               onClick={() => void suspendWorkspace(ws)}
-                              className="rounded-lg border border-rose-500/40 bg-rose-500/10 px-2 py-1 text-[11px] text-rose-200 hover:bg-rose-500/20"
+                              className="rounded-lg border border-rose-500/40 px-2 py-1 text-[11px] text-rose-200"
                             >
                               Nonaktifkan
                             </button>
@@ -375,10 +564,10 @@ export default function AdminPaketPage() {
                   </tbody>
                 </table>
               </div>
-            )}
-          </section>
-        </div>
-      </main>
+            </section>
+          )}
+        </main>
+      </div>
     </AuthGuard>
   );
 }

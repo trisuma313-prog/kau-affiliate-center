@@ -1,9 +1,9 @@
-"use client";
+﻿"use client";
 
 import { useState } from "react";
 
 const SOURCES = [
-  { key: "wa", label: "WhatsApp" },
+  { key: "wa", label: "Status WA" },
   { key: "tiktok", label: "TikTok" },
   { key: "ig", label: "Instagram" },
   { key: "fb", label: "Facebook" },
@@ -12,17 +12,20 @@ const SOURCES = [
 
 export default function CopyLinkButtons({
   productId,
+  affiliateUrl,
   campaign = "default",
 }: {
   productId: number;
+  affiliateUrl?: string;
   campaign?: string;
 }) {
   const [copied, setCopied] = useState<string | null>(null);
 
   async function copy(src: string) {
+    const cleanDirect = (affiliateUrl || "").trim();
     const base =
       process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
-    const link = `${base}/go/${productId}?src=${src}&campaign=${campaign}`;
+    const link = cleanDirect || `${base}/go/${productId}?src=${src}&campaign=${campaign}`;
     try {
       await navigator.clipboard.writeText(link);
       setCopied(src);

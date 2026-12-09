@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
@@ -17,12 +17,8 @@ function safeImage(url?: string | null): string | null {
   return `https://${t}`;
 }
 
-function siteBase(): string {
-  return process.env.NEXT_PUBLIC_SITE_URL || window.location.origin;
-}
-
-function trackedLink(id: string | number, src: string): string {
-  return `${siteBase()}/go/${id}?src=${src}`;
+function directAffiliateLink(product: Product): string {
+  return (product.affiliate_url || "").trim();
 }
 
 function buildPromoCaption(product: Product, link: string): string {
@@ -93,7 +89,7 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
         <div>
           <h2 className="text-2xl font-bold">🛍️ Katalog Rekomendasi Affiliate</h2>
           <p className="text-sm text-slate-400 mt-0.5">
-            Klik produk untuk melihat promo, atau salin link/caption untuk dibagikan.
+            Salin link asli Shopee/Marketplace untuk status WhatsApp agar gambar pratinjau produk otomatis tampil.
           </p>
         </div>
 
@@ -153,6 +149,7 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
         <div className="grid md:grid-cols-2 gap-4">
           {filteredProducts.map((product) => {
             const available = hasUrl(product.affiliate_url);
+            const directUrl = directAffiliateLink(product);
             const img = safeImage(product.image_url);
             const isLinkCopied =
               copiedState?.id === product.id && copiedState.type === "link";
@@ -203,29 +200,24 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
                 <div className="flex flex-wrap items-center gap-2 pt-1">
                   {available ? (
                     <>
-                      {/* <a> biasa (bukan Link) agar tidak diprefetch dan menghitung klik palsu */}
                       <a
-                        href={`/go/${product.id}?src=catalog`}
+                        href={directUrl}
                         target="_blank"
                         rel="noopener noreferrer nofollow"
                         className="flex-1 min-w-[160px] text-center bg-orange-500 hover:bg-orange-600 transition-colors py-2.5 px-3 rounded-lg text-sm font-semibold"
                       >
-                        🛒 Lihat Produk
+                        🛒 Buka Link Asli
                       </a>
 
                       <button
                         type="button"
                         onClick={() =>
-                          copyText(
-                            product.id,
-                            "link",
-                            trackedLink(product.id, "share")
-                          )
+                          copyText(product.id, "link", directUrl)
                         }
                         className="bg-slate-700 hover:bg-slate-600 transition-colors py-2.5 px-3 rounded-lg text-xs font-semibold shrink-0"
-                        title="Salin link produk"
+                        title="Salin link asli Shopee/Marketplace"
                       >
-                        {isLinkCopied ? "✅ Link" : "📋 Link"}
+                        {isLinkCopied ? "✅ Link Asli" : "📋 Link Asli"}
                       </button>
 
                       <button
@@ -234,16 +226,13 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
                           copyText(
                             product.id,
                             "caption",
-                            buildPromoCaption(
-                              product,
-                              trackedLink(product.id, "share")
-                            )
+                            buildPromoCaption(product, directUrl)
                           )
                         }
                         className="bg-indigo-600 hover:bg-indigo-500 transition-colors py-2.5 px-3 rounded-lg text-xs font-semibold shrink-0"
-                        title="Salin caption promosi lengkap + link"
+                        title="Salin caption promosi + link asli"
                       >
-                        {isCaptionCopied ? "✅ Caption" : "📣 Caption"}
+                        {isCaptionCopied ? "✅ Caption" : "📢 Caption"}
                       </button>
                     </>
                   ) : (

@@ -1,9 +1,10 @@
-"use client";
+﻿"use client";
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
-import { useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
+import { uploadProductImage } from "../lib/uploadProductImage";
 
 interface ProductRecord {
   id: number;
@@ -40,6 +41,8 @@ export default function EditProductForm() {
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  const [uploadingImg, setUploadingImg] = useState(false);
+  const [generatingAi, setGeneratingAi] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
@@ -50,6 +53,7 @@ export default function EditProductForm() {
   const [commissionInput, setCommissionInput] = useState("");
   const [affiliateUrl, setAffiliateUrl] = useState("");
   const [imageUrl, setImageUrl] = useState("");
+  const [aiPrompt, setAiPrompt] = useState("");
   const [description, setDescription] = useState("");
   const [isActive, setIsActive] = useState(true);
 
@@ -106,6 +110,56 @@ export default function EditProductForm() {
     };
   }, [productId]);
 
+  async function handleFileUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setUploadingImg(true);
+
+    try {
+      const publicUrl = await uploadProductImage(file);
+      setImageUrl(publicUrl);
+      setSuccessMsg("Foto dari perangkat berhasil diunggah permanen ke katalog.");
+    } catch (err) {
+      setErrorMsg(err instanceof Error ? err.message : "Gagal mengunggah gambar.");
+    } finally {
+      setUploadingImg(false);
+      e.target.value = "";
+    }
+  }
+
+  function fillSuggestedPrompt() {
+    const subject = name.trim() || "produk e-commerce";
+    const cat = category.trim() ? `, kategori ${category.trim()}` : "";
+    setAiPrompt(
+      `Foto produk studio komersial ${subject}${cat}, objek utama fokus di tengah, pencahayaan lembut terang, latar meja estetik bersih, tajam HD, tanpa teks atau watermark`
+    );
+  }
+
+  async function handleGenerateAiImage() {
+    const promptText = aiPrompt.trim() || name.trim();
+    if (!promptText) {
+      setErrorMsg("Isi nama produk atau tulis prompt gambar AI terlebih dahulu.");
+      return;
+    }
+
+    setErrorMsg(null);
+    setSuccessMsg(null);
+    setGeneratingAi(true);
+
+    try {
+      const encoded = encodeURIComponent(promptText);
+      const seed = Math.floor(Math.random() * 999999);
+      const generatedUrl = `https://image.pollinations.ai/prompt/${encoded}?width=800&height=800&nologo=true&seed=${seed}`;
+      setImageUrl(generatedUrl);
+      setSuccessMsg("Gambar AI berhasil dibuat sesuai prompt Anda. Klik Simpan jika sudah cocok.");
+    } finally {
+      setGeneratingAi(false);
+    }
+  }
+
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
     e.preventDefault();
     setErrorMsg(null);
@@ -150,7 +204,7 @@ export default function EditProductForm() {
       return;
     }
 
-    setSuccessMsg("✓ Perubahan produk berhasil disimpan ke database.");
+    setSuccessMsg("Perubahan produk berhasil disimpan ke database.");
     setTimeout(() => {
       router.push("/products");
       router.refresh();
@@ -184,6 +238,14 @@ export default function EditProductForm() {
     router.refresh();
   }
 
+  if (loading) {
+    return (
+      <main className="mx-auto max-w-4xl px-4 py-12 text-center text-sm text-slate-400">
+        Memuat data produk...
+      </main>
+    );
+  }
+
   return (
     <main className="mx-auto max-w-4xl space-y-6 px-4 py-8 sm:px-6">
       <div className="flex flex-col justify-between gap-4 border-b border-slate-800/80 pb-6 sm:flex-row sm:items-end">
@@ -195,7 +257,7 @@ export default function EditProductForm() {
             Edit Produk
           </h1>
           <p className="text-sm text-slate-400">
-            Perbarui detail produk, harga, tautan afiliasi, dan gambar etalase.
+            Perbarui detail produk, tautan afiliasi asli, dan gambar etalase.
           </p>
         </div>
 
@@ -203,182 +265,226 @@ export default function EditProductForm() {
           href="/products"
           className="self-start rounded-xl border border-slate-700 bg-slate-900/90 px-4 py-2 text-xs font-semibold text-slate-200 transition hover:border-amber-400/40 hover:bg-slate-800 sm:self-auto"
         >
-          ← Kembali ke Daftar Produk
+          ← Kembali ke Katalog
         </Link>
       </div>
 
       {errorMsg && (
-        <div className="rounded-2xl border border-rose-500/30 bg-rose-500/10 px-4 py-3 text-sm text-rose-300">
+        <div className="rounded-2xl border border-rose-500/40 bg-rose-950/50 px-4 py-3 text-sm text-rose-200">
           {errorMsg}
         </div>
       )}
 
       {successMsg && (
-        <div className="rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+        <div className="rounded-2xl border border-emerald-500/40 bg-emerald-950/50 px-4 py-3 text-sm text-emerald-200">
           {successMsg}
         </div>
       )}
 
-      {loading ? (
-        <div className="rounded-3xl border border-slate-800/80 bg-slate-900/50 p-8 text-center text-sm text-slate-400">
-          Memuat data produk...
-        </div>
-      ) : (
-        <form onSubmit={handleSubmit} className={cardClass}>
+      <form onSubmit={handleSubmit} className="space-y-6">
+        <section className={cardClass}>
           <div className="grid gap-4 sm:grid-cols-2">
             <div className="space-y-1.5 sm:col-span-2">
-              <label className={labelClass} htmlFor="product-name">
-                Nama Produk *
-              </label>
+              <label className={labelClass}>Nama Produk *</label>
               <input
-                id="product-name"
                 type="text"
-                required
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="Contoh: Chopper Listrik Mini Serbaguna"
                 className={fieldClass}
+                placeholder="Contoh: Cetakan Sosis Stainless Food Grade"
+                required
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className={labelClass} htmlFor="product-category">
-                Kategori
-              </label>
+              <label className={labelClass}>Kategori</label>
               <input
-                id="product-category"
                 type="text"
                 value={category}
                 onChange={(e) => setCategory(e.target.value)}
-                placeholder="Contoh: Perlengkapan Dapur"
                 className={fieldClass}
+                placeholder="Dapur / Elektronik / Fashion"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className={labelClass} htmlFor="product-marketplace">
-                Marketplace
-              </label>
-              <select
-                id="product-marketplace"
+              <label className={labelClass}>Marketplace</label>
+              <input
+                type="text"
                 value={marketplace}
                 onChange={(e) => setMarketplace(e.target.value)}
                 className={fieldClass}
-              >
-                <option value="Shopee">Shopee</option>
-                <option value="TikTok Shop">TikTok Shop</option>
-                <option value="Tokopedia">Tokopedia</option>
-                <option value="Lazada">Lazada</option>
-                <option value="Lainnya">Lainnya</option>
-              </select>
+                placeholder="Shopee"
+              />
             </div>
 
             <div className="space-y-1.5">
-              <label className={labelClass} htmlFor="product-price">
-                Harga (Rp)
-              </label>
+              <label className={labelClass}>Harga Produk (Rp)</label>
               <input
-                id="product-price"
                 type="text"
-                inputMode="numeric"
                 value={priceInput}
                 onChange={(e) => setPriceInput(e.target.value)}
-                placeholder="Contoh: 85000"
                 className={fieldClass}
+                placeholder="35000"
               />
             </div>
 
             <div className="space-y-1.5">
-              <label className={labelClass} htmlFor="product-commission">
-                Estimasi Komisi (%)
-              </label>
+              <label className={labelClass}>Estimasi Komisi (%)</label>
               <input
-                id="product-commission"
                 type="text"
-                inputMode="decimal"
                 value={commissionInput}
                 onChange={(e) => setCommissionInput(e.target.value)}
-                placeholder="Contoh: 10"
                 className={fieldClass}
+                placeholder="5"
               />
             </div>
 
             <div className="space-y-1.5 sm:col-span-2">
-              <label className={labelClass} htmlFor="product-affiliate-url">
-                Tautan Afiliasi Tujuan *
+              <label className={labelClass}>
+                Link Affiliate Asli (Shopee / Marketplace) *
               </label>
               <input
-                id="product-affiliate-url"
                 type="url"
-                required
                 value={affiliateUrl}
                 onChange={(e) => setAffiliateUrl(e.target.value)}
+                className={fieldClass}
                 placeholder="https://s.shopee.co.id/..."
-                className={fieldClass}
+                required
               />
-            </div>
-
-            <div className="space-y-1.5 sm:col-span-2">
-              <label className={labelClass} htmlFor="product-image-url">
-                URL Gambar Produk (Opsional)
-              </label>
-              <input
-                id="product-image-url"
-                type="text"
-                value={imageUrl}
-                onChange={(e) => setImageUrl(e.target.value)}
-                placeholder="https://... atau data:image/jpeg;base64,..."
-                className={fieldClass}
-              />
-            </div>
-
-            <div className="space-y-1.5 sm:col-span-2">
-              <label className={labelClass} htmlFor="product-description">
-                Deskripsi / Keunggulan Produk
-              </label>
-              <textarea
-                id="product-description"
-                rows={4}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder="Tuliskan ringkasan fungsi, ukuran, atau keunggulan produk..."
-                className={fieldClass}
-              />
+              <p className="text-xs text-slate-400">
+                Link ini disimpan dan dibagikan persis apa adanya tanpa diubah ke /go/ agar pratinjau gambar Shopee muncul di Status WhatsApp.
+              </p>
             </div>
           </div>
+        </section>
 
-          <div className="flex flex-wrap items-center justify-between gap-4 border-t border-slate-800/80 pt-4">
-            <label className="flex cursor-pointer items-center gap-2.5 text-sm text-slate-300">
+        <section className={cardClass}>
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 className="text-sm font-semibold text-white">
+                Gambar Produk (Upload Perangkat atau Generator AI Editable)
+              </h2>
+              <p className="text-xs text-slate-400">
+                Pilih foto dari galeri/folder perangkat, atau edit prompt AI secara manual lalu klik Generate.
+              </p>
+            </div>
+
+            <label className="cursor-pointer rounded-xl bg-amber-500 px-4 py-2 text-xs font-bold text-slate-950 transition hover:bg-amber-400">
+              {uploadingImg ? "Mengunggah..." : "📁 Pilih Foto dari Perangkat"}
               <input
-                type="checkbox"
-                checked={isActive}
-                onChange={(e) => setIsActive(e.target.checked)}
-                className="h-4 w-4 accent-amber-400"
+                type="file"
+                accept="image/*"
+                onChange={handleFileUpload}
+                disabled={uploadingImg}
+                className="hidden"
               />
-              Tampilkan produk di etalase aktif
             </label>
+          </div>
 
-            <div className="flex flex-wrap items-center gap-2.5">
-              <button
-                type="button"
-                disabled={deleting || saving}
-                onClick={handleDelete}
-                className="rounded-xl border border-rose-500/40 bg-rose-500/10 px-4 py-2.5 text-xs font-semibold text-rose-300 transition hover:bg-rose-500/20 disabled:opacity-50"
-              >
-                {deleting ? "Menghapus..." : "Hapus Produk"}
-              </button>
+          <div className="grid gap-4 sm:grid-cols-[140px_1fr] items-start">
+            <div className="h-36 w-36 overflow-hidden rounded-2xl border border-slate-700 bg-slate-900 flex items-center justify-center">
+              {imageUrl ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img
+                  src={imageUrl}
+                  alt={name || "Preview"}
+                  className="h-full w-full object-cover"
+                />
+              ) : (
+                <span className="text-xs text-slate-500 text-center px-2">
+                  Belum ada gambar
+                </span>
+              )}
+            </div>
 
-              <button
-                type="submit"
-                disabled={saving || deleting}
-                className="rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-5 py-2.5 text-xs font-semibold text-slate-950 shadow-lg shadow-amber-500/20 transition hover:opacity-95 disabled:opacity-50"
-              >
-                {saving ? "Menyimpan..." : "Simpan Perubahan"}
-              </button>
+            <div className="space-y-3">
+              <div className="space-y-1.5">
+                <label className={labelClass}>URL Gambar Aktif (Tersimpan)</label>
+                <input
+                  type="text"
+                  value={imageUrl}
+                  onChange={(e) => setImageUrl(e.target.value)}
+                  className={fieldClass}
+                  placeholder="Otomatis terisi saat upload foto atau tempel URL gambar..."
+                />
+              </div>
+
+              <div className="space-y-1.5 rounded-2xl border border-slate-800 bg-slate-950/60 p-3">
+                <div className="flex items-center justify-between gap-2">
+                  <label className={labelClass}>
+                    Prompt Gambar Studio AI (Opsional & Bebas Diedit)
+                  </label>
+                  <button
+                    type="button"
+                    onClick={fillSuggestedPrompt}
+                    className="text-[11px] font-medium text-amber-400 hover:underline"
+                  >
+                    Isi Saran Prompt dari Nama Produk
+                  </button>
+                </div>
+                <textarea
+                  rows={2}
+                  value={aiPrompt}
+                  onChange={(e) => setAiPrompt(e.target.value)}
+                  className={fieldClass}
+                  placeholder="Tulis detail bentuk, warna, bahan, dan latar produk yang diinginkan..."
+                />
+                <div className="flex justify-end">
+                  <button
+                    type="button"
+                    onClick={handleGenerateAiImage}
+                    disabled={generatingAi}
+                    className="rounded-xl border border-indigo-500/40 bg-indigo-600/20 px-3.5 py-1.5 text-xs font-semibold text-indigo-200 transition hover:bg-indigo-600/40 disabled:opacity-50"
+                  >
+                    {generatingAi ? "Membuat Gambar..." : "✨ Generate Gambar Sesuai Prompt"}
+                  </button>
+                </div>
+              </div>
             </div>
           </div>
-        </form>
-      )}
+
+          <div className="space-y-1.5">
+            <label className={labelClass}>Deskripsi / Keunggulan Produk</label>
+            <textarea
+              rows={3}
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+              className={fieldClass}
+              placeholder="Tuliskan poin keunggulan untuk caption promosi..."
+            />
+          </div>
+
+          <label className="flex items-center gap-2.5 text-sm text-slate-300 cursor-pointer">
+            <input
+              type="checkbox"
+              checked={isActive}
+              onChange={(e) => setIsActive(e.target.checked)}
+              className="h-4 w-4 rounded border-slate-700 bg-slate-900 text-amber-500"
+            />
+            Tampilkan produk ini di katalog aktif
+          </label>
+        </section>
+
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <button
+            type="button"
+            onClick={handleDelete}
+            disabled={deleting}
+            className="rounded-xl border border-rose-500/40 bg-rose-950/40 px-4 py-2.5 text-xs font-semibold text-rose-300 transition hover:bg-rose-900/60"
+          >
+            {deleting ? "Menghapus..." : "Hapus Produk"}
+          </button>
+
+          <button
+            type="submit"
+            disabled={saving || uploadingImg}
+            className="rounded-xl bg-amber-500 px-6 py-2.5 text-sm font-bold text-slate-950 transition hover:bg-amber-400 disabled:opacity-50"
+          >
+            {saving ? "Menyimpan..." : "Simpan Perubahan"}
+          </button>
+        </div>
+      </form>
     </main>
   );
 }

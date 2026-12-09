@@ -13,6 +13,23 @@ type PromoAngle =
 
 type LinkTargetMode = "catalog" | "marketplace";
 type StudioWorkMode = "single" | "multi";
+type SingleShareAction =
+  | "wa-status"
+  | "wa-chat"
+  | "fb-post"
+  | "fb-sharer"
+  | "ig"
+  | "tiktok"
+  | "tg"
+  | "native";
+type MultiShareAction =
+  | "multi-wa"
+  | "multi-fb"
+  | "multi-ig"
+  | "multi-tiktok"
+  | "multi-tg"
+  | "multi-native"
+  | "multi-links";
 
 interface StudioProduct {
   id: number;
@@ -43,6 +60,27 @@ const CHANNELS = [
   { key: "video", label: "Shopee Video" },
   { key: "catalog", label: "Etalase" },
   { key: "share", label: "Bagikan umum" },
+];
+
+const SINGLE_SHARE_OPTIONS: { value: SingleShareAction; label: string }[] = [
+  { value: "wa-status", label: "🟢 Status WA Polos (Salin & Buka)" },
+  { value: "wa-chat", label: "💬 Chat WhatsApp Langsung →" },
+  { value: "fb-post", label: "📘 Status / Post Facebook (Salin & Buka)" },
+  { value: "fb-sharer", label: "🔗 Sharer Facebook (Preview Kartu) →" },
+  { value: "ig", label: "📸 Instagram Story / Feed (Salin & Buka)" },
+  { value: "tiktok", label: "🎵 TikTok (Salin & Buka)" },
+  { value: "tg", label: "✈️ Telegram →" },
+  { value: "native", label: "📱 Share HP / Aplikasi Lain" },
+];
+
+const MULTI_SHARE_OPTIONS: { value: MultiShareAction; label: string }[] = [
+  { value: "multi-wa", label: "🟢 1-Klik Sebar ke WhatsApp (Status / Chat)" },
+  { value: "multi-fb", label: "📘 1-Klik Sebar ke Facebook / Status FB" },
+  { value: "multi-ig", label: "📸 1-Klik Sebar ke Instagram" },
+  { value: "multi-tiktok", label: "🎵 1-Klik Sebar ke TikTok" },
+  { value: "multi-tg", label: "✈️ Sebar ke Telegram →" },
+  { value: "multi-native", label: "📱 Share HP / Aplikasi Lain" },
+  { value: "multi-links", label: "🔗 Salin Daftar Link Saja" },
 ];
 
 const MAX_REASONABLE_PRICE = 1_000_000_000;
@@ -412,6 +450,12 @@ export default function AiStudioPage() {
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
   const [shareNotice, setShareNotice] = useState<string | null>(null);
 
+  // State Dropdown Bagikan Ringkas
+  const [singleShareAction, setSingleShareAction] =
+    useState<SingleShareAction>("wa-status");
+  const [multiShareAction, setMultiShareAction] =
+    useState<MultiShareAction>("multi-wa");
+
   // State Link Aktif Bisa Diedit & Disimpan
   const [editableLink, setEditableLink] = useState<string>("");
   const [isCustomLinkEdited, setIsCustomLinkEdited] = useState<boolean>(false);
@@ -464,7 +508,9 @@ export default function AiStudioPage() {
           const list = data as StudioProduct[];
           setProducts(list);
           setSelectedId((prev) => prev || String(list[0].id));
-          setMultiSelectedIds(list.slice(0, Math.min(3, list.length)).map((p) => p.id));
+          setMultiSelectedIds(
+            list.slice(0, Math.min(3, list.length)).map((p) => p.id)
+          );
           setPriceInput(
             list[0].price && list[0].price > 0
               ? formatRupiahDigits(list[0].price)
@@ -641,7 +687,9 @@ export default function AiStudioPage() {
       }
       setEditableLink(cleaned);
       setIsCustomLinkEdited(true);
-      setLinkNotice('✓ Link ditempel & dibersihkan. Klik "Simpan Link" untuk menyimpan.');
+      setLinkNotice(
+        '✓ Link ditempel & dibersihkan. Klik "Simpan Link" untuk menyimpan.'
+      );
     } catch {
       setLinkError(
         "Izin tempel otomatis ditolak browser—klik kolom link lalu tekan Ctrl+V / Tempel."
@@ -1214,6 +1262,116 @@ export default function AiStudioPage() {
     setTimeout(() => setShareNotice(null), 4000);
   }
 
+  async function executeSingleShareDropdown() {
+    if (!generated) return;
+    switch (singleShareAction) {
+      case "wa-status":
+        await handleWhatsAppStatusShare();
+        break;
+      case "wa-chat":
+        await copyText("single-share", generated.caption);
+        window.open(
+          generated.shareUrls.whatsappChat,
+          "_blank",
+          "noopener,noreferrer"
+        );
+        break;
+      case "fb-post":
+        await handleSocialAppShare({
+          key: "fb",
+          appLabel: "Facebook / Status FB",
+          targetUrl: "https://www.facebook.com/",
+          payloadText: generated.waStatusCopy,
+        });
+        break;
+      case "fb-sharer":
+        window.open(
+          generated.shareUrls.facebook,
+          "_blank",
+          "noopener,noreferrer"
+        );
+        break;
+      case "ig":
+        await handleSocialAppShare({
+          key: "ig",
+          appLabel: "Instagram (Story / Feed)",
+          targetUrl: "https://www.instagram.com/",
+          payloadText: `${generated.caption}\n${activeLink}`,
+        });
+        break;
+      case "tiktok":
+        await handleSocialAppShare({
+          key: "tiktok",
+          appLabel: "TikTok",
+          targetUrl: "https://www.tiktok.com/",
+          payloadText: `${generated.caption}\n${activeLink}`,
+        });
+        break;
+      case "tg":
+        window.open(
+          generated.shareUrls.telegram,
+          "_blank",
+          "noopener,noreferrer"
+        );
+        break;
+      case "native":
+        await handleNativeShare();
+        break;
+    }
+  }
+
+  async function executeMultiShareDropdown() {
+    if (!multiGenerated) return;
+    switch (multiShareAction) {
+      case "multi-wa":
+        await handleMultiOneClickShare({
+          key: "multi-share",
+          label: "WhatsApp (Status / Chat)",
+          targetUrl: multiGenerated.waShareUrl,
+          text: multiGenerated.plainWaCopy,
+        });
+        break;
+      case "multi-fb":
+        await handleMultiOneClickShare({
+          key: "multi-share",
+          label: "Facebook / Status FB",
+          targetUrl: "https://www.facebook.com/",
+          text: multiGenerated.plainWaCopy,
+        });
+        break;
+      case "multi-ig":
+        await handleMultiOneClickShare({
+          key: "multi-share",
+          label: "Instagram",
+          targetUrl: "https://www.instagram.com/",
+          text: multiGenerated.plainWaCopy,
+        });
+        break;
+      case "multi-tiktok":
+        await handleMultiOneClickShare({
+          key: "multi-share",
+          label: "TikTok",
+          targetUrl: "https://www.tiktok.com/",
+          text: multiGenerated.plainWaCopy,
+        });
+        break;
+      case "multi-tg":
+        window.open(
+          multiGenerated.tgShareUrl,
+          "_blank",
+          "noopener,noreferrer"
+        );
+        break;
+      case "multi-native":
+        await handleMultiNativeShare();
+        break;
+      case "multi-links":
+        await copyText("multi-share", multiGenerated.linksOnly);
+        setShareNotice("Daftar link produk saja sudah disalin ke clipboard!");
+        break;
+    }
+  }
+
   return (
     <AuthGuard>
       <div className="min-h-screen bg-[#05070f] text-slate-100">
@@ -1411,105 +1569,35 @@ export default function AiStudioPage() {
 
                 {multiGenerated ? (
                   <div className="space-y-3 border-t border-slate-800/80 pt-4">
-                    <p className="text-xs font-medium uppercase tracking-wider text-emerald-300">
-                      1-Klik Sebar ({multiSelectedProducts.length} Produk Terpilih)
-                    </p>
-                    <div className="flex flex-wrap gap-2.5">
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleMultiOneClickShare({
-                            key: "multi-wa",
-                            label: "WhatsApp (Status / Chat)",
-                            targetUrl: multiGenerated.waShareUrl,
-                            text: multiGenerated.plainWaCopy,
-                          })
+                    <label className="block text-xs font-medium uppercase tracking-wider text-emerald-300">
+                      Bagikan Koleksi ({multiSelectedProducts.length} Produk
+                      Terpilih)
+                    </label>
+                    <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                      <select
+                        value={multiShareAction}
+                        onChange={(e) =>
+                          setMultiShareAction(
+                            e.target.value as MultiShareAction
+                          )
                         }
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-4 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300"
+                        className={fieldClass}
                       >
-                        {copiedKey === "multi-wa"
-                          ? "✓ Disalin • Buka WA"
-                          : "🟢 1-Klik Sebar ke WA"}
-                      </button>
+                        {MULTI_SHARE_OPTIONS.map((opt) => (
+                          <option key={opt.value} value={opt.value}>
+                            {opt.label}
+                          </option>
+                        ))}
+                      </select>
 
                       <button
                         type="button"
-                        onClick={() =>
-                          handleMultiOneClickShare({
-                            key: "multi-fb",
-                            label: "Facebook / Status FB",
-                            targetUrl: "https://www.facebook.com/",
-                            text: multiGenerated.plainWaCopy,
-                          })
-                        }
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2.5 text-xs font-semibold text-white transition hover:bg-blue-500"
+                        onClick={executeMultiShareDropdown}
+                        className="shrink-0 rounded-xl bg-emerald-400 px-5 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300"
                       >
-                        {copiedKey === "multi-fb"
-                          ? "✓ Disalin • Buka FB"
-                          : "📘 1-Klik Sebar ke FB"}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleMultiOneClickShare({
-                            key: "multi-ig",
-                            label: "Instagram",
-                            targetUrl: "https://www.instagram.com/",
-                            text: multiGenerated.plainWaCopy,
-                          })
-                        }
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-pink-500 via-rose-500 to-amber-400 px-4 py-2.5 text-xs font-semibold text-slate-950 transition hover:opacity-95"
-                      >
-                        {copiedKey === "multi-ig"
-                          ? "✓ Disalin • Buka IG"
-                          : "📸 1-Klik ke IG"}
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          handleMultiOneClickShare({
-                            key: "multi-tiktok",
-                            label: "TikTok",
-                            targetUrl: "https://www.tiktok.com/",
-                            text: multiGenerated.plainWaCopy,
-                          })
-                        }
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-slate-600 bg-slate-900 px-4 py-2.5 text-xs font-semibold text-white transition hover:border-slate-500 hover:bg-slate-800"
-                      >
-                        {copiedKey === "multi-tiktok"
-                          ? "✓ Disalin • Buka TikTok"
-                          : "🎵 1-Klik ke TikTok"}
-                      </button>
-
-                      <a
-                        href={multiGenerated.tgShareUrl}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
-                      >
-                        Telegram →
-                      </a>
-
-                      <button
-                        type="button"
-                        onClick={handleMultiNativeShare}
-                        className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-2.5 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
-                      >
-                        📱 Share HP
-                      </button>
-
-                      <button
-                        type="button"
-                        onClick={() =>
-                          copyText("multi-links", multiGenerated.linksOnly)
-                        }
-                        className={copyBtn}
-                      >
-                        {copiedKey === "multi-links"
-                          ? "✓ Link Tersalin"
-                          : "Salin Link Saja"}
+                        {copiedKey === "multi-share"
+                          ? "✓ Tersalin & Dibuka"
+                          : "📤 Sebar Sekarang"}
                       </button>
                     </div>
 
@@ -1865,105 +1953,40 @@ export default function AiStudioPage() {
                   )}
                 </div>
 
+                {/* Dropdown Bagikan Ringkas */}
                 <div className="space-y-2.5 border-t border-slate-800/80 pt-4">
-                  <p className="text-xs font-medium uppercase tracking-wider text-slate-400">
-                    Bagikan ke Status WA, Kontak WA, FB, IG & TikTok
-                  </p>
-                  <div className="flex flex-wrap gap-2.5">
-                    <button
-                      type="button"
-                      onClick={handleWhatsAppStatusShare}
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-400 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300"
-                    >
-                      {copiedKey === "wa-status"
-                        ? "✓ Teks Polos Disalin • Buka WA"
-                        : "🟢 Status WA Polos (Salin & Buka)"}
-                    </button>
-
-                    <a
-                      href={generated.shareUrls.whatsappChat}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-2 text-xs font-semibold text-emerald-200 transition hover:bg-emerald-500/25"
-                    >
-                      Chat WA →
-                    </a>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleSocialAppShare({
-                          key: "fb",
-                          appLabel: "Facebook / Status FB",
-                          targetUrl: "https://www.facebook.com/",
-                          payloadText: generated.waStatusCopy,
-                        })
+                  <label className="block text-xs font-medium uppercase tracking-wider text-slate-400">
+                    Bagikan ke Status WA, Kontak WA, FB, IG &amp; TikTok
+                  </label>
+                  <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
+                    <select
+                      value={singleShareAction}
+                      onChange={(e) =>
+                        setSingleShareAction(
+                          e.target.value as SingleShareAction
+                        )
                       }
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-blue-600 px-4 py-2 text-xs font-semibold text-white transition hover:bg-blue-500"
+                      className={fieldClass}
                     >
-                      {copiedKey === "fb"
-                        ? "✓ Disalin • Buka FB"
-                        : "📘 Status / Post FB (Salin & Buka)"}
-                    </button>
-
-                    <a
-                      href={generated.shareUrls.facebook}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-blue-500/40 bg-blue-500/15 px-4 py-2 text-xs font-semibold text-blue-200 transition hover:bg-blue-500/25"
-                    >
-                      Sharer FB →
-                    </a>
+                      {SINGLE_SHARE_OPTIONS.map((opt) => (
+                        <option key={opt.value} value={opt.value}>
+                          {opt.label}
+                        </option>
+                      ))}
+                    </select>
 
                     <button
                       type="button"
-                      onClick={() =>
-                        handleSocialAppShare({
-                          key: "ig",
-                          appLabel: "Instagram (Story / Feed)",
-                          targetUrl: "https://www.instagram.com/",
-                          payloadText: `${generated.caption}\n${activeLink}`,
-                        })
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-gradient-to-r from-pink-500 via-rose-500 to-amber-400 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:opacity-95"
+                      onClick={executeSingleShareDropdown}
+                      className="shrink-0 rounded-xl bg-emerald-400 px-5 py-2.5 text-xs font-semibold text-slate-950 transition hover:bg-emerald-300"
                     >
-                      {copiedKey === "ig"
-                        ? "✓ Disalin • Buka IG"
-                        : "📸 IG Story / Feed (Salin & Buka)"}
-                    </button>
-
-                    <button
-                      type="button"
-                      onClick={() =>
-                        handleSocialAppShare({
-                          key: "tiktok",
-                          appLabel: "TikTok",
-                          targetUrl: "https://www.tiktok.com/",
-                          payloadText: `${generated.caption}\n${activeLink}`,
-                        })
-                      }
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-slate-600 bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:border-slate-500 hover:bg-slate-800"
-                    >
-                      {copiedKey === "tiktok"
-                        ? "✓ Disalin • Buka TikTok"
-                        : "🎵 TikTok (Salin & Buka)"}
-                    </button>
-
-                    <a
-                      href={generated.shareUrls.telegram}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="inline-flex items-center gap-1.5 rounded-xl bg-sky-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:bg-sky-400"
-                    >
-                      Telegram →
-                    </a>
-
-                    <button
-                      type="button"
-                      onClick={handleNativeShare}
-                      className="inline-flex items-center gap-1.5 rounded-xl border border-amber-400/40 bg-amber-500/15 px-4 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25"
-                    >
-                      📱 Share HP / Aplikasi Lain
+                      {copiedKey === "wa-status" ||
+                      copiedKey === "fb" ||
+                      copiedKey === "ig" ||
+                      copiedKey === "tiktok" ||
+                      copiedKey === "single-share"
+                        ? "✓ Disalin & Dibuka"
+                        : "📤 Bagikan Sekarang"}
                     </button>
                   </div>
                   {shareNotice && (

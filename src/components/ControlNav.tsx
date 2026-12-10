@@ -130,7 +130,7 @@ export default function ControlNav() {
           <span className="flex h-8 w-8 items-center justify-center rounded-xl bg-amber-400 font-extrabold text-slate-950 shadow-sm">
             K
           </span>
-          <span className="kau-brand-text">KAU Control Center</span>
+          <span className="kau-brand-text">KAU Affiliate Center</span>
         </Link>
 
         <nav className="flex flex-wrap items-center gap-1.5 sm:gap-2">
@@ -185,3 +185,4 @@ export default function ControlNav() {
     </header>
   );
 }
+

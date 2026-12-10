@@ -84,6 +84,29 @@ function Thumb({ url, name }: { url: string | null; name: string }) {
 }
 
 export default function ProductsPage() {
+  useEffect(() => {
+    const channel = supabase
+      .channel("kau-products-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "products" },
+        () => {
+          window.dispatchEvent(new Event("kau-refresh-products"));
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "clicks" },
+        () => {
+          window.dispatchEvent(new Event("kau-refresh-products"));
+        }
+      )
+      .subscribe();
+
+    return () => {
+      void supabase.removeChannel(channel);
+    };
+  }, []);
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -445,3 +468,4 @@ export default function ProductsPage() {
     </AuthGuard>
   );
 }
+

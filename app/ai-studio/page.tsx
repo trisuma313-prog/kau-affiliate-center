@@ -443,7 +443,7 @@ export default function AiStudioPage() {
 
   const [angle, setAngle] = useState<PromoAngle>("problem-solution");
   const [channel, setChannel] = useState("wa");
-  const [linkTarget, setLinkTarget] = useState<LinkTargetMode>("marketplace");
+  const [linkTarget] = useState<LinkTargetMode>("marketplace");
   const [customNote, setCustomNote] = useState("");
   const [disclosure, setDisclosure] = useState(true);
   const [origin, setOrigin] = useState<string>(PUBLIC_ORIGIN);
@@ -1502,30 +1502,9 @@ export default function AiStudioPage() {
                   </div>
 
                   <div className="space-y-1.5">
-                    <label className={labelClass}>Tujuan Link di Daftar</label>
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => setLinkTarget("catalog")}
-                        className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                          linkTarget === "catalog"
-                            ? "bg-amber-400 text-slate-950"
-                            : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
-                        }`}
-                      >
-                        ⚡ Langsung Shopee + Tercatat KAU
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setLinkTarget("marketplace")}
-                        className={`rounded-xl px-3 py-2 text-xs font-semibold transition ${
-                          linkTarget === "marketplace"
-                            ? "bg-orange-500 text-slate-950"
-                            : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
-                        }`}
-                      >
-                        Link Mentah Marketplace
-                      </button>
+                    <label className={labelClass}>Status Link Daftar</label>
+                    <div className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs font-semibold text-emerald-300">
+                      🔒 Menggunakan Link Asli Shopee / Marketplace Tersimpan
                     </div>
                   </div>
                 </div>
@@ -1853,47 +1832,14 @@ export default function AiStudioPage() {
                   </div>
                 </div>
 
-                <div className="space-y-2 rounded-2xl border border-slate-800 bg-slate-950/70 p-3.5">
-                  <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className={labelClass}>Tujuan Link yang Dikirim</span>
-                    <div className="flex flex-wrap gap-2">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setLinkTarget("catalog");
-                          setIsCustomLinkEdited(false);
-                        }}
-                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                          linkTarget === "catalog"
-                            ? "bg-amber-400 text-slate-950"
-                            : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
-                        }`}
-                      >
-                        ⚡ Langsung {selected.marketplace || "Shopee"} + Tercatat KAU (?src={channel})
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => {
-                          setLinkTarget("marketplace");
-                          setIsCustomLinkEdited(false);
-                        }}
-                        className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition ${
-                          linkTarget === "marketplace"
-                            ? "bg-orange-500 text-slate-950"
-                            : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
-                        }`}
-                      >
-                        Link Mentah {selected.marketplace || "Shopee"} (Tanpa Pelacakan)
-                      </button>
-                    </div>
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-2.5">
+                  <div className="flex items-center gap-2 text-xs font-semibold text-emerald-300">
+                    <span>🔒 Link Terkunci Asli Marketplace + Tercatat Otomatis di KAU</span>
                   </div>
-
                   {!hasDirectMarketplaceLink && (
-                    <p className="text-xs text-amber-300">
-                      Link langsung marketplace belum terisi pada data produk
-                      ini—isi kolom <code>affiliate_url</code> di menu Produk
-                      agar pengalihan otomatis ke Shopee aktif.
-                    </p>
+                    <span className="text-[11px] font-medium text-amber-300">
+                      ⚠️ Tempel link Shopee di kolom Link Aktif lalu klik Simpan Link
+                    </span>
                   )}
                 </div>
 
@@ -2066,21 +2012,22 @@ export default function AiStudioPage() {
                     Bagikan ke Status WA, Kontak WA, FB, IG &amp; TikTok
                   </label>
                   <div className="flex flex-col gap-2.5 sm:flex-row sm:items-center">
-                    <select
-                      value={singleShareAction}
-                      onChange={(e) =>
-                        setSingleShareAction(
-                          e.target.value as SingleShareAction
-                        )
-                      }
-                      className={fieldClass}
-                    >
+                    <div className="grid flex-1 grid-cols-2 gap-1.5 sm:grid-cols-4">
                       {SINGLE_SHARE_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
+                        <button
+                          key={opt.value}
+                          type="button"
+                          onClick={() => setSingleShareAction(opt.value)}
+                          className={`rounded-xl px-2.5 py-2 text-left text-[11px] font-semibold transition ${
+                            singleShareAction === opt.value
+                              ? "bg-emerald-400 text-slate-950 shadow-sm"
+                              : "border border-slate-700 bg-slate-900 text-slate-200 hover:bg-slate-800"
+                          }`}
+                        >
                           {opt.label}
-                        </option>
+                        </button>
                       ))}
-                    </select>
+                    </div>
 
                     <button
                       type="button"
@@ -2440,6 +2387,7 @@ export default function AiStudioPage() {
     </AuthGuard>
   );
 }
+
 
 
 

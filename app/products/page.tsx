@@ -84,17 +84,19 @@ function Thumb({ url, name }: { url: string | null; name: string }) {
 }
 
 export default function ProductsPage() {
-  const copyReadyPackage = async (p: any) => {
-    const cleanLink = (p.affiliate_url || p.marketplace_url || "").trim();
+  const copyReadyPackage = async (p: Record<string, unknown>) => {
+    const cleanLink = String(p.affiliate_url ?? p.marketplace_url ?? "").trim();
     if (!cleanLink) {
       alert("Link asli Shopee belum ditempel pada produk ini. Klik Edit lalu simpan link Shopee terlebih dahulu.");
       return;
     }
-    const priceText = p.price && Number(p.price) > 0 ? `\nHarga promo: Rp ${Number(p.price).toLocaleString("id-ID")}` : "";
-    const caption = `Rekomendasi worth it hari ini:\n${p.name}${priceText}\n\nCek detail & promo langsung di sini:\n${cleanLink}\n\n(Tautan afiliasi)`;
+    const rawPrice = Number(p.price ?? 0);
+    const priceText = rawPrice > 0 ? `\nHarga promo: Rp ${rawPrice.toLocaleString("id-ID")}` : "";
+    const prodName = String(p.name ?? "Produk Pilihan");
+    const caption = `Rekomendasi worth it hari ini:\n${prodName}${priceText}\n\nCek detail & promo langsung di sini:\n${cleanLink}\n\n(Tautan afiliasi)`;
     try {
       await navigator.clipboard.writeText(caption);
-      alert(`Paket siap sebar "${p.name}" tersalin! Tinggal tempel ke Status WA, FB, IG, atau TikTok.`);
+      alert(`Paket siap sebar "${prodName}" tersalin! Tinggal tempel ke Status WA, FB, IG, atau TikTok.`);
     } catch {
       prompt("Salin paket siap sebar di bawah ini:", caption);
     }

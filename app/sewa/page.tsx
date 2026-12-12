@@ -1,4 +1,5 @@
-"use client";
+﻿"use client";
+import Link from "next/link";
 
 import { useEffect, useState } from "react";
 import { supabasePublic as supabase } from "../../src/lib/supabase";
@@ -92,6 +93,20 @@ export default function SewaPlatformPage() {
 
   return (
     <main className="min-h-screen bg-[#03050b] px-4 py-10 text-slate-100 sm:px-6">
+        <div className="mx-auto mb-4 flex max-w-5xl items-center justify-between px-4 pt-4">
+          <Link
+            href="/"
+            className="inline-flex items-center gap-2 rounded-xl border border-amber-500/40 bg-white/90 px-4 py-2 text-xs font-semibold text-slate-800 shadow-sm transition hover:border-amber-500 hover:bg-amber-50"
+          >
+            ← Kembali ke Dashboard
+          </Link>
+          <Link
+            href="/login"
+            className="text-xs font-semibold text-amber-700 hover:underline"
+          >
+            Masuk Akun →
+          </Link>
+        </div>
       <div className="mx-auto max-w-5xl space-y-8">
         <div className="text-center">
           <span className="inline-flex rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
@@ -230,3 +245,4 @@ export default function SewaPlatformPage() {
     </main>
   );
 }
+

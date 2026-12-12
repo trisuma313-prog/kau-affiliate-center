@@ -151,8 +151,18 @@ export default function ControlNav() {
           })}
 
           {isAdmin && (
-            
-            <Link href="/office" className={ounded-xl px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${pathname?.startsWith("/office") ? "bg-amber-400 text-slate-950 shadow-sm" : "kau-nav-link"}}>🏢 Kantor</Link><Link
+            <>
+            <Link
+              href="/office"
+              className={`rounded-xl px-3 py-1.5 text-xs font-semibold transition sm:text-sm ${
+                pathname?.startsWith("/office")
+                  ? "bg-amber-400 text-slate-950 shadow-sm"
+                  : "kau-nav-link"
+              }`}
+            >
+              🏢 Kantor
+            </Link>
+            <Link
               href="/admin-paket"
               className={`rounded-xl px-3 py-1.5 text-xs font-bold transition sm:text-sm ${
                 pathname?.startsWith("/admin-paket")
@@ -162,6 +172,7 @@ export default function ControlNav() {
             >
               👑 Izin & Sewa
             </Link>
+          </>
           )}
 
           <button
@@ -185,5 +196,6 @@ export default function ControlNav() {
     </header>
   );
 }
+
 
 

@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
@@ -427,6 +427,16 @@ function makeNameBadgeSprite(text: string, borderHex: string, isDay: boolean) {
 }
 
 export default function WebGL3DOfficePage() {
+  useEffect(() => {
+    const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.trim().toLowerCase();
+    if (!adminEmail) return;
+    supabase.auth.getUser().then(({ data }) => {
+      const current = (data.user?.email ?? "").toLowerCase();
+      if (current && current !== adminEmail) {
+        window.location.replace("/products");
+      }
+    });
+  }, []);
   const mountRef = useRef<HTMLDivElement | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);

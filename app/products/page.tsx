@@ -84,6 +84,21 @@ function Thumb({ url, name }: { url: string | null; name: string }) {
 }
 
 export default function ProductsPage() {
+  const copyReadyPackage = async (p: any) => {
+    const cleanLink = (p.affiliate_url || p.marketplace_url || "").trim();
+    if (!cleanLink) {
+      alert("Link asli Shopee belum ditempel pada produk ini. Klik Edit lalu simpan link Shopee terlebih dahulu.");
+      return;
+    }
+    const priceText = p.price && Number(p.price) > 0 ? `\nHarga promo: Rp ${Number(p.price).toLocaleString("id-ID")}` : "";
+    const caption = `Rekomendasi worth it hari ini:\n${p.name}${priceText}\n\nCek detail & promo langsung di sini:\n${cleanLink}\n\n(Tautan afiliasi)`;
+    try {
+      await navigator.clipboard.writeText(caption);
+      alert(`Paket siap sebar "${p.name}" tersalin! Tinggal tempel ke Status WA, FB, IG, atau TikTok.`);
+    } catch {
+      prompt("Salin paket siap sebar di bawah ini:", caption);
+    }
+  };
   useEffect(() => {
     const channel = supabase
       .channel("kau-products-realtime")
@@ -468,4 +483,5 @@ export default function ProductsPage() {
     </AuthGuard>
   );
 }
+
 

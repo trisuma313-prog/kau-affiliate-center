@@ -147,7 +147,7 @@ export default function ProductsPage() {
     setTimeout(() => setNotice(null), 2600);
   }
 
-  async function incrementProductClick(p: Product) {
+  async function incrementProductClick(p: Product, silent = false) {
     const nextCount = Number(p.click_count ?? 0) + 1;
     const { error } = await supabase
       .from("products")
@@ -157,7 +157,7 @@ export default function ProductsPage() {
       setProducts((prev) =>
         prev.map((item) => (item.id === p.id ? { ...item, click_count: nextCount } : item))
       );
-      flash(`+1 klik dicatat untuk "${p.name}" (Total: ${nextCount})`);
+      if (!silent) flash(`+1 klik dicatat untuk "${p.name}" (Total: ${nextCount})`);
     }
   }
 
@@ -169,7 +169,7 @@ export default function ProductsPage() {
     }
     try {
       await navigator.clipboard.writeText(link);
-      flash(`Link asli ${p.marketplace || "Shopee"} tersalin: ${link}`);
+      void incrementProductClick(p, true); flash(`Link asli ${p.marketplace || "Shopee"} tersalin & +1 klik dicatat.`);
     } catch {
       window.prompt("Salin link ini:", link);
     }
@@ -482,6 +482,7 @@ export default function ProductsPage() {
     </AuthGuard>
   );
 }
+
 
 
 

@@ -15,6 +15,20 @@ const NAV_ITEMS = [
 
 const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.trim().toLowerCase();
 
+async function hardRefreshApp() {
+  try {
+    if ("caches" in window) {
+      const keys = await caches.keys();
+      await Promise.all(keys.map((k) => caches.delete(k)));
+    }
+    if ("serviceWorker" in navigator) {
+      const regs = await navigator.serviceWorker.getRegistrations();
+      await Promise.all(regs.map((r) => r.unregister()));
+    }
+  } catch {}
+  window.location.reload();
+}
+
 export default function ControlNav() {
   const pathname = usePathname();
   const router = useRouter();
@@ -177,11 +191,29 @@ export default function ControlNav() {
 
           <button
             type="button"
+            onClick={() => void hardRefreshApp()}
+            title="Muat ulang & sinkronkan tampilan terbaru"
+            className="rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-400 transition hover:bg-sky-500/20 sm:text-sm"
+          >
+            🔄 Refresh
+          </button>
+
+          <button
+            type="button"
             onClick={toggleTheme}
             title="Ganti Tema Cerah / Gelap"
             className="kau-theme-btn ml-1 rounded-xl border px-3 py-1.5 text-xs font-semibold transition sm:text-sm"
           >
             {theme === "light" ? "☀️ Cerah" : "🌙 Gelap"}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => void hardRefreshApp()}
+            title="Muat ulang & sinkronkan tampilan terbaru"
+            className="rounded-xl border border-sky-500/40 bg-sky-500/10 px-3 py-1.5 text-xs font-semibold text-sky-400 transition hover:bg-sky-500/20 sm:text-sm"
+          >
+            🔄 Refresh
           </button>
 
           <button
@@ -196,6 +228,7 @@ export default function ControlNav() {
     </header>
   );
 }
+
 
 
 

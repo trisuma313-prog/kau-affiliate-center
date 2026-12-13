@@ -175,6 +175,23 @@ export default function ProductsPage() {
     }
   }
 
+  async function copyReadyPackage(p: Product) {
+    const link = (p.affiliate_url || "").trim();
+    if (!link) {
+      flash("Link affiliate belum diisi. Klik Edit untuk menambahkannya.");
+      return;
+    }
+    const descLine = p.description?.trim() ? `\n${p.description.trim()}` : "";
+    const text = `Rekomendasi hari ini: ${p.name}${descLine}\n\nCek detail & promonya di sini:\n${link}\n(Tautan afiliasi)`;
+    try {
+      await navigator.clipboard.writeText(text);
+      void incrementProductClick(p, true);
+      flash(`Paket siap sebar "${p.name}" tersalin & +1 klik dicatat!`);
+    } catch {
+      window.prompt("Salin paket promosi ini:", text);
+    }
+  }
+
   async function handleDelete(p: Product) {
     const ok = window.confirm(
       `Hapus produk "${p.name}"? Tindakan ini tidak bisa dibatalkan.`
@@ -465,6 +482,20 @@ export default function ProductsPage() {
                       </Link>
                       <button
                         type="button"
+                        onClick={() => void copyReadyPackage(p)}
+                        className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
+                      >
+                        ⚡ Salin Paket WA/Sosmed
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => void incrementProductClick(p)}
+                        className="rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/25"
+                      >
+                        +1 Klik
+                      </button>
+                      <button
+                        type="button"
                         onClick={() => handleDelete(p)}
                         disabled={deletingId === p.id}
                         className="ml-auto rounded-xl border border-slate-800 px-4 py-2 text-xs font-medium text-rose-300 transition hover:border-rose-500/30 hover:bg-rose-500/10 disabled:opacity-50"
@@ -482,6 +513,7 @@ export default function ProductsPage() {
     </AuthGuard>
   );
 }
+
 
 
 

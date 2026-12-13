@@ -939,14 +939,12 @@ export default function AiStudioPage() {
       hookOverride: activeAi?.hook,
     });
 
-    const visualPrompt = customVisualPrompt.trim() || baseVisualPrompt;
+    const visualPrompt = customVisualPrompt;
 
-    const aiImageUrl = `https://image.pollinations.ai/prompt/${encodeURIComponent(
-      visualPrompt
-    )}?width=800&height=800&seed=${imageSeed}&model=flux&nologo=true`;
+    const aiImageUrl = customVisualPrompt.trim() ? `https://image.pollinations.ai/prompt/${encodeURIComponent(customVisualPrompt.trim())}?width=800&height=800&seed=${imageSeed}&model=flux&nologo=true` : "";
 
     const cleanPasted = pastedImageUrl.trim();
-    const activeImageUrl = cleanPasted || uploadedPreview || aiImageUrl;
+    const activeImageUrl = cleanPasted || uploadedPreview || aiImageUrl || (selected.image_url || "").trim();
     const activeVideoLink = videoRefUrl.trim() || youtubeSearchUrl;
 
     const fullPackage = [
@@ -1092,16 +1090,63 @@ export default function AiStudioPage() {
     setImageLoading(Boolean(val.trim()));
   }
 
+    async function applyPastedImageFileToStudio(file: File) {
+    setMediaMode("image");
+    setPastedImageUrl("");
+    setImageSavedMsg(null);
+    setImageBroken(false);
+    setImageLoading(true);
+    try {
+      const compressed = await compressImageToDataUrl(file, 800);
+      setUploadedPreview(compressed);
+      setImageSavedMsg("Gambar berhasil ditempel! Klik 'Jadikan Foto Produk Ini' untuk menyimpan permanen.");
+    } catch {
+      setImageSavedMsg("Gagal memproses gambar yang ditempel.");
+    } finally {
+      setImageLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    function onStudioWindowPaste(e: ClipboardEvent) {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            void applyPastedImageFileToStudio(file);
+            break;
+          }
+        }
+      }
+    }
+    window.addEventListener("paste", onStudioWindowPaste);
+    return () => window.removeEventListener("paste", onStudioWindowPaste);
+  }, []);
+
   async function handlePasteFromClipboard() {
     try {
+      if (navigator.clipboard && "read" in navigator.clipboard) {
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          const imgType = item.types.find((t) => t.startsWith("image/"));
+          if (imgType) {
+            const blob = await item.getType(imgType);
+            const file = new File([blob], `studio-paste-${Date.now()}.png`, { type: imgType });
+            await applyPastedImageFileToStudio(file);
+            return;
+          }
+        }
+      }
       const text = await navigator.clipboard.readText();
       if (text) {
         handlePastedUrlChange(text.trim());
       }
     } catch {
-      setImageSavedMsg(
-        "Izin tempel otomatis ditolak browser—klik kolom URL lalu tekan Ctrl+V / Tempel."
-      );
+      setImageSavedMsg("Klik kotak pratinjau di sebelah kiri lalu tekan Ctrl+V untuk menempel gambar.");
     }
   }
 
@@ -2214,38 +2259,59 @@ export default function AiStudioPage() {
                   {mediaMode === "image" ? (
                     <div className="grid gap-5 md:grid-cols-[260px_1fr] md:items-start">
                       <div className="space-y-2.5">
-                        <div className="relative aspect-square w-full overflow-hidden rounded-2xl border border-slate-800 bg-slate-950">
-                          {imageLoading && !imageBroken && (
+                        <div
+                          role="button"
+                          tabIndex={0}
+                          onClick={() => void handlePasteFromClipboard()}
+                          onPaste={(e) => {
+                            const items = e.clipboardData?.items;
+                            if (!items) return;
+                            for (let i = 0; i < items.length; i++) {
+                              if (items[i].type.startsWith("image/")) {
+                                const f = items[i].getAsFile();
+                                if (f) {
+                                  e.preventDefault();
+                                  void applyPastedImageFileToStudio(f);
+                                }
+                                break;
+                              }
+                            }
+                          }}
+                          title="Klik kotak ini atau tekan Ctrl+V untuk menempel gambar langsung"
+                          className="group relative aspect-square w-full cursor-pointer overflow-hidden rounded-2xl border-2 border-dashed border-sky-500/50 bg-slate-950 transition hover:border-amber-400 focus:border-amber-400 focus:outline-none"
+                        >
+                          {imageLoading && !imageBroken && generated.activeImageUrl && (
                             <div className="absolute inset-0 flex flex-col items-center justify-center gap-2 bg-slate-950/85 p-4 text-center text-xs text-slate-400">
                               <span className="animate-pulse text-xl">🖼️</span>
                               <span>Memuat pratinjau gambar...</span>
                             </div>
                           )}
-                          {!imageBroken ? (
-                            // eslint-disable-next-line @next/next/no-img-element
-                            <img
-                              src={generated.activeImageUrl}
-                              alt={selected.name}
-                              onLoad={() => setImageLoading(false)}
-                              onError={() => {
-                                setImageLoading(false);
-                                setImageBroken(true);
-                              }}
-                              className="h-full w-full object-cover"
-                            />
+                          {generated.activeImageUrl && !imageBroken ? (
+                            <>
+                              {/* eslint-disable-next-line @next/next/no-img-element */}
+                              <img
+                                src={generated.activeImageUrl}
+                                alt={selected.name}
+                                onLoad={() => setImageLoading(false)}
+                                onError={() => {
+                                  setImageLoading(false);
+                                  setImageBroken(true);
+                                }}
+                                className="h-full w-full object-cover"
+                              />
+                              <span className="absolute inset-x-0 bottom-0 bg-slate-950/85 py-1.5 text-center text-[11px] font-semibold text-sky-300 opacity-0 transition group-hover:opacity-100">
+                                Klik / Ctrl+V untuk tempel gambar baru
+                              </span>
+                            </>
                           ) : (
                             <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center text-xs text-slate-400">
-                              <span>
-                                Gambar gagal dimuat. Pastikan alamat gambar valid
-                                atau coba variasi lain.
+                              <span className="text-2xl">📋</span>
+                              <span className="font-semibold text-sky-300">
+                                Klik di sini atau tekan Ctrl+V untuk Tempel Gambar
                               </span>
-                              <button
-                                type="button"
-                                onClick={handleRegenerateImage}
-                                className="rounded-lg bg-slate-800 px-3 py-1.5 text-slate-200 hover:bg-slate-700"
-                              >
-                                Reset ke Gambar AI
-                              </button>
+                              <span className="text-[11px] text-slate-500">
+                                Gambar otomatis siap dijadikan foto produk
+                              </span>
                             </div>
                           )}
                         </div>
@@ -2321,7 +2387,7 @@ export default function AiStudioPage() {
                           </label>
                           <textarea
                             rows={3}
-                            value={generated.visualPrompt} placeholder="Kosong (isi manual di sini jika ingin membuat gambar AI sesuai keinginan Anda)..."
+                            value={customVisualPrompt}
                             onChange={(e) => {
                               setPastedImageUrl("");
                               setCustomVisualPrompt(e.target.value);

@@ -147,6 +147,20 @@ export default function ProductsPage() {
     setTimeout(() => setNotice(null), 2600);
   }
 
+  async function incrementProductClick(p: Product) {
+    const nextCount = Number(p.click_count ?? 0) + 1;
+    const { error } = await supabase
+      .from("products")
+      .update({ click_count: nextCount })
+      .eq("id", p.id);
+    if (!error) {
+      setProducts((prev) =>
+        prev.map((item) => (item.id === p.id ? { ...item, click_count: nextCount } : item))
+      );
+      flash(`+1 klik dicatat untuk "${p.name}" (Total: ${nextCount})`);
+    }
+  }
+
   async function copyDirectLink(p: Product) {
     const link = (p.affiliate_url || "").trim();
     if (!link) {
@@ -468,5 +482,7 @@ export default function ProductsPage() {
     </AuthGuard>
   );
 }
+
+
 
 

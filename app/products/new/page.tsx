@@ -152,11 +152,22 @@ export default function NewProductPage() {
     setGeneratingAi(true);
     const encoded = encodeURIComponent(promptText);
     const seed = Math.floor(Math.random() * 999999);
-    setImageUrl(
-      `https://image.pollinations.ai/prompt/${encoded}?width=800&height=800&nologo=true&seed=${seed}`
-    );
-    setImageMsg("Gambar AI dibuat sesuai prompt Anda.");
-    setGeneratingAi(false);
+    const aiTempUrl = `https://image.pollinations.ai/prompt/${encoded}?width=800&height=800&nologo=true&seed=${seed}`;
+    setImageUrl(aiTempUrl);
+    fetch(aiTempUrl)
+      .then((res) => res.blob())
+      .then((blob) => {
+        const file = new File([blob], `ai-${Date.now()}.jpg`, { type: blob.type || "image/jpeg" });
+        return uploadProductImage(file);
+      })
+      .then((permanentUrl) => {
+        setImageUrl(permanentUrl);
+        setImageMsg("Gambar AI dibuat & disimpan permanen ke cloud.");
+      })
+      .catch(() => {
+        setImageMsg("Gambar AI dibuat sesuai prompt Anda.");
+      })
+      .finally(() => setGeneratingAi(false));
   }
 
   async function handleSubmit(e: FormEvent<HTMLFormElement>) {
@@ -285,18 +296,25 @@ export default function NewProductPage() {
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className={labelClass}>Kategori</label>
-                <select
-                  value={categoryId}
-                  onChange={(e) => setCategoryId(e.target.value)}
-                  className={inputClass}
-                >
-                  <option value="">Pilih kategori...</option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {categories.map((c) => {
+                    const active = String(c.id) === String(categoryId);
+                    return (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => setCategoryId(String(c.id))}
+                        className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                          active
+                            ? "border-amber-400 bg-amber-400 text-slate-950 shadow-sm"
+                            : "border-slate-700 bg-slate-900/90 text-slate-100 hover:border-amber-400/50"
+                        }`}
+                      >
+                        {c.name}
+                      </button>
+                    );
+                  })}
+                </div>
                 {categoriesError && (
                   <p className="text-xs text-amber-400">{categoriesError}</p>
                 )}
@@ -543,3 +561,4 @@ export default function NewProductPage() {
     </AuthGuard>
   );
 }
+

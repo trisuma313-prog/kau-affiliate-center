@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import ControlNav from "../../src/components/ControlNav";
@@ -249,35 +249,51 @@ export default function SalesPage() {
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className={labelClass}>Produk Terjual *</label>
-                <select
-                  value={selectedProductId}
-                  onChange={(e) => {
-                    setSelectedProductId(e.target.value);
-                    setCommissionTouched(false);
-                  }}
-                  className={inputClass}
-                >
-                  {products.map((p) => (
-                    <option key={p.id} value={String(p.id)}>
-                      {p.name}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {products.map((prod) => {
+                    const active = String(prod.id) === String(selectedProductId);
+                    return (
+                      <button
+                        key={prod.id}
+                        type="button"
+                        onClick={() => {
+                          setSelectedProductId(String(prod.id));
+                          setCommissionTouched(false);
+                        }}
+                        className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition text-left ${
+                          active
+                            ? "border-amber-400 bg-amber-400 text-slate-950 shadow-sm"
+                            : "border-slate-700 bg-slate-900/90 text-slate-100 hover:border-amber-400/50"
+                        }`}
+                      >
+                        {prod.name}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
 
               <div className="space-y-1.5">
                 <label className={labelClass}>Sumber Link</label>
-                <select
-                  value={source}
-                  onChange={(e) => setSource(e.target.value)}
-                  className={inputClass}
-                >
-                  {SOURCES.map((s) => (
-                    <option key={s.key} value={s.key}>
-                      {s.label}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {SOURCES.map((s) => {
+                    const active = source === s.key;
+                    return (
+                      <button
+                        key={s.key}
+                        type="button"
+                        onClick={() => setSource(s.key)}
+                        className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
+                          active
+                            ? "border-amber-400 bg-amber-400 text-slate-950 shadow-sm"
+                            : "border-slate-700 bg-slate-900/90 text-slate-100 hover:border-amber-400/50"
+                        }`}
+                      >
+                        {s.label}
+                      </button>
+                    );
+                  })}
+                </div>
               </div>
             </div>
 

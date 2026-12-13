@@ -147,17 +147,20 @@ export default function ProductsPage() {
     setTimeout(() => setNotice(null), 2600);
   }
 
-  async function incrementProductClick(p: Product, silent = false) {
-    const nextCount = Number(p.click_count ?? 0) + 1;
-    const { error } = await supabase
-      .from("products")
-      .update({ click_count: nextCount })
-      .eq("id", p.id);
-    if (!error) {
-      setProducts((prev) =>
-        prev.map((item) => (item.id === p.id ? { ...item, click_count: nextCount } : item))
-      );
-      if (!silent) flash(`+1 klik dicatat untuk "${p.name}" (Total: ${nextCount})`);
+  async function copyTrackedPreviewLink(p: Product) {
+    const rawLink = (p.affiliate_url || "").trim();
+    if (!rawLink) {
+      flash("Link affiliate belum diisi. Klik Edit untuk menambahkannya.");
+      return;
+    }
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://kau-affiliate-center.vercel.app";
+    const srcParam = encodeURIComponent(source || "wa");
+    const trackedUrl = `${origin}/go/${p.id}?src=${srcParam}`;
+    try {
+      await navigator.clipboard.writeText(trackedUrl);
+      flash(`Link Pantau + Gambar "${p.name}" tersalin! Klik pembeli otomatis terhitung.`);
+    } catch {
+      window.prompt("Salin link pantau ini:", trackedUrl);
     }
   }
 
@@ -169,7 +172,7 @@ export default function ProductsPage() {
     }
     try {
       await navigator.clipboard.writeText(link);
-      void incrementProductClick(p, true); flash(`Link asli ${p.marketplace || "Shopee"} tersalin & +1 klik dicatat.`);
+      flash(`Link langsung ${p.marketplace || "Shopee"} tersalin.`);
     } catch {
       window.prompt("Salin link ini:", link);
     }
@@ -182,11 +185,10 @@ export default function ProductsPage() {
       return;
     }
     const descLine = p.description?.trim() ? `\n${p.description.trim()}` : "";
-    const text = `Rekomendasi hari ini: ${p.name}${descLine}\n\nCek detail & promonya di sini:\n${link}\n(Tautan afiliasi)`;
+    const origin = typeof window !== "undefined" ? window.location.origin : "https://kau-affiliate-center.vercel.app"; const trackedUrl = `${origin}/go/${p.id}?src=${encodeURIComponent(source || "wa")}`; const text = `Rekomendasi ${p.marketplace || "Shopee"}: ${p.name}${descLine}\n\nLihat foto & harga promonya:\n${trackedUrl}`;
     try {
       await navigator.clipboard.writeText(text);
-      void incrementProductClick(p, true);
-      flash(`Paket siap sebar "${p.name}" tersalin & +1 klik dicatat!`);
+      flash(`Paket siap sebar "${p.name}" tersalin! Klik pembeli otomatis terhitung.`);
     } catch {
       window.prompt("Salin paket promosi ini:", text);
     }
@@ -489,10 +491,10 @@ export default function ProductsPage() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => void incrementProductClick(p)}
+                        onClick={() => void copyTrackedPreviewLink(p)}
                         className="rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/25"
                       >
-                        +1 Klik
+                        🔗 Link Pantau + Gambar
                       </button>
                       <button
                         type="button"

@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@supabase/supabase-js";
@@ -219,7 +219,7 @@ export default async function GoProductPage({
             dangerouslySetInnerHTML={{
               __html: `setTimeout(function(){ window.location.replace(${JSON.stringify(
                 destinationUrl
-              )}); }, 900);`,
+              )}); }, 400);`,
             }}
           />
         </>

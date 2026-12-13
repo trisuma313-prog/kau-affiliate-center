@@ -2321,7 +2321,7 @@ export default function AiStudioPage() {
                           </label>
                           <textarea
                             rows={3}
-                            value={generated.visualPrompt}
+                            value={generated.visualPrompt} placeholder="Kosong (isi manual di sini jika ingin membuat gambar AI sesuai keinginan Anda)..."
                             onChange={(e) => {
                               setPastedImageUrl("");
                               setCustomVisualPrompt(e.target.value);

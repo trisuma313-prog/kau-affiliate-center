@@ -116,6 +116,72 @@ export default function NewProductPage() {
     }
   }
 
+  async function uploadPastedImageFile(file: File) {
+    setImageMsg(null);
+    setUploadingImg(true);
+    try {
+      const ext = (file.type.split("/")[1] || "png").replace(/[^a-z0-9]/gi, "");
+      const namedFile = new File([file], `paste-${Date.now()}.${ext}`, {
+        type: file.type || "image/png",
+      });
+      const publicUrl = await uploadProductImage(namedFile);
+      setImageUrl(publicUrl);
+      setImageMsg("Gambar dari clipboard berhasil ditempel & disimpan permanen.");
+    } catch (err) {
+      setImageMsg(err instanceof Error ? err.message : "Gagal menempel gambar.");
+    } finally {
+      setUploadingImg(false);
+    }
+  }
+
+  async function handlePasteFromClipboardButton() {
+    try {
+      if (navigator.clipboard && "read" in navigator.clipboard) {
+        const items = await navigator.clipboard.read();
+        for (const item of items) {
+          const imgType = item.types.find((t) => t.startsWith("image/"));
+          if (imgType) {
+            const blob = await item.getType(imgType);
+            const file = new File([blob], `clipboard-${Date.now()}.png`, { type: imgType });
+            await uploadPastedImageFile(file);
+            return;
+          }
+        }
+      }
+      if (navigator.clipboard && navigator.clipboard.readText) {
+        const txt = (await navigator.clipboard.readText()).trim();
+        if (txt.startsWith("http://") || txt.startsWith("https://") || txt.startsWith("data:image/")) {
+          setImageUrl(txt);
+          setImageMsg("Link gambar dari clipboard berhasil ditempel.");
+          return;
+        }
+      }
+      setImageMsg("Clipboard tidak berisi gambar. Salin foto produk dulu atau tekan Ctrl+V.");
+    } catch {
+      setImageMsg("Klik di area form lalu tekan Ctrl+V untuk menempel gambar.");
+    }
+  }
+
+  useEffect(() => {
+    function onWindowPaste(e: ClipboardEvent) {
+      const items = e.clipboardData?.items;
+      if (!items) return;
+      for (let i = 0; i < items.length; i++) {
+        const item = items[i];
+        if (item.type.startsWith("image/")) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            void uploadPastedImageFile(file);
+            break;
+          }
+        }
+      }
+    }
+    window.addEventListener("paste", onWindowPaste);
+    return () => window.removeEventListener("paste", onWindowPaste);
+  }, []);
+
   async function handleFileUpload(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;

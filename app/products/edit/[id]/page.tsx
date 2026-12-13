@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
 import { Suspense } from "react";
 import AuthGuard from "../../../../src/components/AuthGuard";
 import ControlNav from "../../../../src/components/ControlNav";

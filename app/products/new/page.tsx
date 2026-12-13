@@ -411,7 +411,7 @@ export default function NewProductPage() {
                 className={inputClass}
               />
               <p className="text-xs text-slate-400">
-                Link disimpan dan dibagikan persis apa adanya tanpa diubah ke /go/ agar gambar produk Shopee muncul di Status WA.
+                Link asli Shopee disimpan utuh, dan setelah disimpan Anda langsung mendapatkan Link Pantau Otomatis (/go/) lengkap dengan pratinjau gambar untuk WA & Sosmed.
               </p>
             </div>
 

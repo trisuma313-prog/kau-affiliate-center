@@ -48,6 +48,8 @@ export default function SalesPage() {
   const [sales, setSales] = useState<SaleLogItem[]>([]);
   const [allSalesSummary, setAllSalesSummary] = useState<SaleSummaryItem[]>([]);
   const [selectedProductId, setSelectedProductId] = useState<string>("");
+  const [productSearchQuery, setProductSearchQuery] = useState("");
+  const [showProductDropdown, setShowProductDropdown] = useState(false);
   const [source, setSource] = useState<string>("wa");
   const [quantity, setQuantity] = useState<string>("1");
   const [commission, setCommission] = useState<string>("");
@@ -249,27 +251,85 @@ export default function SalesPage() {
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className={labelClass}>Produk Terjual *</label>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {products.map((prod) => {
-                    const active = String(prod.id) === String(selectedProductId);
-                    return (
+                <div className="relative space-y-1.5">
+                  <div className="relative">
+                    <input
+                      type="text"
+                      value={productSearchQuery}
+                      onFocus={() => setShowProductDropdown(true)}
+                      onBlur={() => setTimeout(() => setShowProductDropdown(false), 180)}
+                      onChange={(e) => {
+                        setProductSearchQuery(e.target.value);
+                        setShowProductDropdown(true);
+                      }}
+                      placeholder="Ketik nama produk untuk mencari..."
+                      className={inputClass}
+                    />
+                    {productSearchQuery && (
                       <button
-                        key={prod.id}
                         type="button"
                         onClick={() => {
-                          setSelectedProductId(String(prod.id));
-                          setCommissionTouched(false);
+                          setProductSearchQuery("");
+                          setShowProductDropdown(true);
                         }}
-                        className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition text-left ${
-                          active
-                            ? "border-amber-400 bg-amber-400 text-slate-950 shadow-sm"
-                            : "border-slate-700 bg-slate-900/90 text-slate-100 hover:border-amber-400/50"
-                        }`}
+                        className="absolute right-3 top-1/2 -translate-y-1/2 text-xs text-slate-400 hover:text-amber-400"
                       >
-                        {prod.name}
+                        ✕
                       </button>
-                    );
-                  })}
+                    )}
+                  </div>
+
+                  {(() => {
+                    const activeProd = products.find((p) => String(p.id) === String(selectedProductId));
+                    return activeProd ? (
+                      <div className="flex items-center justify-between rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-1.5 text-xs">
+                        <span className="font-semibold text-amber-400">
+                          Terpilih: {activeProd.name}
+                        </span>
+                      </div>
+                    ) : null;
+                  })()}
+
+                  {showProductDropdown && (
+                    <div className="absolute z-30 mt-1 max-h-56 w-full overflow-y-auto rounded-xl border border-slate-700 bg-slate-900 shadow-xl">
+                      {(() => {
+                        const q = productSearchQuery.trim().toLowerCase();
+                        const filtered = q
+                          ? products.filter((p) => p.name.toLowerCase().includes(q))
+                          : products.slice(0, 6);
+                        if (filtered.length === 0) {
+                          return (
+                            <div className="px-3.5 py-2.5 text-xs text-slate-400">
+                              Produk &ldquo;{productSearchQuery}&rdquo; tidak ditemukan.
+                            </div>
+                          );
+                        }
+                        return filtered.map((prod) => {
+                          const isSelected = String(prod.id) === String(selectedProductId);
+                          return (
+                            <button
+                              key={prod.id}
+                              type="button"
+                              onMouseDown={(e) => {
+                                e.preventDefault();
+                                setSelectedProductId(String(prod.id));
+                                setProductSearchQuery(prod.name);
+                                setCommissionTouched(false);
+                                setShowProductDropdown(false);
+                              }}
+                              className={`flex w-full items-center justify-between border-b border-slate-800/70 px-3.5 py-2.5 text-left text-xs transition last:border-b-0 ${
+                                isSelected
+                                  ? "bg-amber-400/20 font-semibold text-amber-300"
+                                  : "text-slate-100 hover:bg-slate-800"
+                              }`}
+                            >
+                              <span className="truncate pr-2">{prod.name}</span>
+                            </button>
+                          );
+                        });
+                      })()}
+                    </div>
+                  )}
                 </div>
               </div>
 
@@ -438,3 +498,5 @@ export default function SalesPage() {
     </AuthGuard>
   );
 }
+
+

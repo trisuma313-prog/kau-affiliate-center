@@ -349,12 +349,6 @@ export default function ProductsPage() {
                 Kelola produk Shopee, Tokopedia, maupun marketplace lain—centang beberapa produk sekaligus untuk menyalin paket link pantau siap tempel.
               </p>
             </div>
-            <Link
-              href="/products/new"
-              className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-5 py-2.5 text-sm font-semibold text-slate-950 shadow-lg shadow-amber-500/20 transition hover:from-amber-300 hover:to-amber-400"
-            >
-              + Tambah Produk
-            </Link>
           </div>
 
           <div className="grid grid-cols-3 gap-3 sm:gap-4">
@@ -658,3 +652,4 @@ export default function ProductsPage() {
     </AuthGuard>
   );
 }
+

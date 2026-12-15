@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import ControlNav from "../../src/components/ControlNav";
 import AuthGuard from "../../src/components/AuthGuard";
 import { supabase } from "../../src/lib/supabase";
+import { uploadProductImage } from "../../src/lib/uploadProductImage";
 
 type PromoAngle =
   | "problem-solution"
@@ -12,7 +13,7 @@ type PromoAngle =
   | "short-video";
 
 type LinkTargetMode = "catalog" | "marketplace";
-type StudioWorkMode = "single" | "multi";
+type StudioWorkMode = "single" | "multi" | "add";
 type SingleShareAction =
   | "wa-status"
   | "wa-chat"
@@ -432,7 +433,136 @@ function composeMultiProductCopy(params: {
 export default function AiStudioPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
-  const [workMode, setWorkMode] = useState<StudioWorkMode>("single");
+    const [workMode, setWorkMode] = useState<StudioWorkMode>("single");
+  const [newProdUrl, setNewProdUrl] = useState("");
+  const [newProdName, setNewProdName] = useState("");
+  const [newProdMarketplace, setNewProdMarketplace] = useState("Shopee");
+  const [newProdCategory, setNewProdCategory] = useState("Umum");
+  const [newProdImage, setNewProdImage] = useState("");
+  const [newProdPrice, setNewProdPrice] = useState("");
+  const [newProdDesc, setNewProdDesc] = useState("");
+  const [newProdExtracting, setNewProdExtracting] = useState(false);
+  const [newProdUploading, setNewProdUploading] = useState(false);
+  const [newProdSaving, setNewProdSaving] = useState(false);
+  const [newProdStatus, setNewProdStatus] = useState<string | null>(null);
+
+  function buildSmartDescription(pName: string, pCat: string, pStore: string, pPrice: number, rawDesc: string) {
+    const clean = rawDesc.trim();
+    if (clean.length >= 45) return clean;
+    const priceText = pPrice > 0
+      ? `Estimasi harga mulai Rp ${pPrice.toLocaleString("id-ID")} (harga & voucher promo dapat berubah sewaktu-waktu).`
+      : `Tersedia promo & voucher diskon terbaru langsung di toko resmi ${pStore}.`;
+    return [
+      `${pName.trim()} merupakan pilihan unggulan di kategori ${pCat} yang praktis untuk pemakaian sehari-hari.`,
+      clean || `Kualitas terkurasi dengan ulasan pembeli positif dan pengiriman aman melalui ${pStore}.`,
+      priceText,
+      `Klik tautan resmi untuk melihat detail spesifikasi lengkap, varian, serta ulasan pembeli asli.`
+    ].join(" ");
+  }
+
+  async function handleStudioExtractLink(urlVal: string) {
+    const clean = urlVal.trim();
+    if (!/^https?:\/\//i.test(clean)) return;
+    setNewProdExtracting(true);
+    setNewProdStatus("🔍 Membaca info produk & foto dari link...");
+    try {
+      const res = await fetch("/api/extract-product", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ url: clean }),
+      });
+      const data = await res.json();
+      if (data?.ok) {
+        if (data.marketplace) setNewProdMarketplace(data.marketplace);
+        if (data.name && !newProdName.trim()) setNewProdName(data.name);
+        if (data.imageUrl && !newProdImage.trim()) setNewProdImage(data.imageUrl);
+        if (data.description && !newProdDesc.trim()) setNewProdDesc(data.description);
+        setNewProdStatus(
+          data.name || data.imageUrl
+            ? `✅ Berhasil menarik info otomatis${data.name ? `: "${data.name}"` : ""}!`
+            : "ℹ️ Link pendek dibatasi marketplace—ketik nama produk & unggah/tempel foto di bawah."
+        );
+      } else {
+        setNewProdStatus(null);
+      }
+    } catch {
+      setNewProdStatus(null);
+    } finally {
+      setNewProdExtracting(false);
+    }
+  }
+
+  async function handleStudioNewImageUpload(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setNewProdUploading(true);
+    try {
+      const url = await uploadProductImage(file);
+      setNewProdImage(url);
+      setNewProdStatus("✓ Foto produk berhasil diunggah permanen!");
+    } catch (err) {
+      setNewProdStatus(err instanceof Error ? err.message : "Gagal unggah foto.");
+    } finally {
+      setNewProdUploading(false);
+      e.target.value = "";
+    }
+  }
+
+  async function handleStudioSaveNewProduct(e: React.FormEvent) {
+    e.preventDefault();
+    if (!/^https?:\/\//i.test(newProdUrl.trim()) || !newProdName.trim()) {
+      setNewProdStatus("⚠️ Link affiliate (https://...) dan Nama Produk wajib diisi.");
+      return;
+    }
+    setNewProdSaving(true);
+    setNewProdStatus(null);
+    const parsedPrice = parseRupiahInput(newProdPrice);
+    const store = newProdMarketplace.trim() || "Shopee";
+    const cat = newProdCategory.trim() || "Umum";
+    const finalDesc = buildSmartDescription(newProdName, cat, store, parsedPrice, newProdDesc);
+
+    const { data: userData } = await supabase.auth.getUser();
+    const { data: inserted, error } = await supabase
+      .from("products")
+      .insert([
+        {
+          name: newProdName.trim(),
+          category: cat,
+          marketplace: store,
+          affiliate_url: newProdUrl.trim(),
+          image_url: newProdImage.trim() || null,
+          price: parsedPrice > 0 ? parsedPrice : null,
+          demand_level: "high",
+          description: finalDesc,
+          status: "active",
+          click_count: 0,
+          user_id: userData.user?.id ?? null,
+        },
+      ])
+      .select("id, name, category, marketplace, description, image_url, price, affiliate_url")
+      .single();
+
+    setNewProdSaving(false);
+    if (error || !inserted) {
+      setNewProdStatus(`Gagal menyimpan: ${error?.message || "Kesalahan tidak diketahui"}`);
+      return;
+    }
+
+    const created = inserted as StudioProduct;
+    setProducts((prev) => [created, ...prev]);
+    setSelectedId(String(created.id));
+    setProductQuery(created.name);
+    setPriceInput(created.price && created.price > 0 ? formatRupiahDigits(created.price) : "");
+    setIsCustomLinkEdited(false);
+    setNewProdUrl("");
+    setNewProdName("");
+    setNewProdImage("");
+    setNewProdPrice("");
+    setNewProdDesc("");
+    setNewProdStatus(null);
+    setWorkMode("single");
+    setShareNotice(`✅ "${created.name}" tersimpan lengkap dengan deskripsi & langsung siap racik promosi di sini!`);
+  }
   const [products, setProducts] = useState<StudioProduct[]>([]);
   const [selectedId, setSelectedId] = useState("");
   const [productQuery, setProductQuery] = useState("");
@@ -1453,12 +1583,17 @@ export default function AiStudioPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
-              <a
-                href="/products/new"
-                className="rounded-xl border border-amber-400/50 bg-amber-500/15 px-4 py-2 text-xs font-bold text-amber-300 transition hover:bg-amber-500/25"
+              <button
+                type="button"
+                onClick={() => setWorkMode("add")}
+                className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+                  workMode === "add"
+                    ? "bg-amber-400 text-slate-950 shadow"
+                    : "border border-amber-400/50 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25"
+                }`}
               >
-                ➕ Tambah Produk + Auto-Deskripsi
-              </a>
+                ➕ Tambah Produk Baru
+              </button>
               <button
                 type="button"
                 onClick={() => setWorkMode("single")}
@@ -1500,10 +1635,183 @@ export default function AiStudioPage() {
             <div className="rounded-3xl border border-slate-800/80 bg-slate-900/50 p-8 text-center text-sm text-slate-400">
               Memuat katalog produk...
             </div>
-          ) : products.length === 0 ? (
+          ) : products.length === 0 && workMode !== "add" ? (
             <div className="rounded-3xl border border-slate-800/80 bg-slate-900/50 p-8 text-center text-sm text-slate-300">
               Belum ada produk. Tambahkan dulu di menu <strong>Produk</strong>.
             </div>
+          ) : workMode === "add" ? (
+            <section className={cardClass}>
+              <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-4">
+                <div>
+                  <h2 className="text-base font-bold text-white">
+                    ➕ Tambah Produk Baru Langsung di AI Studio
+                  </h2>
+                  <p className="text-xs text-slate-400">
+                    Setelah disimpan, produk otomatis punya deskripsi lengkap &amp; langsung aktif di Mode 1 Produk tanpa pindah halaman.
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setWorkMode("single")}
+                  className={copyBtn}
+                >
+                  ← Kembali ke Mode 1 Produk
+                </button>
+              </div>
+
+              {newProdStatus && (
+                <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-300">
+                  {newProdStatus}
+                </p>
+              )}
+
+              <form onSubmit={handleStudioSaveNewProduct} className="space-y-4">
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className={labelClass}>1. Link Produk / Affiliate *</label>
+                    <button
+                      type="button"
+                      onClick={async () => {
+                        try {
+                          const t = (await navigator.clipboard.readText()).trim();
+                          if (t) {
+                            setNewProdUrl(t);
+                            void handleStudioExtractLink(t);
+                          }
+                        } catch {}
+                      }}
+                      className="rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-300"
+                    >
+                      📋 Tempel Link
+                    </button>
+                  </div>
+                  <input
+                    type="url"
+                    required
+                    value={newProdUrl}
+                    onChange={(e) => setNewProdUrl(e.target.value)}
+                    onPaste={(e) => {
+                      const p = e.clipboardData.getData("text");
+                      if (p) setTimeout(() => void handleStudioExtractLink(p), 50);
+                    }}
+                    placeholder="https://s.shopee.co.id/... atau https://shopee.co.id/..."
+                    className={fieldClass}
+                  />
+                  {newProdExtracting && (
+                    <p className="text-xs text-amber-300">⏳ Sedang menarik info dari link...</p>
+                  )}
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-3">
+                  <div className="space-y-1.5 sm:col-span-2">
+                    <label className={labelClass}>2. Nama Produk *</label>
+                    <input
+                      type="text"
+                      required
+                      value={newProdName}
+                      onChange={(e) => setNewProdName(e.target.value)}
+                      placeholder="Ketik nama produk atau otomatis dari link..."
+                      className={fieldClass}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className={labelClass}>Harga (Rp)</label>
+                    <input
+                      type="text"
+                      value={newProdPrice}
+                      onChange={(e) => setNewProdPrice(e.target.value)}
+                      placeholder="Contoh: 35.000"
+                      className={fieldClass}
+                    />
+                  </div>
+                </div>
+
+                <div className="grid gap-4 sm:grid-cols-2">
+                  <div className="space-y-1.5">
+                    <label className={labelClass}>Marketplace</label>
+                    <input
+                      type="text"
+                      value={newProdMarketplace}
+                      onChange={(e) => setNewProdMarketplace(e.target.value)}
+                      className={fieldClass}
+                    />
+                  </div>
+                  <div className="space-y-1.5">
+                    <label className={labelClass}>Kategori</label>
+                    <input
+                      type="text"
+                      value={newProdCategory}
+                      onChange={(e) => setNewProdCategory(e.target.value)}
+                      className={fieldClass}
+                    />
+                  </div>
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between gap-2">
+                    <label className={labelClass}>3. Foto Produk (Tampil Saat Link Disebar di WA)</label>
+                    <label className="cursor-pointer rounded-lg bg-amber-400 px-3 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-300">
+                      {newProdUploading ? "Mengunggah..." : "📁 Unggah Foto"}
+                      <input
+                        type="file"
+                        accept="image/*"
+                        onChange={handleStudioNewImageUpload}
+                        disabled={newProdUploading}
+                        className="hidden"
+                      />
+                    </label>
+                  </div>
+                  <input
+                    type="text"
+                    value={newProdImage}
+                    onChange={(e) => setNewProdImage(e.target.value)}
+                    placeholder="Otomatis dari link atau klik Unggah Foto..."
+                    className={fieldClass}
+                  />
+                </div>
+
+                <div className="space-y-1.5">
+                  <div className="flex items-center justify-between">
+                    <label className={labelClass}>4. Deskripsi Jelas untuk Pembeli (Auto-Terisi Saat Simpan)</label>
+                    <button
+                      type="button"
+                      disabled={!newProdName.trim()}
+                      onClick={() =>
+                        setNewProdDesc(
+                          buildSmartDescription(
+                            newProdName,
+                            newProdCategory || "Umum",
+                            newProdMarketplace || "Shopee",
+                            parseRupiahInput(newProdPrice),
+                            newProdDesc
+                          )
+                        )
+                      }
+                      className="text-[11px] font-bold text-indigo-300 hover:underline disabled:opacity-50"
+                    >
+                      ✨ Isi Deskripsi Otomatis Sekarang
+                    </button>
+                  </div>
+                  <textarea
+                    rows={3}
+                    value={newProdDesc}
+                    onChange={(e) => setNewProdDesc(e.target.value)}
+                    placeholder="Kosongkan untuk diisi otomatis saat simpan..."
+                    className={fieldClass}
+                  />
+                </div>
+
+                <div className="flex justify-end pt-2">
+                  <button
+                    type="submit"
+                    disabled={newProdSaving || newProdUploading}
+                    className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-6 py-3 text-sm font-bold text-slate-950 shadow-lg hover:from-amber-300 hover:to-amber-400 disabled:opacity-50"
+                  >
+                    {newProdSaving ? "Menyimpan..." : "✅ Simpan & Langsung Racik Promosi"}
+                  </button>
+                </div>
+              </form>
+            </section>
           ) : workMode === "multi" ? (
             <section className="space-y-5">
               <div className={cardClass}>
@@ -2164,12 +2472,17 @@ export default function AiStudioPage() {
                 <div className={cardClass}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
-              <a
-                href="/products/new"
-                className="rounded-xl border border-amber-400/50 bg-amber-500/15 px-4 py-2 text-xs font-bold text-amber-300 transition hover:bg-amber-500/25"
+              <button
+                type="button"
+                onClick={() => setWorkMode("add")}
+                className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
+                  false
+                    ? "bg-amber-400 text-slate-950 shadow"
+                    : "border border-amber-400/50 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25"
+                }`}
               >
-                ➕ Tambah Produk + Auto-Deskripsi
-              </a>
+                ➕ Tambah Produk Baru
+              </button>
                       <button
                         type="button"
                         onClick={() => setMediaMode("image")}

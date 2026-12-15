@@ -44,6 +44,68 @@ export default function NewProductPage() {
   const [categoriesError, setCategoriesError] = useState<string | null>(null);
 
   const [name, setName] = useState("");
+  const [categoryManuallySet, setCategoryManuallySet] = useState(false);
+
+  function detectCategoryIdFromName(productName: string, list: Category[]): string {
+    const text = productName.trim().toLowerCase();
+    if (!text || list.length === 0) return "";
+
+    const rules: { keywords: string[]; catHints: string[] }[] = [
+      {
+        keywords: ["jas hujan", "baju", "kaos", "kemeja", "celana", "gamis", "hijab", "jilbab", "sepatu", "sandal", "tas", "dompet", "jam tangan", "topi", "jaket", "hoodie", "kacamata"],
+        catHints: ["fashion", "pakaian", "busana", "aksesoris", "tas", "sepatu"],
+      },
+      {
+        keywords: ["powerbank", "charger", "kabel", "headset", "earphone", "tws", "speaker", "lampu", "kipas", "hp", "handphone", "holder", "tripod", "mic", "kamera", "smartwatch", "mouse", "keyboard"],
+        catHints: ["elektronik", "gadget", "aksesoris hp", "komputer", "teknologi"],
+      },
+      {
+        keywords: ["pel", "rak", "sapu", "dapur", "wajan", "panci", "pisau", "botol", "tumbler", "sprei", "bantal", "selimut", "gorden", "handuk", "detergen", "sabun cuci", "container", "toples", "blender", "rice cooker"],
+        catHints: ["rumah tangga", "dapur", "home", "living", "perabot"],
+      },
+      {
+        keywords: ["serum", "sunscreen", "facial", "sabun muka", "moisturizer", "toner", "lipstik", "liptint", "bedak", "parfum", "deodoran", "shampoo", "hair", "body lotion", "skincare", "masker wajah"],
+        catHints: ["kecantikan", "perawatan", "skincare", "kosmetik", "kesehatan"],
+      },
+      {
+        keywords: ["helm", "motor", "mobil", "oli", "spion", "karburator", "ban", "lampu led motor", "kanebo", "pengkilap", "anti embun", "jok", "sarung tangan motor"],
+        catHints: ["otomotif", "kendaraan", "motor", "mobil"],
+      },
+      {
+        keywords: ["e-book", "ebook", "printable", "buku", "paud", "tk", "anak", "mainan", "edukasi", "alat tulis", "pulpen", "pensil", "tas sekolah"],
+        catHints: ["edukasi", "buku", "digital", "anak", "ibu & bayi", "hobi"],
+      },
+      {
+        keywords: ["kopi", "teh", "madu", "susu", "snack", "keripik", "bumbu", "sambal", "makanan", "minuman", "kurma", "coklat"],
+        catHints: ["makanan", "minuman", "kuliner", "sembako"],
+      },
+    ];
+
+    for (const rule of rules) {
+      if (rule.keywords.some((kw) => text.includes(kw))) {
+        const matched = list.find((c) =>
+          rule.catHints.some((hint) => c.name.toLowerCase().includes(hint))
+        );
+        if (matched) return String(matched.id);
+      }
+    }
+
+    // Cocokkan langsung jika nama kategori muncul di dalam nama produk
+    const directMatch = list.find((c) => text.includes(c.name.toLowerCase()));
+    if (directMatch) return String(directMatch.id);
+
+    const fallback = list.find((c) => c.name.toLowerCase().includes("umum"));
+    return fallback ? String(fallback.id) : "";
+  }
+
+  useEffect(() => {
+    if (categoryManuallySet) return;
+    const autoId = detectCategoryIdFromName(name, categories);
+    if (autoId) {
+      setCategoryId(autoId);
+    }
+  }, [name, categories, categoryManuallySet]);
+
   const [categoryId, setCategoryId] = useState("");
   const [marketplace, setMarketplace] = useState("Shopee");
   const [affiliateUrl, setAffiliateUrl] = useState("");

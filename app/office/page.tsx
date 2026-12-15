@@ -4,6 +4,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { supabase } from "../../src/lib/supabase";
+import {
+  KAU_TOWER_SOP_RULES,
+  DAILY_AGENDA_TIMELINE,
+  STAFF_JUKNIS_LIST,
+  buildJuknisSystemPrompt,
+} from "../../src/lib/officeJuknis";
 
 type StaffId = "kau" | "kami" | "dia" | "kamu" | "saya";
 type OfficeActivityMode =
@@ -547,6 +553,8 @@ export default function WebGL3DOfficePage() {
     affiliate: [],
   });
   const [copiedKey, setCopiedKey] = useState<string | null>(null);
+  const [showJuknisModal, setShowJuknisModal] = useState(false);
+  const [juknisTab, setJuknisTab] = useState<"roles" | "timeline" | "sop">("roles");
 
   const activeBriefings = briefingsByTrack[missionTrack];
   const isTrackLoading = loadingByTrack[missionTrack];
@@ -2134,6 +2142,205 @@ export default function WebGL3DOfficePage() {
           </form>
         </section>
       </div>
-    </main>
+            {showJuknisModal && (
+          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+            <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-amber-500/35 bg-slate-950 text-slate-100 shadow-2xl">
+              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-6 py-4">
+                <div>
+                  <span className="inline-flex rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
+                    TATA KELOLA RESMI KAU TOWER
+                  </span>
+                  <h2 className="mt-1 text-lg font-bold text-white">
+                    📜 Buku Juknis, Jadwal WIB, Kewajiban &amp; Hak Tim
+                  </h2>
+                  <p className="text-xs text-slate-400">
+                    Agenda aktif saat ini: <strong className="text-emerald-300">{schedule.label}</strong> ({schedule.timeText})
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setShowJuknisModal(false)}
+                  className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+                >
+                  ✕ Tutup
+                </button>
+              </div>
+
+              <div className="flex gap-2 border-b border-slate-800 bg-slate-900/70 px-6 py-2.5 text-xs">
+                <button
+                  type="button"
+                  onClick={() => setJuknisTab("roles")}
+                  className={`rounded-xl px-3.5 py-1.5 font-bold transition ${
+                    juknisTab === "roles"
+                      ? "bg-amber-400 text-slate-950"
+                      : "text-slate-300 hover:bg-slate-800"
+                  }`}
+                >
+                  👥 Kewajiban, KPI &amp; Hak Anggota (5 Divisi)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setJuknisTab("timeline")}
+                  className={`rounded-xl px-3.5 py-1.5 font-bold transition ${
+                    juknisTab === "timeline"
+                      ? "bg-amber-400 text-slate-950"
+                      : "text-slate-300 hover:bg-slate-800"
+                  }`}
+                >
+                  🕒 Jadwal Kegiatan &amp; Ibadah (04.30 – 22.30 WIB)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setJuknisTab("sop")}
+                  className={`rounded-xl px-3.5 py-1.5 font-bold transition ${
+                    juknisTab === "sop"
+                      ? "bg-amber-400 text-slate-950"
+                      : "text-slate-300 hover:bg-slate-800"
+                  }`}
+                >
+                  ⚖️ 4 Pilar Aturan Utama
+                </button>
+              </div>
+
+              <div className="flex-1 overflow-y-auto p-6 space-y-4">
+                {juknisTab === "roles" && (
+                  <div className="grid gap-4 md:grid-cols-2">
+                    {STAFF_JUKNIS_LIST.map((item) => {
+                      const stObj = STAFF_3D.find((s) => s.id === item.staffId);
+                      return (
+                        <div
+                          key={item.staffId}
+                          className="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 space-y-3"
+                        >
+                          <div className="flex items-start justify-between gap-2 border-b border-slate-800 pb-2.5">
+                            <div>
+                              <h3 className="text-sm font-bold text-white">
+                                {stObj?.accessory} {item.name} — {item.title}
+                              </h3>
+                              <p className="text-[11px] text-amber-300">
+                                Divisi {item.division} • “{item.motto}”
+                              </p>
+                            </div>
+                            {stObj && (
+                              <button
+                                type="button"
+                                onClick={() => {
+                                  setShowJuknisModal(false);
+                                  enterZoneDirectly(stObj.id);
+                                  void handleBubbleChat(
+                                    stObj,
+                                    `Laporkan kepatuhan Juknis, progres KPI harian, dan tugasmu sekarang pada ${schedule.timeText} untuk MAS KU.`
+                                  );
+                                }}
+                                className="shrink-0 rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-emerald-400"
+                              >
+                                ⚡ Audit Tugas
+                              </button>
+                            )}
+                          </div>
+
+                          <div>
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                              🎯 Target KPI Harian:
+                            </p>
+                            <ul className="mt-1 list-disc pl-4 text-xs text-slate-300 space-y-0.5">
+                              {item.dailyKpi.map((k, idx) => (
+                                <li key={idx}>{k}</li>
+                              ))}
+                            </ul>
+                          </div>
+
+                          <div>
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+                              📌 Kewajiban Operasional:
+                            </p>
+                            <ul className="mt-1 list-disc pl-4 text-xs text-slate-300 space-y-0.5">
+                              {item.obligations.map((o, idx) => (
+                                <li key={idx}>{o}</li>
+                              ))}
+                            </ul>
+                          </div>
+
+                          <div>
+                            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                              🛡️ Hak &amp; Fasilitas Kerja:
+                            </p>
+                            <ul className="mt-1 list-disc pl-4 text-xs text-slate-400 space-y-0.5">
+                              {item.rights.map((r, idx) => (
+                                <li key={idx}>{r}</li>
+                              ))}
+                            </ul>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {juknisTab === "timeline" && (
+                  <div className="space-y-2.5">
+                    {DAILY_AGENDA_TIMELINE.map((slot, idx) => {
+                      const isCurrent = activeState === slot.modeKey;
+                      return (
+                        <div
+                          key={idx}
+                          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 ${
+                            isCurrent
+                              ? "border-amber-400/60 bg-amber-500/10"
+                              : "border-slate-800 bg-slate-900/60"
+                          }`}
+                        >
+                          <div className="space-y-0.5">
+                            <div className="flex items-center gap-2">
+                              <span className="rounded-lg bg-slate-800 px-2.5 py-0.5 text-xs font-bold text-amber-300">
+                                {slot.timeRange}
+                              </span>
+                              <span className="text-xs font-bold text-white">
+                                {slot.title}
+                              </span>
+                            </div>
+                            <p className="text-xs text-slate-400">
+                              📍 {slot.location} — {slot.ruleNote}
+                            </p>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setShowJuknisModal(false);
+                              setMode(slot.modeKey);
+                              if (slot.modeKey === "musholla") enterZoneDirectly("musholla");
+                              else if (slot.modeKey === "pantry") enterZoneDirectly("pantry");
+                              else if (slot.modeKey === "lounge") enterZoneDirectly("lounge");
+                              else if (slot.modeKey === "fun") enterZoneDirectly("fun");
+                              else if (slot.modeKey === "briefing") enterZoneDirectly("kau");
+                              else resetWholeBuilding();
+                            }}
+                            className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-amber-400/50"
+                          >
+                            Simulasikan Zona →
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+
+                {juknisTab === "sop" && (
+                  <div className="space-y-3">
+                    {KAU_TOWER_SOP_RULES.map((rule, idx) => (
+                      <div
+                        key={idx}
+                        className="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 text-xs leading-relaxed text-slate-200"
+                      >
+                        {rule}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+            </div>
+          </div>
+        )}
+      </main>
   );
 }

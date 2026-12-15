@@ -1617,18 +1617,17 @@ export default function WebGL3DOfficePage() {
               <option value="fun">🎮 Jam Hiburan Malam</option>
             </select>
 
-            <a
-              href="/products"
-              className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-amber-400/50"
-            >
-<button
+            <button
                 type="button"
                 onClick={() => setShowJuknisModal(true)}
                 className="rounded-xl border border-emerald-500/50 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/25"
               >
                 📜 Buku Juknis &amp; SOP
               </button>
-                            Control Center
+              <a
+              href="/products"
+              className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-amber-400/50"
+            >Control Center
             </a>
             <a
               href="/"
@@ -2351,4 +2350,5 @@ export default function WebGL3DOfficePage() {
       </main>
   );
 }
+
 

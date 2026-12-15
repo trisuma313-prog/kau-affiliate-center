@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import { supabasePublic as supabase } from "../src/lib/supabase";
@@ -205,7 +205,31 @@ export default function HomePage() {
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#05070f] text-slate-100">
       <div className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-gradient-to-b from-amber-500/10 via-transparent to-transparent" />
-      <div className="relative mx-auto max-w-6xl space-y-10 px-4 py-12 sm:px-6">
+      <div className="relative mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-6">
+        <nav className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/20 bg-slate-900/80 px-4 py-3 backdrop-blur">
+          <div className="flex items-center gap-2">
+            <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-400 text-xs font-extrabold text-slate-950">
+              K
+            </span>
+            <span className="text-xs font-semibold text-slate-200">
+              Mode Tamu / Pengunjung • Etalase KAU Affiliate Center
+            </span>
+          </div>
+          <div className="flex items-center gap-2">
+            <a
+              href="/sewa"
+              className="rounded-xl border border-amber-400/35 bg-amber-500/10 px-3 py-1.5 text-xs font-semibold text-amber-300 hover:bg-amber-500/20"
+            >
+              👑 Paket Sewa &amp; VIP
+            </a>
+            <a
+              href="/login"
+              className="rounded-xl bg-amber-400 px-3.5 py-1.5 text-xs font-bold text-slate-950 hover:bg-amber-300"
+            >
+              Masuk / Buat Katalog Sendiri →
+            </a>
+          </div>
+        </nav>
         <header className="space-y-4 text-center">
           <span className="inline-flex items-center rounded-full border border-amber-500/20 bg-amber-500/10 px-4 py-1.5 text-xs font-medium tracking-wide text-amber-300">
             Kurasi Produk Pilihan

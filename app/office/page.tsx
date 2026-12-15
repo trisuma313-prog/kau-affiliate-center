@@ -427,16 +427,80 @@ function makeNameBadgeSprite(text: string, borderHex: string, isDay: boolean) {
 }
 
 export default function WebGL3DOfficePage() {
+  const [isOfficePremium, setIsOfficePremium] = useState(false);
+  const [officeCooldownSec, setOfficeCooldownSec] = useState(0);
+
   useEffect(() => {
-    const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.trim().toLowerCase();
-    if (!adminEmail) return;
-    supabase.auth.getUser().then(({ data }) => {
-      const current = (data.user?.email ?? "").toLowerCase();
-      if (current && current !== adminEmail) {
-        window.location.replace("/products");
+    let timer: ReturnType<typeof setInterval> | null = null;
+    async function initOfficeAccess() {
+      const { data } = await supabase.auth.getUser();
+      const user = data.user;
+      if (!user) {
+        window.location.replace("/login");
+        return;
       }
-    });
+
+      const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.trim().toLowerCase();
+      if (adminEmail && (user.email ?? "").toLowerCase() === adminEmail) {
+        setIsOfficePremium(true);
+        return;
+      }
+
+      const { data: access } = await supabase
+        .from("user_access")
+        .select("is_approved, expires_at, last_free_office_at")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      const validPaid =
+        access?.is_approved &&
+        (!access.expires_at || new Date(access.expires_at).getTime() > Date.now());
+
+      if (validPaid) {
+        setIsOfficePremium(true);
+        return;
+      }
+
+      if (access?.last_free_office_at) {
+        const elapsed = Math.floor(
+          (Date.now() - new Date(access.last_free_office_at).getTime()) / 1000
+        );
+        const rem = 30 * 60 - elapsed;
+        if (rem > 0) {
+          setOfficeCooldownSec(rem);
+          timer = setInterval(() => {
+            setOfficeCooldownSec((prev) => (prev > 1 ? prev - 1 : 0));
+          }, 1000);
+        }
+      }
+    }
+    initOfficeAccess();
+    return () => {
+      if (timer) clearInterval(timer);
+    };
   }, []);
+
+  async function consumeFreeOfficeQuota(): Promise<boolean> {
+    if (isOfficePremium) return true;
+    if (officeCooldownSec > 0) {
+      const mins = Math.ceil(officeCooldownSec / 60);
+      alert(
+        `Mode Gratis Kantor 3D: Kesempatan 1x sudah terpakai. Tunggu ${mins} menit lagi atau aktifkan Paket Sewa / Kode VIP Keluarga di menu Izin & Sewa.`
+      );
+      return false;
+    }
+    const { data } = await supabase.auth.getUser();
+    if (data.user?.id) {
+      const nowIso = new Date().toISOString();
+      await supabase
+        .from("user_access")
+        .update({ last_free_office_at: nowIso })
+        .eq("user_id", data.user.id);
+      setOfficeCooldownSec(30 * 60);
+    }
+    return true;
+  }
+  
   const mountRef = useRef<HTMLDivElement | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
@@ -1561,6 +1625,22 @@ export default function WebGL3DOfficePage() {
         </div>
       </header>
 
+      {!isOfficePremium && officeCooldownSec > 0 && (
+        <div className="mx-auto mt-4 max-w-7xl px-4 sm:px-6">
+          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-amber-500/40 bg-amber-500/10 px-4 py-3 text-xs text-amber-200">
+            <span>
+              ⏳ <strong>Mode Gratis Kantor 3D (1x Pakai / 30 Menit):</strong> Kesempatan berikutnya terbuka dalam{" "}
+              <strong>{Math.floor(officeCooldownSec / 60)} menit {officeCooldownSec % 60} detik</strong>.
+            </span>
+            <a
+              href="/sewa"
+              className="rounded-xl bg-amber-400 px-3 py-1.5 font-bold text-slate-950 hover:bg-amber-300"
+            >
+              👑 Buka Unlimited (Sewa / Kode VIP) →
+            </a>
+          </div>
+        </div>
+      )}
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-5 sm:px-6 lg:grid-cols-12">
         {/* KIRI: DUNIA 3D INTERAKTIF */}
         <section className="space-y-3 lg:col-span-7">

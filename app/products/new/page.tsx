@@ -38,6 +38,53 @@ function buildCommissionNote(price: number, rate: number): string {
 }
 
 export default function NewProductPage() {
+  const [isPremiumUser, setIsPremiumUser] = useState(false);
+  const [cooldownSeconds, setCooldownSeconds] = useState(0);
+
+  useEffect(() => {
+    let timer: ReturnType<typeof setInterval> | null = null;
+    async function checkFreeProductCooldown() {
+      const { data: userData } = await supabase.auth.getUser();
+      const user = userData.user;
+      if (!user) return;
+      const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.trim().toLowerCase();
+      if (adminEmail && (user.email ?? "").toLowerCase() === adminEmail) {
+        setIsPremiumUser(true);
+        return;
+      }
+      const { data: access } = await supabase
+        .from("user_access")
+        .select("is_approved, expires_at, last_free_product_at")
+        .eq("user_id", user.id)
+        .maybeSingle();
+
+      const validPaid =
+        access?.is_approved &&
+        (!access.expires_at || new Date(access.expires_at).getTime() > Date.now());
+
+      if (validPaid) {
+        setIsPremiumUser(true);
+        return;
+      }
+
+      if (access?.last_free_product_at) {
+        const elapsedSec = Math.floor(
+          (Date.now() - new Date(access.last_free_product_at).getTime()) / 1000
+        );
+        const rem = 30 * 60 - elapsedSec;
+        if (rem > 0) {
+          setCooldownSeconds(rem);
+          timer = setInterval(() => {
+            setCooldownSeconds((prev) => (prev > 1 ? prev - 1 : 0));
+          }, 1000);
+        }
+      }
+    }
+    checkFreeProductCooldown();
+    return () => {
+      if (timer) clearInterval(timer);
+    };
+  }, []);
   const router = useRouter();
 
   const [categories, setCategories] = useState<Category[]>([]);
@@ -476,6 +523,12 @@ export default function NewProductPage() {
       return;
     }
 
+    if (!isPremiumUser && userData.user?.id) {
+      await supabase
+        .from("user_access")
+        .update({ last_free_product_at: new Date().toISOString() })
+        .eq("user_id", userData.user.id);
+    }
     router.push("/products");
     router.refresh();
   }

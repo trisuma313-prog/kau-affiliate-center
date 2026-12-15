@@ -450,7 +450,7 @@ export default function NewProductPage() {
                         setCategoryId("");
                         setCatDropdownOpen(false);
                       }}
-                      className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-amber-50"
+                      style={{ color: "#334155", backgroundColor: "#ffffff" }} className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm font-medium hover:bg-amber-50"
                     >
                       <span>Otomatis / Pilih Kategori...</span>
                       {!categoryId && <span className="text-amber-600 font-bold">✓</span>}

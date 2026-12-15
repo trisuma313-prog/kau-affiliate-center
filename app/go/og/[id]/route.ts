@@ -1,5 +1,7 @@
 ﻿import { NextResponse } from "next/server";
+import { ImageResponse } from "next/og";
 import { createClient } from "@supabase/supabase-js";
+import React from "react";
 
 export const dynamic = "force-dynamic";
 
@@ -42,40 +44,64 @@ function extractImageField(record: Record<string, unknown>): string | null {
   return null;
 }
 
-function makeFallbackBannerSvg(title: string, store: string) {
-  const safeTitle = title
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .slice(0, 56);
-  const safeStore = store
-    .replace(/&/g, "&amp;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;")
-    .slice(0, 24);
-
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
-    <defs>
-      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
-        <stop offset="0%" stop-color="#0f172a"/>
-        <stop offset="100%" stop-color="#1e293b"/>
-      </linearGradient>
-    </defs>
-    <rect width="800" height="800" fill="url(#bg)"/>
-    <rect x="44" y="44" width="712" height="712" rx="48" fill="none" stroke="#f59e0b" stroke-width="6"/>
-    <text x="400" y="250" text-anchor="middle" font-size="110">🛍️</text>
-    <text x="400" y="360" text-anchor="middle" fill="#fbbf24" font-family="sans-serif" font-size="28" font-weight="bold">REKOMENDASI ${safeStore.toUpperCase()}</text>
-    <text x="400" y="440" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="34" font-weight="bold">${safeTitle}</text>
-    <text x="400" y="530" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="24">Klik untuk lihat harga promo &amp; detail produk</text>
-  </svg>`;
-
-  return new NextResponse(svg, {
-    status: 200,
-    headers: {
-      "Content-Type": "image/svg+xml",
-      "Cache-Control": "public, max-age=1800",
-    },
-  });
+function renderPngBanner(title: string, store: string) {
+  return new ImageResponse(
+    React.createElement(
+      "div",
+      {
+        style: {
+          width: "800px",
+          height: "800px",
+          display: "flex",
+          flexDirection: "column",
+          alignItems: "center",
+          justifyContent: "center",
+          background: "linear-gradient(135deg, #0f172a 0%, #1e293b 100%)",
+          color: "#ffffff",
+          padding: "60px",
+          textAlign: "center",
+          border: "12px solid #f59e0b",
+        },
+      },
+      React.createElement(
+        "div",
+        {
+          style: {
+            fontSize: "28px",
+            fontWeight: "bold",
+            color: "#fbbf24",
+            marginBottom: "24px",
+            textTransform: "uppercase",
+          },
+        },
+        `REKOMENDASI ${store}`
+      ),
+      React.createElement(
+        "div",
+        {
+          style: {
+            fontSize: "44px",
+            fontWeight: "bold",
+            lineHeight: 1.3,
+            color: "#ffffff",
+            marginBottom: "32px",
+          },
+        },
+        title.slice(0, 75)
+      ),
+      React.createElement(
+        "div",
+        {
+          style: {
+            fontSize: "24px",
+            color: "#94a3b8",
+          },
+        },
+        "Klik untuk cek harga promo & detail produk"
+      )
+    ),
+    { width: 800, height: 800 }
+  );
 }
 
 export async function GET(
@@ -86,12 +112,12 @@ export async function GET(
   const productId = parseProductId(id);
 
   if (!Number.isFinite(productId) || productId <= 0) {
-    return makeFallbackBannerSvg("Produk Pilihan", "Shopee");
+    return renderPngBanner("Produk Pilihan", "Shopee");
   }
 
   const supabase = getSupabaseServerClient();
   if (!supabase) {
-    return makeFallbackBannerSvg("Produk Pilihan", "Shopee");
+    return renderPngBanner("Produk Pilihan", "Shopee");
   }
 
   const { data: product } = await supabase
@@ -101,7 +127,7 @@ export async function GET(
     .maybeSingle();
 
   if (!product) {
-    return makeFallbackBannerSvg("Rekomendasi Pilihan", "Shopee");
+    return renderPngBanner("Rekomendasi Pilihan", "Shopee");
   }
 
   const prodName = String(product.name || "Rekomendasi Produk");
@@ -109,9 +135,10 @@ export async function GET(
   const rawImage = extractImageField(product as Record<string, unknown>);
 
   if (!rawImage) {
-    return makeFallbackBannerSvg(prodName, prodStore);
+    return renderPngBanner(prodName, prodStore);
   }
 
+  // 1. Foto hasil unggahan / tempel clipboard (Base64 -> Buffer PNG/JPEG)
   if (rawImage.startsWith("data:image/")) {
     const match = rawImage.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
     if (match?.[1] && match?.[2]) {
@@ -126,13 +153,14 @@ export async function GET(
     }
   }
 
+  // 2. Foto dari URL Storage Supabase / CDN eksternal
   if (rawImage.startsWith("http://") || rawImage.startsWith("https://")) {
     try {
       const upstream = await fetch(rawImage, {
         headers: {
           "User-Agent":
             "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-          Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
+          Accept: "image/jpeg,image/png,image/webp,image/*,*/*;q=0.8",
         },
       });
       if (upstream.ok) {
@@ -147,9 +175,9 @@ export async function GET(
         });
       }
     } catch {
-      // Lanjut ke fallback banner
+      // Lanjut ke banner PNG
     }
   }
 
-  return makeFallbackBannerSvg(prodName, prodStore);
+  return renderPngBanner(prodName, prodStore);
 }

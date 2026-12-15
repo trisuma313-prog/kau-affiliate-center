@@ -424,41 +424,40 @@ export default function NewProductPage() {
             <div className="grid sm:grid-cols-2 gap-4">
               <div className="space-y-1.5">
                 <label className={labelClass}>Kategori</label>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {categories.map((c) => {
-                    const active = String(c.id) === String(categoryId);
-                    return (
-                      <button
-                        key={c.id}
-                        type="button"
-                        onClick={() => setCategoryId(String(c.id))}
-                        className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-                          active
-                            ? "border-amber-400 bg-amber-400 text-slate-950 shadow-sm"
-                            : "border-slate-700 bg-slate-900/90 text-slate-100 hover:border-amber-400/50"
-                        }`}
-                      >
-                        {c.name}
-                      </button>
-                    );
-                  })}
-                </div>
-                {categoriesError && (
-                  <p className="text-xs text-amber-400">{categoriesError}</p>
-                )}
+                <select
+                  value={categoryId}
+                  onChange={(e) => {
+                    setCategoryManuallySet(true);
+                    setCategoryId(e.target.value);
+                  }}
+                  style={{ colorScheme: "dark" }}
+                  className={`${inputClass} bg-slate-900 text-slate-100`}
+                >
+                  <option value="" className="bg-slate-900 text-slate-100">
+                    {categories.length > 0 ? "Otomatis / Pilih Kategori..." : "Memuat kategori..."}
+                  </option>
+                  {categories.map((c) => (
+                    <option key={c.id} value={String(c.id)} className="bg-slate-900 text-slate-100">
+                      {c.name}
+                    </option>
+                  ))}
+                </select>
               </div>
 
               <div className="space-y-1.5">
                 <label className={labelClass}>Marketplace / Platform</label>
-                <select style={{ colorScheme: "dark" }}
+                <select
                   value={marketplace}
                   onChange={(e) => setMarketplace(e.target.value)}
-                  className={inputClass}
+                  style={{ colorScheme: "dark" }}
+                  className={`${inputClass} bg-slate-900 text-slate-100`}
                 >
-                  <option className="bg-slate-900 text-slate-100" value="Shopee">Shopee</option>
-                  <option className="bg-slate-900 text-slate-100" value="TikTok Shop">TikTok Shop</option>
-                  <option className="bg-slate-900 text-slate-100" value="Tokopedia">Tokopedia</option>
-                  <option className="bg-slate-900 text-slate-100" value="Lainnya">Lainnya</option>
+                  <option value="Shopee" className="bg-slate-900 text-slate-100">Shopee</option>
+                  <option value="TikTok Shop" className="bg-slate-900 text-slate-100">TikTok Shop</option>
+                  <option value="Tokopedia" className="bg-slate-900 text-slate-100">Tokopedia</option>
+                  <option value="Lazada" className="bg-slate-900 text-slate-100">Lazada</option>
+                  <option value="Lynk.id" className="bg-slate-900 text-slate-100">Lynk.id</option>
+                  <option value="Lainnya" className="bg-slate-900 text-slate-100">Lainnya</option>
                 </select>
               </div>
             </div>
@@ -642,7 +641,6 @@ export default function NewProductPage() {
                   <option className="bg-slate-900 text-slate-100" value="low">Riset Awal (Perlu Uji Pasar)</option>
                 </select>
               </div>
-            </div>
 
             <div className="space-y-1.5">
               <label className={labelClass}>Deskripsi / Keunggulan Produk</label>
@@ -655,6 +653,7 @@ export default function NewProductPage() {
               />
             </div>
 
+            </div>
             <div className="space-y-1.5">
               <label className={labelClass}>Status Produk</label>
               <select style={{ colorScheme: "dark" }}

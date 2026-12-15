@@ -1,8 +1,10 @@
 ﻿"use client";
-import Link from "next/link";
 
+import Link from "next/link";
 import { useEffect, useState } from "react";
-import { supabasePublic as supabase } from "../../src/lib/supabase";
+import { supabase } from "../../src/lib/supabase";
+
+const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.trim().toLowerCase();
 
 interface SubscriptionPlan {
   id: string;
@@ -14,6 +16,25 @@ interface SubscriptionPlan {
   features: string[];
 }
 
+interface VipCodeRow {
+  id: number;
+  code: string;
+  label: string;
+  max_uses: number;
+  used_count: number;
+  duration_days: number | null;
+  is_active: boolean;
+}
+
+interface UserAccessRow {
+  user_id: string;
+  email: string;
+  is_approved: boolean;
+  access_type?: string | null;
+  redeemed_code?: string | null;
+  expires_at?: string | null;
+}
+
 export default function SewaPlatformPage() {
   const [plans, setPlans] = useState<SubscriptionPlan[]>([]);
   const [selectedPlanId, setSelectedPlanId] = useState<string>("pro_yearly");
@@ -23,8 +44,29 @@ export default function SewaPlatformPage() {
   const [submitting, setSubmitting] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
 
-  // Ganti nomor WA admin MAS KU di sini (format 628...)
+  const [isOwnerAdmin, setIsOwnerAdmin] = useState(false);
+  const [vipCodes, setVipCodes] = useState<VipCodeRow[]>([]);
+  const [usersList, setUsersList] = useState<UserAccessRow[]>([]);
+  const [newCode, setNewCode] = useState("");
+  const [newLabel, setNewLabel] = useState("Akses VIP Keluarga");
+  const [newMaxUses, setNewMaxUses] = useState("5");
+  const [adminMsg, setAdminMsg] = useState<string | null>(null);
+
   const ADMIN_WA = "6281234567890";
+
+  async function loadAdminControls() {
+    const { data: codesData } = await supabase
+      .from("vip_codes")
+      .select("*")
+      .order("id", { ascending: false });
+    if (codesData) setVipCodes(codesData as VipCodeRow[]);
+
+    const { data: usersData } = await supabase
+      .from("user_access")
+      .select("*")
+      .order("email", { ascending: true });
+    if (usersData) setUsersList(usersData as UserAccessRow[]);
+  }
 
   useEffect(() => {
     supabase
@@ -38,7 +80,51 @@ export default function SewaPlatformPage() {
           setSelectedPlanId(data[0].id);
         }
       });
+
+    supabase.auth.getUser().then(({ data }) => {
+      const email = (data.user?.email ?? "").toLowerCase();
+      if (ADMIN_EMAIL && email === ADMIN_EMAIL) {
+        setIsOwnerAdmin(true);
+        loadAdminControls();
+      }
+    });
   }, []);
+
+  async function handleCreateVipCode(e: React.FormEvent) {
+    e.preventDefault();
+    const clean = newCode.trim().toUpperCase().replace(/\s+/g, "-");
+    if (!clean) return;
+
+    setAdminMsg(null);
+    const { error } = await supabase.from("vip_codes").insert({
+      code: clean,
+      label: newLabel.trim() || "Akses VIP Keluarga",
+      max_uses: Math.max(1, Number(newMaxUses) || 5),
+      duration_days: null,
+      is_active: true,
+    });
+
+    if (error) {
+      setAdminMsg(`Gagal membuat kode: ${error.message}`);
+      return;
+    }
+
+    setNewCode("");
+    setAdminMsg(`Kode VIP "${clean}" berhasil dibuat! Bagikan kode ini ke keluarga Anda.`);
+    loadAdminControls();
+  }
+
+  async function toggleUserApproval(targetUser: UserAccessRow) {
+    const nextApproved = !targetUser.is_approved;
+    await supabase
+      .from("user_access")
+      .update({
+        is_approved: nextApproved,
+        access_type: nextApproved ? "paid" : targetUser.access_type,
+      })
+      .eq("user_id", targetUser.user_id);
+    loadAdminControls();
+  }
 
   const selectedPlan =
     plans.find((p) => p.id === selectedPlanId) || plans[0] || null;
@@ -93,21 +179,141 @@ export default function SewaPlatformPage() {
 
   return (
     <main className="min-h-screen bg-[#03050b] px-4 py-10 text-slate-100 sm:px-6">
-        <div className="mx-auto mb-4 flex max-w-5xl items-center justify-between px-4 pt-4">
-          <Link
-            href="/"
-            className="inline-flex items-center gap-2 rounded-xl border border-amber-500/40 bg-white/90 px-4 py-2 text-xs font-semibold text-slate-800 shadow-sm transition hover:border-amber-500 hover:bg-amber-50"
-          >
-            ← Kembali ke Dashboard
-          </Link>
-          <Link
-            href="/login"
-            className="text-xs font-semibold text-amber-700 hover:underline"
-          >
-            Masuk Akun →
-          </Link>
-        </div>
+      <div className="mx-auto mb-4 flex max-w-5xl items-center justify-between px-4 pt-4">
+        <Link
+          href="/products"
+          className="inline-flex items-center gap-2 rounded-xl border border-amber-500/40 bg-white/90 px-4 py-2 text-xs font-semibold text-slate-800 shadow-sm transition hover:border-amber-500 hover:bg-amber-50"
+        >
+          ← Kembali ke Dashboard
+        </Link>
+        <Link
+          href="/login"
+          className="text-xs font-semibold text-amber-400 hover:underline"
+        >
+          Masuk Akun →
+        </Link>
+      </div>
+
       <div className="mx-auto max-w-5xl space-y-8">
+        {isOwnerAdmin && (
+          <section className="rounded-3xl border border-emerald-500/40 bg-slate-900/95 p-6 shadow-2xl space-y-6">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">
+              <div>
+                <span className="inline-flex rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-300">
+                  👑 Kontrol Owner KAU Tower HQ
+                </span>
+                <h2 className="mt-1 text-lg font-extrabold text-white">
+                  Kode Khusus VIP Keluarga (Gratis) &amp; Persetujuan Akun Berbayar
+                </h2>
+              </div>
+            </div>
+
+            <form onSubmit={handleCreateVipCode} className="grid gap-3 sm:grid-cols-4">
+              <input
+                type="text"
+                required
+                value={newCode}
+                onChange={(e) => setNewCode(e.target.value.toUpperCase())}
+                placeholder="Kode (cth: KELUARGA-TRI)"
+                className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs font-bold uppercase text-white focus:border-emerald-400 focus:outline-none"
+              />
+              <input
+                type="text"
+                value={newLabel}
+                onChange={(e) => setNewLabel(e.target.value)}
+                placeholder="Keterangan (cth: Adik / Sepupu)"
+                className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+              />
+              <input
+                type="number"
+                min={1}
+                value={newMaxUses}
+                onChange={(e) => setNewMaxUses(e.target.value)}
+                placeholder="Kuota Orang"
+                className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2.5 text-xs text-white focus:border-emerald-400 focus:outline-none"
+              />
+              <button
+                type="submit"
+                className="rounded-xl bg-emerald-500 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-400"
+              >
+                + Buat Kode VIP
+              </button>
+            </form>
+
+            {adminMsg && (
+              <p className="rounded-xl border border-emerald-500/30 bg-emerald-500/10 px-3.5 py-2.5 text-xs text-emerald-200">
+                {adminMsg}
+              </p>
+            )}
+
+            <div className="space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Daftar Kode Khusus VIP Keluarga
+              </h3>
+              <div className="grid gap-2 sm:grid-cols-2">
+                {vipCodes.map((vc) => (
+                  <div
+                    key={vc.id}
+                    className="flex items-center justify-between rounded-2xl border border-slate-800 bg-slate-950/80 px-4 py-3"
+                  >
+                    <div>
+                      <p className="text-sm font-extrabold tracking-wider text-emerald-300">
+                        {vc.code}
+                      </p>
+                      <p className="text-[11px] text-slate-400">
+                        {vc.label} • Terpakai {vc.used_count}/{vc.max_uses} akun
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => navigator.clipboard.writeText(vc.code)}
+                      className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1.5 text-[11px] font-semibold text-slate-200 hover:bg-slate-700"
+                    >
+                      Salin Kode
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <h3 className="text-xs font-bold uppercase tracking-wider text-slate-400">
+                Daftar Akun Pengguna ({usersList.length})
+              </h3>
+              <div className="space-y-2">
+                {usersList.map((u) => (
+                  <div
+                    key={u.user_id}
+                    className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-950/80 px-4 py-2.5 text-xs"
+                  >
+                    <div>
+                      <p className="font-semibold text-white">{u.email || u.user_id}</p>
+                      <p className="text-[11px] text-slate-400">
+                        Status:{" "}
+                        <span className={u.is_approved ? "text-emerald-400 font-bold" : "text-amber-400"}>
+                          {u.is_approved ? "AKTIF" : "MENUNGGU BAYAR / KODE"}
+                        </span>
+                        {u.redeemed_code ? ` • Kode VIP: ${u.redeemed_code}` : ""}
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => toggleUserApproval(u)}
+                      className={`rounded-lg px-3 py-1.5 font-bold ${
+                        u.is_approved
+                          ? "bg-rose-500/20 text-rose-300 hover:bg-rose-500/30"
+                          : "bg-amber-400 text-slate-950 hover:bg-amber-300"
+                      }`}
+                    >
+                      {u.is_approved ? "Nonaktifkan" : "Setujui Bayar"}
+                    </button>
+                  </div>
+                ))}
+              </div>
+            </div>
+          </section>
+        )}
+
         <div className="text-center">
           <span className="inline-flex rounded-full border border-amber-400/30 bg-amber-500/10 px-3 py-1 text-xs font-semibold text-amber-300">
             KAU Tower SaaS • Sistem Kantor 3D &amp; Affiliate
@@ -116,13 +322,10 @@ export default function SewaPlatformPage() {
             Sewa Kantor Virtual 3D &amp; Mesin Affiliate Anda Sendiri
           </h1>
           <p className="mx-auto mt-2 max-w-2xl text-sm text-slate-400">
-            Kelola katalog produk, link pintar anti-blokir, AI Studio konten,
-            dan 5 kepala divisi AI di dalam gedung 3D interaktif atas nama brand
-            Anda sendiri.
+            Setiap akun memiliki ruang kerja pribadi yang 100% terpisah: katalog produk, link pintar anti-blokir, AI Studio konten, dan 5 kepala divisi AI di dalam gedung 3D interaktif.
           </p>
         </div>
 
-        {/* Pilihan Paket Harga Dinamis dari Supabase */}
         <div className="grid gap-4 md:grid-cols-2">
           {plans.map((plan) => {
             const isSelected = plan.id === selectedPlanId;
@@ -164,8 +367,8 @@ export default function SewaPlatformPage() {
                   </span>
                 </p>
                 <ul className="mt-4 space-y-2 text-xs text-slate-300">
-                  <li>✅ Maksimal {plan.max_products} Produk Katalog</li>
-                  <li>✅ {plan.max_staff} Kepala Divisi AI di Kantor 3D</li>
+                  <li>✅ Maksimal {plan.max_products} Produk Katalog Pribadi</li>
+                  <li>✅ {plan.max_staff} Kepala Divisi AI di Kantor 3D (Data Terisolasi)</li>
                   {Array.isArray(plan.features) &&
                     plan.features.map((feat, i) => <li key={i}>✅ {feat}</li>)}
                 </ul>
@@ -174,13 +377,12 @@ export default function SewaPlatformPage() {
           })}
         </div>
 
-        {/* Form Pembuatan Workspace Penyewa */}
         <form
           onSubmit={handleOrderSubmit}
           className="mx-auto max-w-xl space-y-4 rounded-3xl border border-slate-800 bg-slate-900/85 p-6"
         >
           <h3 className="text-base font-bold text-white">
-            Buat Kantor 3D &amp; Ruang Kerja Anda
+            Buat Kantor 3D &amp; Ruang Kerja Pribadi Anda
           </h3>
 
           <div>
@@ -245,4 +447,3 @@ export default function SewaPlatformPage() {
     </main>
   );
 }
-

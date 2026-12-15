@@ -51,6 +51,38 @@ export default function SewaPlatformPage() {
   const [newLabel, setNewLabel] = useState("Akses VIP Keluarga");
   const [newMaxUses, setNewMaxUses] = useState("5");
   const [adminMsg, setAdminMsg] = useState<string | null>(null);
+  const [guestVipCode, setGuestVipCode] = useState("");
+  const [guestRedeeming, setGuestRedeeming] = useState(false);
+  const [guestVipMsg, setGuestVipMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function handleGuestRedeemVip(e: React.FormEvent) {
+    e.preventDefault();
+    const clean = guestVipCode.trim();
+    if (!clean) return;
+    setGuestRedeeming(true);
+    setGuestVipMsg(null);
+    const { data, error } = await supabase.rpc("redeem_vip_code", {
+      input_code: clean,
+    });
+    setGuestRedeeming(false);
+    if (error) {
+      setGuestVipMsg({ ok: false, text: `Gagal verifikasi kode: ${error.message}` });
+      return;
+    }
+    const res = data as { ok?: boolean; message?: string } | null;
+    if (res?.ok) {
+      setGuestVipMsg({
+        ok: true,
+        text: res.message || "Kode VIP aktif! Jeda 30 menit dihapus selamanya.",
+      });
+      setGuestVipCode("");
+    } else {
+      setGuestVipMsg({
+        ok: false,
+        text: res?.message || "Kode VIP tidak valid atau kuota sudah habis.",
+      });
+    }
+  }
 
   const ADMIN_WA = "6281234567890";
 

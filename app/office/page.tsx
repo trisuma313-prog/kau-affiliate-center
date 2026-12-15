@@ -24,6 +24,31 @@ type SceneLighting = "daylight" | "night";
 type ZoneId = StaffId | "lounge" | "fun" | "pantry" | "musholla";
 type MissionTrack = "all" | "fbpro" | "affiliate";
 
+type PoseAction =
+  | "type_desk"
+  | "sip_coffee_desk"
+  | "present_board"
+  | "inspect_server"
+  | "studio_acting"
+  | "stretch_break"
+  | "take_notes"
+  | "briefing_lead"
+  | "briefing_listen"
+  | "pray_jamaah"
+  | "pantry_pour"
+  | "pantry_eat"
+  | "lounge_sofa"
+  | "lounge_chat"
+  | "billiard_shoot"
+  | "cinema_cheer";
+
+interface PatrolWaypoint {
+  pos: [number, number];
+  action: PoseAction;
+  lookAt?: [number, number];
+  emote: string;
+}
+
 interface Staff3D {
   id: StaffId;
   name: string;
@@ -37,16 +62,12 @@ interface Staff3D {
   hairColor: number;
   badgeHex: string;
   accessory: string;
-  briefingPos: [number, number];
-  workDeskPos: [number, number];
-  workPatrol: [number, number][];
-  pantryPos: [number, number];
-  pantryPatrol: [number, number][];
-  mushollaPos: [number, number];
-  loungePos: [number, number];
-  loungePatrol: [number, number][];
-  funPos: [number, number];
-  funPatrol: [number, number][];
+  briefingWaypoints: PatrolWaypoint[];
+  workWaypoints: PatrolWaypoint[];
+  pantryWaypoints: PatrolWaypoint[];
+  mushollaWaypoints: PatrolWaypoint[];
+  loungeWaypoints: PatrolWaypoint[];
+  funWaypoints: PatrolWaypoint[];
   camFocus: [number, number, number];
   camPos: [number, number, number];
   briefingBubble: string;
@@ -93,33 +114,30 @@ const STAFF_3D: Staff3D[] = [
     hairColor: 0x1c1917,
     badgeHex: "#fbbf24",
     accessory: "👔",
-    briefingPos: [-8.5, -6.2],
-    workDeskPos: [-8.5, -5.85],
-    workPatrol: [
-      [-8.5, -5.85],
-      [-8.5, -5.85],
-      [-10.2, -4.4],
-      [-8.5, -5.85],
-      [-6.9, -4.1],
+    briefingWaypoints: [
+      { pos: [-8.5, -6.1], action: "briefing_lead", lookAt: [-8.5, -3.5], emote: "📢 Pimpin Briefing" },
     ],
-    pantryPos: [-9.8, 12.1],
-    pantryPatrol: [
-      [-9.8, 12.1],
-      [-8.5, 11.8],
-      [-10.4, 13.0],
+    workWaypoints: [
+      { pos: [-8.5, -5.72], action: "type_desk", lookAt: [-8.5, -7.2], emote: "⌨️ Review Laporan" },
+      { pos: [-8.5, -5.72], action: "sip_coffee_desk", lookAt: [-8.5, -7.2], emote: "☕ Minum Kopi" },
+      { pos: [-10.3, -4.6], action: "present_board", lookAt: [-8.5, -8.5], emote: "📊 Cek Target KPI" },
+      { pos: [-6.8, -4.4], action: "take_notes", lookAt: [-8.5, -6.5], emote: "📝 Catat Strategi" },
     ],
-    mushollaPos: [4.2, 12.0],
-    loungePos: [-2.8, 4.8],
-    loungePatrol: [
-      [-2.8, 4.6],
-      [-1.9, 5.4],
-      [-3.5, 5.5],
+    pantryWaypoints: [
+      { pos: [-9.8, 11.9], action: "pantry_pour", lookAt: [-9.8, 10.8], emote: "☕ Seduh Kopi" },
+      { pos: [-8.4, 12.4], action: "pantry_eat", lookAt: [-7.2, 13.3], emote: "🍽️ Makan Siang" },
+      { pos: [-6.6, 12.4], action: "lounge_chat", lookAt: [-8.2, 12.4], emote: "💬 Ngobrol Tim" },
     ],
-    funPos: [3.2, 4.6],
-    funPatrol: [
-      [3.2, 4.7],
-      [2.2, 4.3],
-      [4.2, 4.5],
+    mushollaWaypoints: [
+      { pos: [4.2, 11.8], action: "pray_jamaah", lookAt: [11.9, 11.8], emote: "🤲 Sholat Jamaah" },
+    ],
+    loungeWaypoints: [
+      { pos: [-3.4, 3.55], action: "lounge_sofa", lookAt: [-2.6, 4.6], emote: "🛋️ Santai di Sofa" },
+      { pos: [-2.1, 4.9], action: "lounge_chat", lookAt: [-3.4, 3.8], emote: "☕ Coffee Break" },
+    ],
+    funWaypoints: [
+      { pos: [2.2, 4.6], action: "cinema_cheer", lookAt: [3.2, 1.1], emote: "🎬 Nonton Cinema" },
+      { pos: [1.8, 3.3], action: "billiard_shoot", lookAt: [3.2, 3.3], emote: "🎱 Giliran Biliar" },
     ],
     camFocus: [-8.5, 1.2, -5.2],
     camPos: [-8.5, 7.2, 2.2],
@@ -128,13 +146,13 @@ const STAFF_3D: Staff3D[] = [
     workBubble:
       "Halo MAS KU! Jalur monetisasi FB Pro Tri SuMa dan jalur penjualan produk KAU Center berjalan terpisah & terkendali.",
     pantryBubble:
-      "Lagi seduh kopi hitam dulu di Pantry sebelum lanjut cek laporan siang, MAS KU!",
+      "Lagi seduh kopi hitam dan makan siang bareng tim di Pantry dulu sebelum lanjut cek laporan, MAS KU!",
     mushollaBubble:
       "Alhamdulillah, sedang menunaikan sholat berjamaah di Musholla kantor, MAS KU.",
     loungeBubble:
-      "Siang MAS KU! Lagi menyelaraskan jadwal produksi animasi dan evaluasi produk di Sky Lounge.",
+      "Siang MAS KU! Lagi santai di sofa Sky Lounge sambil menyelaraskan jadwal produksi animasi.",
     funBubble:
-      "Santai sejenak di Arena Hiburan, MAS KU! Siap terima perintah kapan pun.",
+      "Santai nonton layar cinema & main biliar di Arena Hiburan, MAS KU! Siap terima perintah kapan pun.",
     quickReplies: [
       "Siap MAS KU! Jalur FB Pro murni edukasi dan jalur penjualan produk sudah dipisahkan.",
     ],
@@ -152,48 +170,44 @@ const STAFF_3D: Staff3D[] = [
     hairColor: 0x090d16,
     badgeHex: "#22d3ee",
     accessory: "💻",
-    briefingPos: [-10.1, -4.4],
-    workDeskPos: [0, -5.85],
-    workPatrol: [
-      [0, -5.85],
-      [0, -5.85],
-      [-2.2, -6.3],
-      [0, -5.85],
-      [2.2, -6.3],
+    briefingWaypoints: [
+      { pos: [-10.0, -4.3], action: "briefing_listen", lookAt: [-8.5, -6.1], emote: "👂 Simak Briefing" },
     ],
-    pantryPos: [-7.2, 12.2],
-    pantryPatrol: [
-      [-7.2, 12.2],
-      [-6.2, 11.7],
-      [-7.8, 13.1],
+    workWaypoints: [
+      { pos: [0, -5.72], action: "type_desk", lookAt: [0, -7.2], emote: "💻 Coding API" },
+      { pos: [-2.0, -7.1], action: "inspect_server", lookAt: [-2.7, -7.6], emote: "🖥️ Cek Rak Server" },
+      { pos: [0, -5.72], action: "sip_coffee_desk", lookAt: [0, -7.2], emote: "☕ Kopi Developer" },
+      { pos: [2.0, -7.1], action: "inspect_server", lookAt: [2.7, -7.6], emote: "⚡ Audit Database" },
     ],
-    mushollaPos: [6.0, 12.0],
-    loungePos: [-4.0, 6.1],
-    loungePatrol: [
-      [-4.0, 6.0],
-      [-3.1, 6.8],
-      [-4.3, 7.2],
+    pantryWaypoints: [
+      { pos: [-5.6, 11.9], action: "pantry_pour", lookAt: [-5.6, 11.1], emote: "💧 Isi Air Minum" },
+      { pos: [-7.4, 12.4], action: "pantry_eat", lookAt: [-7.2, 13.3], emote: "🍱 Makan Siang" },
     ],
-    funPos: [1.9, 6.0],
-    funPatrol: [
-      [1.9, 6.0],
-      [1.5, 7.2],
-      [2.5, 6.6],
+    mushollaWaypoints: [
+      { pos: [4.2, 13.2], action: "pray_jamaah", lookAt: [11.9, 13.2], emote: "🤲 Sholat Jamaah" },
+    ],
+    loungeWaypoints: [
+      { pos: [-4.05, 4.4], action: "lounge_sofa", lookAt: [-2.6, 4.5], emote: "🛋️ Rehat Sejenak" },
+      { pos: [-3.1, 5.5], action: "lounge_chat", lookAt: [-2.1, 4.9], emote: "💬 Diskusi Santai" },
+    ],
+    funWaypoints: [
+      { pos: [4.6, 3.3], action: "billiard_shoot", lookAt: [3.2, 3.3], emote: "🎱 Bidik 8-Ball" },
+      { pos: [3.8, 4.7], action: "cinema_cheer", lookAt: [3.2, 1.1], emote: "🎮 Nonton Pertandingan" },
     ],
     camFocus: [0, 1.2, -5.2],
     camPos: [0, 7.2, 2.2],
     briefingBubble:
       "Laporan pagi: Server Vercel & database Supabase hijau 100%, siap menampung trafik hari ini!",
     workBubble:
-      "Halo MAS KU! Lagi coding & optimasi API KAU Center di meja server—semua jalur pelacakan /go/ aktif!",
+      "Halo MAS KU! Lagi coding & mengecek lampu rak server KAU Center—semua jalur pelacakan /go/ aktif!",
     pantryBubble:
-      "Isi ulang air mineral & camilan siang di Pantry dulu, MAS KU!",
+      "Isi ulang air mineral & makan siang di Pantry dulu biar fokus coding lagi, MAS KU!",
     mushollaBubble:
-      "Sedang rehat sejenak untuk ibadah di Musholla kantor, MAS KU.",
+      "Sedang rehat sejenak untuk sholat berjamaah di Musholla kantor, MAS KU.",
     loungeBubble:
-      "Server dingin & API stabil, MAS KU! Lagi rehat sebentar di Lounge.",
+      "Server dingin & API stabil, MAS KU! Lagi rehat di sofa Sky Lounge.",
     funBubble:
-      "Lagi uji ketangkasan di layar game Arena Hiburan, MAS KU!",
+      "Lagi tanding biliar 8-ball melawan Kamu di Arena Hiburan, MAS KU!",
     quickReplies: [
       "Seluruh sistem KAU Center siap mendukung baik konten publik maupun penjualan produk.",
     ],
@@ -211,48 +225,44 @@ const STAFF_3D: Staff3D[] = [
     hairColor: 0x3b1d14,
     badgeHex: "#f472b6",
     accessory: "🎨",
-    briefingPos: [-6.9, -4.4],
-    workDeskPos: [8.5, -5.85],
-    workPatrol: [
-      [8.5, -5.85],
-      [8.5, -5.85],
-      [10.2, -6.1],
-      [8.5, -5.85],
-      [6.9, -4.3],
+    briefingWaypoints: [
+      { pos: [-7.0, -4.3], action: "briefing_listen", lookAt: [-8.5, -6.1], emote: "✍️ Catat Arahan" },
     ],
-    pantryPos: [-4.8, 12.1],
-    pantryPatrol: [
-      [-4.8, 12.1],
-      [-3.8, 12.8],
-      [-5.5, 11.6],
+    workWaypoints: [
+      { pos: [8.5, -5.72], action: "type_desk", lookAt: [8.5, -7.2], emote: "🎨 Render Animasi" },
+      { pos: [10.6, -6.8], action: "studio_acting", lookAt: [10.6, -5.5], emote: "🎬 Acting Green Screen" },
+      { pos: [8.5, -5.72], action: "sip_coffee_desk", lookAt: [8.5, -7.2], emote: "🍵 Teh Hangat Studio" },
+      { pos: [6.8, -4.6], action: "take_notes", lookAt: [8.5, -6.5], emote: "📖 Susun Storyboard" },
     ],
-    mushollaPos: [7.8, 12.0],
-    loungePos: [-1.7, 6.1],
-    loungePatrol: [
-      [-1.7, 6.0],
-      [-2.4, 7.0],
-      [-1.5, 7.4],
+    pantryWaypoints: [
+      { pos: [-7.5, 11.9], action: "pantry_pour", lookAt: [-7.5, 10.9], emote: "🍵 Seduh Teh Melati" },
+      { pos: [-6.2, 12.4], action: "pantry_eat", lookAt: [-7.2, 13.3], emote: "🥗 Makan Siang" },
     ],
-    funPos: [4.5, 6.0],
-    funPatrol: [
-      [4.5, 6.0],
-      [3.5, 7.7],
-      [4.7, 7.2],
+    mushollaWaypoints: [
+      { pos: [7.8, 12.0], action: "pray_jamaah", lookAt: [11.9, 12.0], emote: "🤲 Sholat Dzuhur" },
+    ],
+    loungeWaypoints: [
+      { pos: [-2.5, 3.55], action: "lounge_sofa", lookAt: [-2.6, 4.6], emote: "💡 Cari Ide Cerita" },
+      { pos: [-1.8, 5.4], action: "lounge_chat", lookAt: [-3.1, 5.5], emote: "💬 Brainstorming" },
+    ],
+    funWaypoints: [
+      { pos: [3.2, 2.0], action: "studio_acting", lookAt: [3.2, 4.5], emote: "🎤 Nyanyi Karaoke" },
+      { pos: [4.4, 5.6], action: "cinema_cheer", lookAt: [3.2, 1.1], emote: "👏 Tepuk Tangan" },
     ],
     camFocus: [8.5, 1.2, -5.2],
     camPos: [8.5, 7.2, 2.2],
     briefingBubble:
       "Siap Briefing! Hari ini Studio akan merampungkan 2 storyboard animasi edukasi 9:16 untuk FB Pro Tri SuMa!",
     workBubble:
-      "Hai MAS KU! Studio lagi merender visual & naskah animasi edukasi murni maupun materi produk!",
+      "Hai MAS KU! Studio lagi merender visual & latihan pose gerakan di depan Green Screen Ring Light!",
     pantryBubble:
-      "Lagi bikin teh melati hangat di Pantry biar ide visual makin segar, MAS KU!",
+      "Lagi bikin teh melati hangat & makan siang di Pantry biar ide visual makin segar, MAS KU!",
     mushollaBubble:
       "Sedang sholat & berdoa di area Musholla putri, MAS KU.",
     loungeBubble:
-      "Lagi merancang ide cerita animasi keluarga yang seru di Lounge, MAS KU!",
+      "Lagi merancang ide cerita animasi keluarga yang seru di sofa Lounge, MAS KU!",
     funBubble:
-      "Lagi latihan musik latar animasi di panggung Arena Hiburan, MAS KU!",
+      "Lagi latihan vokal & musik latar animasi di panggung Arena Hiburan, MAS KU!",
     quickReplies: [
       "Naskah & prompt animasi edukasi 9:16 murni tanpa jualan siap dirender untuk FB Pro Tri SuMa!",
     ],
@@ -270,34 +280,29 @@ const STAFF_3D: Staff3D[] = [
     hairColor: 0x18181b,
     badgeHex: "#34d399",
     accessory: "🚀",
-    briefingPos: [-9.8, -3.1],
-    workDeskPos: [-9.5, 4.4],
-    workPatrol: [
-      [-9.5, 4.4],
-      [-9.5, 4.4],
-      [-10.9, 6.2],
-      [-9.5, 4.4],
-      [-8.1, 6.4],
+    briefingWaypoints: [
+      { pos: [-9.6, -3.1], action: "briefing_listen", lookAt: [-8.5, -6.1], emote: "🚀 Siap Eksekusi" },
     ],
-    pantryPos: [-9.4, 13.5],
-    pantryPatrol: [
-      [-9.4, 13.5],
-      [-8.1, 13.2],
-      [-10.5, 12.4],
+    workWaypoints: [
+      { pos: [-9.5, 4.38], action: "type_desk", lookAt: [-9.5, 2.8], emote: "📈 Optimasi Trafik" },
+      { pos: [-10.8, 6.2], action: "stretch_break", lookAt: [-9.5, 4.0], emote: "🙆 Peregangan Bahu" },
+      { pos: [-9.5, 4.38], action: "sip_coffee_desk", lookAt: [-9.5, 2.8], emote: "☕ Kopi Semangat" },
+      { pos: [-8.1, 6.1], action: "take_notes", lookAt: [-9.5, 4.0], emote: "🗓️ Jadwal Tayang" },
     ],
-    mushollaPos: [4.8, 13.4],
-    loungePos: [-3.9, 7.6],
-    loungePatrol: [
-      [-3.9, 7.6],
-      [-2.9, 8.2],
-      [-4.2, 6.6],
+    pantryWaypoints: [
+      { pos: [-9.2, 12.4], action: "pantry_eat", lookAt: [-7.2, 13.3], emote: "🍛 Makan Siang" },
+      { pos: [-8.2, 11.9], action: "lounge_chat", lookAt: [-9.8, 11.9], emote: "💬 Cerita Seru" },
     ],
-    funPos: [2.1, 3.2],
-    funPatrol: [
-      [1.7, 3.3],
-      [3.2, 2.2],
-      [4.7, 3.3],
-      [3.2, 4.3],
+    mushollaWaypoints: [
+      { pos: [6.0, 11.8], action: "pray_jamaah", lookAt: [11.9, 11.8], emote: "🤲 Sholat Jamaah" },
+    ],
+    loungeWaypoints: [
+      { pos: [-2.6, 5.2], action: "sip_coffee_desk", lookAt: [-2.6, 4.5], emote: "☕ Seduh Espresso" },
+      { pos: [-3.9, 6.2], action: "lounge_chat", lookAt: [-2.5, 3.8], emote: "💬 Ngobrol Santai" },
+    ],
+    funWaypoints: [
+      { pos: [1.8, 3.3], action: "billiard_shoot", lookAt: [3.2, 3.3], emote: "🎱 Sodok Bola Biliar" },
+      { pos: [3.2, 4.4], action: "cinema_cheer", lookAt: [4.6, 3.3], emote: "🙌 Sorak Kemenangan" },
     ],
     camFocus: [-9.5, 1.2, 5.4],
     camPos: [-9.5, 7.2, 12.2],
@@ -308,11 +313,11 @@ const STAFF_3D: Staff3D[] = [
     pantryBubble:
       "Makan siang bareng tim di Pantry dulu, MAS KU—biar energi nge-boost konten penuh lagi!",
     mushollaBubble:
-      "Lagi menunaikan sholat di Musholla kantor, MAS KU.",
+      "Lagi menunaikan sholat berjamaah di Musholla kantor, MAS KU.",
     loungeBubble:
-      "Lagi analisis jam tayang emas FB Pro di Sky Lounge, MAS KU!",
+      "Lagi menikmati espresso hangat sambil analisis jam tayang emas di Sky Lounge, MAS KU!",
     funBubble:
-      "Lagi tanding biliar 8-ball di meja hijau Arena Hiburan, MAS KU!",
+      "Lagi membidik bola biliar 8-ball di meja hijau Arena Hiburan, MAS KU!",
     quickReplies: [
       "Untuk FB Pro murni fokus watch time & interaksi tanpa link; untuk produk baru kita arahkan ke link KAU.",
     ],
@@ -330,33 +335,29 @@ const STAFF_3D: Staff3D[] = [
     hairColor: 0x27272a,
     badgeHex: "#a78bfa",
     accessory: "📊",
-    briefingPos: [-7.2, -3.1],
-    workDeskPos: [9.5, 4.7],
-    workPatrol: [
-      [9.5, 4.7],
-      [9.5, 4.7],
-      [10.9, 6.4],
-      [9.5, 4.7],
-      [8.1, 6.4],
+    briefingWaypoints: [
+      { pos: [-7.4, -3.1], action: "briefing_listen", lookAt: [-8.5, -6.1], emote: "📊 Bawa Data" },
     ],
-    pantryPos: [-6.4, 13.5],
-    pantryPatrol: [
-      [-6.4, 13.5],
-      [-5.1, 13.2],
-      [-7.4, 12.5],
+    workWaypoints: [
+      { pos: [9.5, 4.58], action: "type_desk", lookAt: [9.5, 3.0], emote: "📊 Audit Konversi" },
+      { pos: [10.8, 3.6], action: "present_board", lookAt: [9.5, 3.5], emote: "🔮 Cek Hologram Data" },
+      { pos: [9.5, 4.58], action: "sip_coffee_desk", lookAt: [9.5, 3.0], emote: "☕ Kopi Analis" },
+      { pos: [8.1, 6.2], action: "take_notes", lookAt: [9.5, 4.2], emote: "📋 Rekap Metrik" },
     ],
-    mushollaPos: [7.2, 13.4],
-    loungePos: [-1.8, 7.6],
-    loungePatrol: [
-      [-1.8, 7.6],
-      [-2.7, 8.3],
-      [-1.5, 6.5],
+    pantryWaypoints: [
+      { pos: [-6.4, 13.9], action: "pantry_eat", lookAt: [-7.2, 13.3], emote: "🍽️ Makan Siang" },
+      { pos: [-5.6, 12.1], action: "pantry_pour", lookAt: [-5.6, 11.1], emote: "💧 Minum Air" },
     ],
-    funPos: [4.3, 7.6],
-    funPatrol: [
-      [4.3, 7.6],
-      [2.8, 8.2],
-      [4.6, 6.6],
+    mushollaWaypoints: [
+      { pos: [6.0, 13.2], action: "pray_jamaah", lookAt: [11.9, 13.2], emote: "🤲 Sholat Jamaah" },
+    ],
+    loungeWaypoints: [
+      { pos: [-4.05, 5.1], action: "lounge_sofa", lookAt: [-2.6, 4.5], emote: "🛋️ Santai Sejenak" },
+      { pos: [-2.2, 6.1], action: "lounge_chat", lookAt: [-3.9, 6.2], emote: "💬 Evaluasi Santai" },
+    ],
+    funWaypoints: [
+      { pos: [2.7, 5.4], action: "cinema_cheer", lookAt: [3.2, 1.1], emote: "🍿 Nonton Animasi" },
+      { pos: [4.3, 4.7], action: "cinema_cheer", lookAt: [3.2, 3.3], emote: "👏 Dukung Tim Biliar" },
     ],
     camFocus: [9.5, 1.2, 5.4],
     camPos: [9.5, 7.2, 12.2],
@@ -367,9 +368,9 @@ const STAFF_3D: Staff3D[] = [
     pantryBubble:
       "Rehat makan siang sebentar di Pantry sebelum audit statistik sore, MAS KU!",
     mushollaBubble:
-      "Sedang ibadah di Musholla kantor, MAS KU.",
+      "Sedang sholat berjamaah di Musholla kantor, MAS KU.",
     loungeBubble:
-      "Data klik sinkron aman, MAS KU! Lagi menikmati teh hangat di Espresso Bar.",
+      "Data klik sinkron aman, MAS KU! Lagi santai di sofa Sky Lounge.",
     funBubble:
       "Lagi review tayangan animasi di layar Mini Cinema Arena Hiburan, MAS KU!",
     quickReplies: [
@@ -388,7 +389,7 @@ function getWibSchedule(now: Date) {
   const timeText = `${String(hour).padStart(2, "0")}:${minute} WIB`;
 
   let autoState: Exclude<OfficeActivityMode, "auto"> = "work";
-  let label = "Jam Kerja Produktif (5 Divisi Aktif di Meja)";
+  let label = "Jam Kerja Produktif (5 Divisi Aktif Bekerja)";
 
   if (totalMinutes >= 7 * 60 && totalMinutes < 7 * 60 + 30) {
     autoState = "pantry";
@@ -419,37 +420,63 @@ function getWibSchedule(now: Date) {
   return { timeText, autoState, label };
 }
 
-function makeNameBadgeSprite(text: string, borderHex: string, isDay: boolean) {
+function drawBadgeCanvas(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  borderHex: string,
+  isDay: boolean,
+  subText?: string
+) {
+  ctx.clearRect(0, 0, 360, 92);
+  ctx.fillStyle = isDay
+    ? "rgba(255, 255, 255, 0.95)"
+    : "rgba(9, 13, 24, 0.92)";
+  ctx.beginPath();
+  ctx.roundRect(10, 8, 340, subText ? 76 : 58, 26);
+  ctx.fill();
+  ctx.lineWidth = 4;
+  ctx.strokeStyle = borderHex;
+  ctx.stroke();
+
+  ctx.fillStyle = isDay ? "#0f172a" : "#f8fafc";
+  ctx.font = "bold 24px sans-serif";
+  ctx.textAlign = "center";
+  ctx.textBaseline = "middle";
+  ctx.fillText(text, 180, subText ? 34 : 38);
+
+  if (subText) {
+    ctx.fillStyle = isDay ? "#0369a1" : "#fbbf24";
+    ctx.font = "bold 17px sans-serif";
+    ctx.fillText(subText, 180, 62);
+  }
+}
+
+function makeNameBadgeSprite(
+  text: string,
+  borderHex: string,
+  isDay: boolean,
+  subText?: string
+) {
   const canvas = document.createElement("canvas");
-  canvas.width = 340;
-  canvas.height = 76;
+  canvas.width = 360;
+  canvas.height = 92;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    ctx.fillStyle = isDay
-      ? "rgba(255, 255, 255, 0.94)"
-      : "rgba(9, 13, 24, 0.92)";
-    ctx.beginPath();
-    ctx.roundRect(10, 10, 320, 56, 26);
-    ctx.fill();
-    ctx.lineWidth = 4;
-    ctx.strokeStyle = borderHex;
-    ctx.stroke();
-
-    ctx.fillStyle = isDay ? "#0f172a" : "#f8fafc";
-    ctx.font = "bold 24px sans-serif";
-    ctx.textAlign = "center";
-    ctx.textBaseline = "middle";
-    ctx.fillText(text, 170, 39);
+    drawBadgeCanvas(ctx, text, borderHex, isDay, subText);
   }
   const texture = new THREE.CanvasTexture(canvas);
   const material = new THREE.SpriteMaterial({ map: texture, transparent: true });
   const sprite = new THREE.Sprite(material);
-  sprite.scale.set(2.35, 0.56, 1);
-  return sprite;
+  sprite.scale.set(2.5, subText ? 0.68 : 0.56, 1);
+  return { sprite, canvas, texture };
 }
 
-// === GENERATOR TEKSTUR PROSEDURAL REALISTIS ===
-function createWoodParquetTexture(baseHex: string, plankHex: string, repeatX = 8, repeatY = 8) {
+function createWoodParquetTexture(
+  baseHex: string,
+  plankHex: string,
+  repeatX = 8,
+  repeatY = 8
+) {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 512;
@@ -514,21 +541,18 @@ function createMonitorDashboardTexture(accentHex: string, title: string) {
   if (ctx) {
     ctx.fillStyle = "#090f1e";
     ctx.fillRect(0, 0, 512, 280);
-    // Top bar
     ctx.fillStyle = "#162238";
     ctx.fillRect(14, 14, 484, 34);
     ctx.fillStyle = accentHex;
     ctx.font = "bold 18px sans-serif";
     ctx.fillText(title, 26, 37);
 
-    // Chart bars
     const bars = [70, 120, 95, 155, 135, 180, 165, 200];
     bars.forEach((h, i) => {
       ctx.fillStyle = i % 2 === 0 ? accentHex : "#38bdf8";
       ctx.fillRect(34 + i * 34, 240 - h, 22, h);
     });
 
-    // Right cards
     ctx.fillStyle = "#131e33";
     ctx.fillRect(320, 62, 174, 80);
     ctx.fillRect(320, 156, 174, 84);
@@ -584,7 +608,6 @@ function createCitySkylineTexture(isDay: boolean) {
     ctx.fillStyle = grad;
     ctx.fillRect(0, 0, 1024, 384);
 
-    // Siluet gedung perkantoran kota di luar jendela
     const towers = [
       { x: 20, w: 90, h: 210 },
       { x: 120, w: 110, h: 260 },
@@ -784,7 +807,7 @@ export default function WebGL3DOfficePage() {
       return idx % 2 === 0 ? "🕌 Sholat di Musholla" : "🍽️ Makan Siang (Pantry)";
     }
     if (activeState === "lounge") return "☕ Rehat di Sky Lounge";
-    if (activeState === "fun") return "🎮 Rekreasi & Hiburan";
+    if (activeState === "fun") return "🎱 Hiburan & Biliar";
     return `💼 Kerja (${st.division})`;
   }
 
@@ -813,7 +836,7 @@ export default function WebGL3DOfficePage() {
     }
     if (zoneId === "fun") {
       setMode("fun");
-      setActiveZoneLabel("🎮 Arena Hiburan, Biliar & Mini Cinema");
+      setActiveZoneLabel("🎱 Arena Hiburan, Biliar & Mini Cinema");
       desiredTargetRef.current = new THREE.Vector3(3.2, 1.0, 6.2);
       desiredCamPosRef.current = new THREE.Vector3(3.2, 7.0, 13.0);
       return;
@@ -835,7 +858,6 @@ export default function WebGL3DOfficePage() {
     desiredCamPosRef.current = new THREE.Vector3(0, 21.5, 25.5);
   }
 
-  // === MESIN RENDERING WEBGL 3D REALISTIS (INTERIOR KORPORAT SUNGGUHAN) ===
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
@@ -870,7 +892,6 @@ export default function WebGL3DOfficePage() {
     controls.target.set(0, 0.8, 2.8);
     controlsRef.current = controls;
 
-    // Pencahayaan Realistis Ruangan & Sinar Matahari Jendela
     const hemiLight = new THREE.HemisphereLight(
       isDay ? 0xfffbeb : 0xcbd5e1,
       isDay ? 0xd6c7b2 : 0x0f172a,
@@ -889,7 +910,6 @@ export default function WebGL3DOfficePage() {
     sunLight.shadow.bias = -0.0005;
     scene.add(sunLight);
 
-    // Lampu Gantung Hangat di Tiap Zona Kantor
     const warmBulbPositions: [number, number, number, number][] = [
       [-8.5, 3.6, -5.2, 0xffedd5],
       [0, 3.6, -5.2, 0xe0f2fe],
@@ -906,7 +926,6 @@ export default function WebGL3DOfficePage() {
       pLight.position.set(lx, ly, lz);
       scene.add(pLight);
 
-      // Kap Lampu Gantung Realistis
       const cord = new THREE.Mesh(
         new THREE.CylinderGeometry(0.02, 0.02, 0.7, 6),
         new THREE.MeshStandardMaterial({ color: 0x1e293b })
@@ -926,7 +945,6 @@ export default function WebGL3DOfficePage() {
       scene.add(shade);
     });
 
-    // Tekstur Lantai & Properti
     const oakWoodTex = createWoodParquetTexture(
       isDay ? "#c99b6b" : "#5c3d24",
       isDay ? "#b88655" : "#4a301b",
@@ -996,7 +1014,6 @@ export default function WebGL3DOfficePage() {
       return mesh;
     }
 
-    // Helper Meja Kerja Modern + Kursi Ergonomis + Dual Monitor Menyala
     function buildWorkstation(
       x: number,
       z: number,
@@ -1009,7 +1026,6 @@ export default function WebGL3DOfficePage() {
       ws.position.set(x, 0, z);
       ws.rotation.y = rotY;
 
-      // Daun Meja Kayu Oak
       const top = new THREE.Mesh(
         new THREE.BoxGeometry(2.6, 0.1, 1.2),
         new THREE.MeshStandardMaterial({ color: 0x854d27, roughness: 0.45 })
@@ -1021,7 +1037,6 @@ export default function WebGL3DOfficePage() {
       roomFloorMeshes.push(top);
       ws.add(top);
 
-      // Kaki Besi Hitam
       const legMat = new THREE.MeshStandardMaterial({
         color: 0x1e293b,
         metalness: 0.7,
@@ -1041,7 +1056,6 @@ export default function WebGL3DOfficePage() {
         ws.add(leg);
       });
 
-      // Dual Monitor Menyala dengan UI Grafik
       const scrTex = createMonitorDashboardTexture(accentHex, screenTitle);
       const scrMat = new THREE.MeshBasicMaterial({ map: scrTex });
       const bezelMat = new THREE.MeshStandardMaterial({
@@ -1066,7 +1080,6 @@ export default function WebGL3DOfficePage() {
         ws.add(monitor);
       });
 
-      // Keyboard & Cangkir Kopi
       const kb = new THREE.Mesh(
         new THREE.BoxGeometry(0.65, 0.03, 0.22),
         bezelMat
@@ -1074,14 +1087,16 @@ export default function WebGL3DOfficePage() {
       kb.position.set(0, 0.88, 0.15);
       ws.add(kb);
 
-      const mug = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.07, 0.06, 0.14, 12),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc })
+      // Piring snack & buku catatan di atas meja
+      const notebook = new THREE.Mesh(
+        new THREE.BoxGeometry(0.32, 0.03, 0.42),
+        new THREE.MeshStandardMaterial({ color: 0xfef08a })
       );
-      mug.position.set(0.95, 0.94, 0.22);
-      ws.add(mug);
+      notebook.position.set(-0.92, 0.89, 0.2);
+      notebook.rotation.y = 0.2;
+      ws.add(notebook);
 
-      // Kursi Kerja Ergonomis di belakang meja
+      // Kursi Kerja Ergonomis
       const seat = new THREE.Mesh(
         new THREE.BoxGeometry(0.68, 0.1, 0.64),
         new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
@@ -1106,7 +1121,6 @@ export default function WebGL3DOfficePage() {
       scene.add(ws);
     }
 
-    // Helper Tanaman Hias Indoor Monstera Realistis
     function buildIndoorPlant(px: number, pz: number) {
       const plant = new THREE.Group();
       plant.position.set(px, 0.12, pz);
@@ -1151,7 +1165,7 @@ export default function WebGL3DOfficePage() {
       scene.add(plant);
     }
 
-    // Fondasi Utama & Lantai Parket Kayu Realistis
+    // Fondasi & Lantai Parket
     createBox(26.8, 0.75, 25.2, isDay ? 0x94a3b8 : 0x090d16, 0, -0.38, 3.0, {
       metalness: 0.35,
     });
@@ -1160,32 +1174,27 @@ export default function WebGL3DOfficePage() {
       roughness: 0.42,
     });
 
-    // Lis Arsitektur Gedung
     createBox(26.2, 0.2, 0.2, 0x334155, 0, 0.14, -9.15);
     createBox(26.2, 0.2, 0.2, 0x334155, 0, 0.14, 15.15);
     createBox(0.2, 0.2, 24.4, 0x334155, -12.95, 0.14, 3.0);
     createBox(0.2, 0.2, 24.4, 0x334155, 12.95, 0.14, 3.0);
 
-    // Dinding Luar Gedung + Panorama Jendela Kaca Tinggi
     const wallColor = isDay ? 0xf8fafc : 0x1e293b;
     createBox(26.2, 3.8, 0.35, wallColor, 0, 1.9, -9.1);
     createBox(0.35, 3.8, 24.4, wallColor, -12.9, 1.9, 3.0);
     createBox(0.35, 3.8, 24.4, wallColor, 12.9, 1.9, 3.0);
 
-    // Panel Pemandangan Kota & Langit di Jendela Belakang & Samping
     [-8.5, 0, 8.5].forEach((wx) => {
       createBox(7.2, 2.35, 0.08, 0xffffff, wx, 2.05, -8.88, {
         map: skylineTex,
         emissive: isDay ? 0x38bdf8 : 0x1e3a8a,
       });
-      // Kusen Aluminium Hitam Jendela
       createBox(7.3, 0.1, 0.14, 0x1e293b, wx, 3.22, -8.86);
       createBox(7.3, 0.1, 0.14, 0x1e293b, wx, 0.88, -8.86);
       createBox(0.08, 2.35, 0.14, 0x1e293b, wx - 2.4, 2.05, -8.86);
       createBox(0.08, 2.35, 0.14, 0x1e293b, wx + 2.4, 2.05, -8.86);
     });
 
-    // Jendela Samping Kiri & Kanan
     [-4.5, 5.2].forEach((wz) => {
       createBox(0.08, 2.2, 6.2, 0xffffff, -12.68, 2.0, wz, {
         map: skylineTex,
@@ -1197,7 +1206,6 @@ export default function WebGL3DOfficePage() {
       });
     });
 
-    // Partisi Kaca Berbingkai Aluminium Hitam Antar Ruangan
     const glassTint = isDay ? 0xbae6fd : 0x475569;
     [
       [-4.3, -5.0, 0.12, 2.7, 7.6],
@@ -1211,12 +1219,10 @@ export default function WebGL3DOfficePage() {
         metalness: 0.4,
         roughness: 0.1,
       });
-      // Bingkai atas & bawah kaca
       createBox(gw + 0.06, 0.08, gd, 0x1e293b, gx, gh, gz);
       createBox(gw + 0.06, 0.08, gd, 0x1e293b, gx, 0.14, gz);
     });
 
-    // Dinding Sekat Koridor Tengah
     const midWall = isDay ? 0xf1f5f9 : 0x263248;
     createBox(9.5, 2.4, 0.22, midWall, -8.1, 1.2, 0.4);
     createBox(9.5, 2.4, 0.22, midWall, 8.1, 1.2, 0.4);
@@ -1224,7 +1230,6 @@ export default function WebGL3DOfficePage() {
     createBox(9.6, 2.1, 0.22, midWall, 7.8, 1.05, 10.1);
     createBox(0.22, 2.6, 4.8, 0x059669, 0.4, 1.3, 12.6, { opacity: 0.45 });
 
-    // Tanaman Hias Monstera di Sudut Kantor
     [
       [-11.8, -0.5],
       [11.8, -0.5],
@@ -1234,12 +1239,11 @@ export default function WebGL3DOfficePage() {
       [12.0, 10.7],
     ].forEach(([px, pz]) => buildIndoorPlant(px, pz));
 
-    // === ZONA 1: EXECUTIVE COMMAND & BRIEFING (KAU) ===
+    // ZONA 1: EXECUTIVE COMMAND (KAU)
     createBox(7.8, 0.08, 7.2, 0xffffff, -8.5, 0.13, -5.1, {
       map: warmLoungeWoodTex,
       zoneId: "kau",
     });
-    // Dinding Kayu Aksentuasi + Logo KAU TOWER HQ
     createBox(4.4, 2.4, 0.14, 0x451a03, -8.5, 1.5, -8.78, { zoneId: "kau" });
     createBox(3.4, 0.85, 0.16, 0xffffff, -8.5, 2.1, -8.7, {
       map: brandTex,
@@ -1248,12 +1252,11 @@ export default function WebGL3DOfficePage() {
     });
     buildWorkstation(-8.5, -6.5, 0, "#fbbf24", "KAU COMMAND HQ", "kau");
 
-    // === ZONA 2: CORE SERVER & DEV LAB (KAMI) ===
+    // ZONA 2: CORE SERVER (KAMI)
     createBox(7.8, 0.08, 7.2, 0xffffff, 0, 0.13, -5.1, {
       map: oakWoodTex,
       zoneId: "kami",
     });
-    // Rak Server Kaca & LED
     createBox(1.1, 2.7, 1.1, 0x0f172a, -2.7, 1.4, -7.6, { zoneId: "kami" });
     createBox(1.1, 2.7, 1.1, 0x0f172a, 2.7, 1.4, -7.6, { zoneId: "kami" });
     const serverLed1 = createBox(0.8, 0.14, 0.08, 0x22d3ee, -2.7, 2.1, -7.02, {
@@ -1264,18 +1267,17 @@ export default function WebGL3DOfficePage() {
     });
     buildWorkstation(0, -6.5, 0, "#22d3ee", "KAU-CORE API & DB", "kami");
 
-    // === ZONA 3: STUDIO ANIMASI & KREATIF (DIA) ===
+    // ZONA 3: STUDIO ANIMASI (DIA)
     createBox(7.8, 0.08, 7.2, 0xffffff, 8.5, 0.13, -5.1, {
       map: oakWoodTex,
       zoneId: "dia",
     });
     buildWorkstation(8.5, -6.5, 0, "#f472b6", "STUDIO RENDER 9:16", "dia");
-    // Backdrop Green Screen Studio Nyata + Ring Light
     createBox(2.8, 2.1, 0.12, 0x16a34a, 10.6, 1.15, -7.6, {
       emissive: 0x15803d,
       zoneId: "dia",
     });
-    createBox(0.1, 2.0, 0.1, 0x334155, 10.6, 1.05, -5.8);
+    createBox(0.1, 2.0, 0.1, 0x334155, 10.6, 1.05, -5.2);
     const ringGeo = new THREE.TorusGeometry(0.42, 0.07, 12, 24);
     const ringMat = new THREE.MeshStandardMaterial({
       color: 0xffffff,
@@ -1283,37 +1285,34 @@ export default function WebGL3DOfficePage() {
       emissiveIntensity: 0.95,
     });
     const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-    ringMesh.position.set(10.6, 2.15, -5.8);
+    ringMesh.position.set(10.6, 2.15, -5.2);
     scene.add(ringMesh);
 
-    // === ZONA 4: PERFORMANCE ADS WAR-ROOM (KAMU) ===
+    // ZONA 4: ADS WAR-ROOM (KAMU)
     createBox(5.8, 0.08, 8.2, 0xffffff, -9.5, 0.13, 5.5, {
       map: oakWoodTex,
       zoneId: "kamu",
     });
     buildWorkstation(-9.5, 3.6, 0, "#34d399", "FB PRO & ADS TRAFFIC", "kamu");
 
-    // === ZONA 5: SKY VIP LOUNGE & SOFA ===
+    // ZONA 5: SKY VIP LOUNGE
     createBox(5.6, 0.08, 8.2, 0xffffff, -3.0, 0.13, 5.5, {
       map: warmLoungeWoodTex,
       zoneId: "lounge",
     });
-    // Karpet Ruang Tamu Hangat
     createBox(4.2, 0.04, 4.4, isDay ? 0xfef3c7 : 0x78350f, -3.0, 0.18, 4.4, {
       zoneId: "lounge",
     });
-    // Sofa Kulit L-Shape
     createBox(3.6, 0.55, 1.05, 0x7c2d12, -3.0, 0.42, 2.8, { zoneId: "lounge" });
     createBox(3.6, 0.65, 0.3, 0x5c1d0c, -3.0, 0.95, 2.42, { zoneId: "lounge" });
     createBox(1.05, 0.55, 2.6, 0x7c2d12, -4.4, 0.42, 4.4, { zoneId: "lounge" });
-    // Meja Kopi & Mesin Espresso
     createBox(1.7, 0.42, 1.0, 0xd97706, -2.6, 0.36, 4.5, { zoneId: "lounge" });
     createBox(0.65, 0.6, 0.55, 0xe2e8f0, -2.6, 0.85, 4.5, {
       metalness: 0.85,
       zoneId: "lounge",
     });
 
-    // === ZONA 6: ARENA HIBURAN & BILIAR ===
+    // ZONA 6: ARENA HIBURAN & BILIAR
     createBox(5.4, 0.08, 8.2, 0xffffff, 3.2, 0.13, 5.5, {
       map: warmLoungeWoodTex,
       zoneId: "fun",
@@ -1331,7 +1330,7 @@ export default function WebGL3DOfficePage() {
       zoneId: "fun",
     });
 
-    // === ZONA 7: DATA OBSERVATORY (SAYA) ===
+    // ZONA 7: DATA OBSERVATORY (SAYA)
     createBox(5.8, 0.08, 8.2, 0xffffff, 9.5, 0.13, 5.5, {
       map: oakWoodTex,
       zoneId: "saya",
@@ -1348,7 +1347,7 @@ export default function WebGL3DOfficePage() {
     holoMesh.position.set(9.5, 2.25, 3.5);
     scene.add(holoMesh);
 
-    // === ZONA 8: PANTRY, KITCHENETTE & RUANG MAKAN ===
+    // ZONA 8: PANTRY & RUANG MAKAN SIANG
     createBox(12.2, 0.08, 4.4, 0xffffff, -6.3, 0.13, 12.6, {
       map: ceramicTileTex,
       zoneId: "pantry",
@@ -1368,11 +1367,16 @@ export default function WebGL3DOfficePage() {
       opacity: 0.78,
       zoneId: "pantry",
     });
+    // Meja Makan Siang + Piring Makanan
     createBox(4.4, 0.75, 1.4, 0x78350f, -7.2, 0.42, 13.3, {
       zoneId: "pantry",
     });
+    [-8.4, -7.4, -6.2].forEach((px) => {
+      createBox(0.42, 0.05, 0.42, 0xffffff, px, 0.82, 13.0);
+      createBox(0.24, 0.06, 0.24, 0xf97316, px, 0.86, 13.0);
+    });
 
-    // === ZONA 9: MUSHOLLA & RUANG IBADAH HENING ===
+    // ZONA 9: MUSHOLLA & RUANG IBADAH HENING
     createBox(11.6, 0.08, 4.4, isDay ? 0xf0fdf4 : 0x052e16, 6.4, 0.13, 12.6, {
       zoneId: "musholla",
     });
@@ -1399,29 +1403,36 @@ export default function WebGL3DOfficePage() {
       { text: "🎨 Studio Dia", pos: [8.5, 0.35, -2.0], color: "#ec4899" },
       { text: "🚀 Ruang Kamu", pos: [-9.5, 0.35, 9.0], color: "#10b981" },
       { text: "☕ VIP Lounge", pos: [-3.0, 0.35, 9.0], color: "#f97316" },
-      { text: "🎮 Hiburan", pos: [3.2, 0.35, 9.0], color: "#d946ef" },
+      { text: "🎱 Hiburan", pos: [3.2, 0.35, 9.0], color: "#d946ef" },
       { text: "📊 Ruang Saya", pos: [9.5, 0.35, 9.0], color: "#8b5cf6" },
       { text: "🍽️ Pantry & Makan", pos: [-7.2, 0.35, 14.7], color: "#eab308" },
       { text: "🕌 Musholla", pos: [6.4, 0.35, 14.7], color: "#10b981" },
     ];
     roomSigns.forEach((rs) => {
       const sign = makeNameBadgeSprite(rs.text, rs.color, isDay);
-      sign.scale.set(2.05, 0.5, 1);
-      sign.position.set(...rs.pos);
-      scene.add(sign);
+      sign.sprite.scale.set(2.05, 0.5, 1);
+      sign.sprite.position.set(...rs.pos);
+      scene.add(sign.sprite);
     });
 
-    // === KARAKTER MANUSIAWI BERBUSANA KERJA NYATA ===
+    // === KARAKTER MANUSIAWI DENGAN PROPERTI TANGAN & KOREOAGRAFI ADEGAN ===
     const characterGroups: Record<
       StaffId,
       {
         group: THREE.Group;
         torso: THREE.Group;
+        headGroup: THREE.Group;
         leftLeg: THREE.Mesh;
         rightLeg: THREE.Mesh;
         leftArm: THREE.Group;
         rightArm: THREE.Group;
+        coffeeCup: THREE.Mesh;
+        clipboard: THREE.Mesh;
+        cueStick: THREE.Mesh;
         ring: THREE.Mesh;
+        badgeCanvas: HTMLCanvasElement;
+        badgeTexture: THREE.CanvasTexture;
+        lastEmote: string;
         targetPos: THREE.Vector3;
       }
     > = {} as Record<
@@ -1429,11 +1440,18 @@ export default function WebGL3DOfficePage() {
       {
         group: THREE.Group;
         torso: THREE.Group;
+        headGroup: THREE.Group;
         leftLeg: THREE.Mesh;
         rightLeg: THREE.Mesh;
         leftArm: THREE.Group;
         rightArm: THREE.Group;
+        coffeeCup: THREE.Mesh;
+        clipboard: THREE.Mesh;
+        cueStick: THREE.Mesh;
         ring: THREE.Mesh;
+        badgeCanvas: HTMLCanvasElement;
+        badgeTexture: THREE.CanvasTexture;
+        lastEmote: string;
         targetPos: THREE.Vector3;
       }
     >;
@@ -1465,7 +1483,6 @@ export default function WebGL3DOfficePage() {
         roughness: 0.52,
       });
 
-      // Kaki Kiri & Kanan + Sepatu Pantofel
       const legGeo = new THREE.CapsuleGeometry(0.11, 0.46, 6, 10);
       const leftLeg = new THREE.Mesh(legGeo, pantsMat);
       leftLeg.position.set(-0.16, 0.42, 0);
@@ -1486,7 +1503,6 @@ export default function WebGL3DOfficePage() {
       rightShoe.position.set(0, -0.28, 0.05);
       rightLeg.add(rightShoe);
 
-      // Badan (Jas/Blazer Kerja + Kemeja Dalam)
       const torso = new THREE.Group();
       torso.position.y = 1.05;
       group.add(torso);
@@ -1506,7 +1522,6 @@ export default function WebGL3DOfficePage() {
       );
       torso.add(shirtFront);
 
-      // Lengan Kiri & Kanan (Bahu Jas + Tangan)
       function buildArm(sideX: number) {
         const armPivot = new THREE.Group();
         armPivot.position.set(sideX, 0.26, 0);
@@ -1532,22 +1547,53 @@ export default function WebGL3DOfficePage() {
       torso.add(leftArm);
       torso.add(rightArm);
 
-      // Leher & Kepala Manusiawi + Rambut Bervolume
+      // Properti Cangkir Kopi di Tangan Kanan
+      const coffeeCup = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.065, 0.055, 0.14, 12),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
+      );
+      coffeeCup.position.set(0, -0.52, 0.08);
+      coffeeCup.visible = false;
+      rightArm.add(coffeeCup);
+
+      // Properti Buku Catatan / Tablet di Tangan Kiri
+      const clipboard = new THREE.Mesh(
+        new THREE.BoxGeometry(0.24, 0.03, 0.32),
+        new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.4 })
+      );
+      clipboard.position.set(0, -0.5, 0.12);
+      clipboard.visible = false;
+      leftArm.add(clipboard);
+
+      // Properti Stik Biliar di Tangan Kanan
+      const cueStick = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.015, 0.025, 1.55, 8),
+        new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35 })
+      );
+      cueStick.rotation.x = Math.PI / 2;
+      cueStick.position.set(0, -0.48, 0.45);
+      cueStick.visible = false;
+      rightArm.add(cueStick);
+
+      // Grup Kepala untuk Anggukan & Menoleh Alami
+      const headGroup = new THREE.Group();
+      headGroup.position.y = 0.4;
+      torso.add(headGroup);
+
       const neck = new THREE.Mesh(
         new THREE.CylinderGeometry(0.1, 0.11, 0.14, 12),
         skinMat
       );
-      neck.position.y = 0.4;
-      torso.add(neck);
+      headGroup.add(neck);
 
       const head = new THREE.Mesh(
         new THREE.SphereGeometry(0.26, 20, 20),
         skinMat
       );
-      head.position.y = 0.64;
+      head.position.y = 0.24;
       head.castShadow = true;
       head.userData = { staffId: st.id };
-      torso.add(head);
+      headGroup.add(head);
       staffHitMeshes.push(head);
 
       const hair = new THREE.Mesh(
@@ -1562,11 +1608,10 @@ export default function WebGL3DOfficePage() {
         ),
         new THREE.MeshStandardMaterial({ color: st.hairColor, roughness: 0.75 })
       );
-      hair.position.y = 0.67;
+      hair.position.y = 0.27;
       hair.rotation.x = -0.15;
-      torso.add(hair);
+      headGroup.add(hair);
 
-      // Penanda Lantai Tipis & Elegan
       const ringGeo = new THREE.RingGeometry(0.46, 0.58, 32);
       const ringMat = new THREE.MeshBasicMaterial({
         color: st.badgeHex,
@@ -1579,26 +1624,36 @@ export default function WebGL3DOfficePage() {
       ring.position.y = 0.15;
       group.add(ring);
 
-      const label = makeNameBadgeSprite(
+      const initialEmote = st.workWaypoints[0].emote;
+      const badge = makeNameBadgeSprite(
         `${st.accessory} ${st.name}`,
         st.badgeHex,
-        isDay
+        isDay,
+        initialEmote
       );
-      label.position.y = 2.42;
-      group.add(label);
+      badge.sprite.position.y = 2.48;
+      group.add(badge.sprite);
 
-      group.position.set(st.workDeskPos[0], 0, st.workDeskPos[1]);
+      const startPos = st.workWaypoints[0].pos;
+      group.position.set(startPos[0], 0, startPos[1]);
       scene.add(group);
 
       characterGroups[st.id] = {
         group,
         torso,
+        headGroup,
         leftLeg,
         rightLeg,
         leftArm,
         rightArm,
+        coffeeCup,
+        clipboard,
+        cueStick,
         ring,
-        targetPos: new THREE.Vector3(st.workDeskPos[0], 0, st.workDeskPos[1]),
+        badgeCanvas: badge.canvas,
+        badgeTexture: badge.texture,
+        lastEmote: initialEmote,
+        targetPos: new THREE.Vector3(startPos[0], 0, startPos[1]),
       };
     });
 
@@ -1690,6 +1745,26 @@ export default function WebGL3DOfficePage() {
     const clock = new THREE.Clock();
     const headWorldVec = new THREE.Vector3();
 
+    function updateEmoteLabel(
+      st: Staff3D,
+      entry: (typeof characterGroups)[StaffId],
+      newEmote: string
+    ) {
+      if (entry.lastEmote === newEmote) return;
+      entry.lastEmote = newEmote;
+      const ctx = entry.badgeCanvas.getContext("2d");
+      if (ctx) {
+        drawBadgeCanvas(
+          ctx,
+          `${st.accessory} ${st.name}`,
+          st.badgeHex,
+          isDay,
+          newEmote
+        );
+        entry.badgeTexture.needsUpdate = true;
+      }
+    }
+
     function animate() {
       frameId = requestAnimationFrame(animate);
       const elapsed = clock.getElapsedTime();
@@ -1700,9 +1775,11 @@ export default function WebGL3DOfficePage() {
       serverLed1.visible = Math.floor(elapsed * 3) % 2 === 0;
       serverLed2.visible = Math.floor(elapsed * 2.3) % 2 === 0;
 
-      ballWhite.position.x = 2.6 + Math.sin(elapsed * 1.8) * 0.45;
-      ballRed.position.x = 3.5 + Math.cos(elapsed * 1.5) * 0.35;
-      ballYellow.position.z = 3.4 + Math.sin(elapsed * 2.1) * 0.32;
+      // Gerakan bola biliar saat ada yang membidik
+      const shotPulse = Math.max(0, Math.sin(elapsed * 1.6));
+      ballWhite.position.x = 2.55 + shotPulse * 0.55;
+      ballRed.position.x = 3.5 + Math.max(0, Math.sin(elapsed * 1.6 - 0.5)) * 0.45;
+      ballYellow.position.z = 3.4 + Math.max(0, Math.cos(elapsed * 1.6 - 0.5)) * 0.35;
 
       const currentMode = activeStateRef.current;
       const focusedStaffId = activeBubbleIdRef.current;
@@ -1711,15 +1788,22 @@ export default function WebGL3DOfficePage() {
         const entry = characterGroups[st.id];
         if (!entry) return;
 
+        // Reset visibilitas properti tangan sebelum evaluasi pose
+        entry.coffeeCup.visible = false;
+        entry.clipboard.visible = false;
+        entry.cueStick.visible = false;
+
         const isInteracting = st.id === focusedStaffId;
 
         if (isInteracting) {
+          updateEmoteLabel(st, entry, "💬 Bicara dgn MAS KU");
           entry.group.position.y = 0;
+          entry.torso.rotation.set(0, 0, Math.sin(elapsed * 3.5) * 0.03);
+          entry.headGroup.rotation.set(Math.sin(elapsed * 4) * 0.08, 0, 0);
           entry.leftLeg.rotation.x = 0;
           entry.rightLeg.rotation.x = 0;
-          entry.torso.rotation.z = Math.sin(elapsed * 3.5) * 0.03;
-          entry.leftArm.rotation.x = -0.35 + Math.sin(elapsed * 5) * 0.2;
-          entry.rightArm.rotation.x = -0.55 - Math.sin(elapsed * 5) * 0.25;
+          entry.leftArm.rotation.set(-0.35 + Math.sin(elapsed * 5) * 0.2, 0, 0);
+          entry.rightArm.rotation.set(-0.55 - Math.sin(elapsed * 5) * 0.25, 0, 0);
           const lookAngle = Math.atan2(
             camera.position.x - entry.group.position.x,
             camera.position.z - entry.group.position.z
@@ -1730,94 +1814,249 @@ export default function WebGL3DOfficePage() {
           return;
         }
 
-        let tx = st.workDeskPos[0];
-        let tz = st.workDeskPos[1];
+        // Tentukan waypoint adegan manusiawi berdasarkan mode & waktu
+        let list: PatrolWaypoint[] = st.workWaypoints;
+        let cycleSec = 7.5;
 
         if (currentMode === "briefing") {
-          [tx, tz] = st.briefingPos;
+          list = st.briefingWaypoints;
         } else if (currentMode === "musholla") {
-          [tx, tz] = st.mushollaPos;
+          list = st.mushollaWaypoints;
         } else if (currentMode === "pantry") {
-          const step =
-            Math.floor((elapsed + idx * 1.7) / 5.5) % st.pantryPatrol.length;
-          [tx, tz] = st.pantryPatrol[step];
+          list = st.pantryWaypoints;
+          cycleSec = 6.5;
         } else if (currentMode === "ishoma") {
-          if (idx % 2 === 0) {
-            [tx, tz] = st.mushollaPos;
-          } else {
-            const step =
-              Math.floor((elapsed + idx * 1.7) / 5.5) % st.pantryPatrol.length;
-            [tx, tz] = st.pantryPatrol[step];
-          }
+          list = idx % 2 === 0 ? st.mushollaWaypoints : st.pantryWaypoints;
+          cycleSec = 6.5;
         } else if (currentMode === "lounge") {
-          const step =
-            Math.floor((elapsed + idx * 1.5) / 5.0) % st.loungePatrol.length;
-          [tx, tz] = st.loungePatrol[step];
+          list = st.loungeWaypoints;
+          cycleSec = 6.5;
         } else if (currentMode === "fun") {
-          const step =
-            Math.floor((elapsed + idx * 1.4) / 4.2) % st.funPatrol.length;
-          [tx, tz] = st.funPatrol[step];
-        } else {
-          const step =
-            Math.floor((elapsed + idx * 2.1) / 5.6) % st.workPatrol.length;
-          [tx, tz] = st.workPatrol[step];
+          list = st.funWaypoints;
+          cycleSec = 6.0;
         }
 
-        entry.targetPos.set(tx, 0, tz);
+        const stepIdx = Math.floor((elapsed + idx * 2.3) / cycleSec) % list.length;
+        const wp = list[stepIdx];
+
+        entry.targetPos.set(wp.pos[0], 0, wp.pos[1]);
 
         const dx = entry.targetPos.x - entry.group.position.x;
         const dz = entry.targetPos.z - entry.group.position.z;
         const dist = Math.hypot(dx, dz);
 
-        entry.group.position.x += dx * 0.028;
-        entry.group.position.z += dz * 0.028;
+        entry.group.position.x += dx * 0.03;
+        entry.group.position.z += dz * 0.03;
 
-        if (dist > 0.1) {
-          // Langkah kaki manusiawi + ayunan lengan berlawanan
-          const stride = Math.sin(elapsed * 7.5 + idx);
+        if (dist > 0.12) {
+          // Sedang berjalan menuju lokasi adegan berikutnya
+          updateEmoteLabel(st, entry, "🚶 Berjalan");
+          const stride = Math.sin(elapsed * 7.8 + idx);
           entry.group.position.y = Math.abs(stride) * 0.05;
-          entry.leftLeg.rotation.x = stride * 0.48;
-          entry.rightLeg.rotation.x = -stride * 0.48;
-          entry.leftArm.rotation.x = -stride * 0.38;
-          entry.rightArm.rotation.x = stride * 0.38;
-          entry.torso.rotation.z = stride * 0.04;
+          entry.torso.rotation.set(0.05, 0, stride * 0.04);
+          entry.headGroup.rotation.set(0, 0, 0);
+          entry.leftLeg.rotation.x = stride * 0.5;
+          entry.rightLeg.rotation.x = -stride * 0.5;
+          entry.leftArm.rotation.set(-stride * 0.4, 0, 0);
+          entry.rightArm.rotation.set(stride * 0.4, 0, 0);
           const targetAngle = Math.atan2(dx, dz);
           entry.group.rotation.y +=
             (targetAngle - entry.group.rotation.y) * 0.12;
         } else {
-          entry.leftLeg.rotation.x *= 0.82;
-          entry.rightLeg.rotation.x *= 0.82;
-          entry.torso.rotation.z *= 0.85;
+          // Tiba di posisi -> Jalankan koreografi adegan manusiawi!
+          updateEmoteLabel(st, entry, wp.emote);
 
-          if (currentMode === "musholla" || (currentMode === "ishoma" && idx % 2 === 0)) {
-            entry.group.position.y = -0.14;
-            entry.group.rotation.y = Math.PI / 2;
-            entry.leftArm.rotation.x = -0.58;
-            entry.rightArm.rotation.x = -0.58;
-          } else if (currentMode === "briefing") {
-            entry.group.position.y = 0;
-            entry.group.rotation.y =
-              st.id === "kau" ? 0.2 : Math.PI + Math.sin(elapsed * 1.3 + idx) * 0.15;
-            entry.leftArm.rotation.x = -0.2 + Math.sin(elapsed * 2.5 + idx) * 0.1;
-            entry.rightArm.rotation.x = -0.45 - Math.sin(elapsed * 2.5 + idx) * 0.18;
-          } else if (currentMode === "pantry" || currentMode === "lounge" || currentMode === "ishoma") {
-            entry.group.position.y = 0;
-            entry.group.rotation.y = Math.sin(elapsed * 1.2 + idx) * 0.45;
-            entry.rightArm.rotation.x = -0.78 + Math.sin(elapsed * 2.2 + idx) * 0.18;
-            entry.leftArm.rotation.x = -0.12;
-          } else if (currentMode === "fun") {
-            entry.group.position.y = Math.abs(Math.sin(elapsed * 3.8 + idx)) * 0.1;
-            entry.group.rotation.y = Math.sin(elapsed * 2.0 + idx) * 0.4;
-            entry.leftArm.rotation.x = Math.sin(elapsed * 4 + idx) * 0.35;
-            entry.rightArm.rotation.x = -Math.sin(elapsed * 4 + idx) * 0.35;
-          } else {
-            // Duduk mengetik fokus menghadap dual-monitor
-            entry.group.position.y = -0.16;
-            entry.leftLeg.rotation.x = -1.15;
-            entry.rightLeg.rotation.x = -1.15;
-            entry.group.rotation.y = Math.PI;
-            entry.leftArm.rotation.x = -0.82 + Math.sin(elapsed * 15 + idx) * 0.1;
-            entry.rightArm.rotation.x = -0.82 - Math.sin(elapsed * 15 + idx) * 0.1;
+          // Arahkan tubuh menghadap titik fokus adegan
+          if (wp.lookAt) {
+            const faceAngle = Math.atan2(
+              wp.lookAt[0] - entry.group.position.x,
+              wp.lookAt[1] - entry.group.position.z
+            );
+            entry.group.rotation.y +=
+              (faceAngle - entry.group.rotation.y) * 0.12;
+          }
+
+          // Reset postur dasar sebelum pose spesifik
+          entry.group.position.y = 0;
+          entry.torso.rotation.set(0, 0, 0);
+          entry.headGroup.rotation.set(0, 0, 0);
+          entry.leftLeg.rotation.x = 0;
+          entry.rightLeg.rotation.x = 0;
+          entry.leftArm.rotation.set(0, 0, 0);
+          entry.rightArm.rotation.set(0, 0, 0);
+
+          switch (wp.action) {
+            case "type_desk": {
+              // Duduk ergonomis mengetik cepat di dual-monitor
+              entry.group.position.y = -0.16;
+              entry.leftLeg.rotation.x = -1.15;
+              entry.rightLeg.rotation.x = -1.15;
+              entry.torso.rotation.x = 0.08;
+              entry.headGroup.rotation.y = Math.sin(elapsed * 1.1 + idx) * 0.18;
+              entry.leftArm.rotation.x = -0.85 + Math.sin(elapsed * 16 + idx) * 0.12;
+              entry.rightArm.rotation.x = -0.85 - Math.sin(elapsed * 16 + idx) * 0.12;
+              break;
+            }
+            case "sip_coffee_desk": {
+              // Mengangkat cangkir kopi hangat ke mulut lalu menurunkan
+              entry.coffeeCup.visible = true;
+              const sipCycle = Math.max(0, Math.sin(elapsed * 1.4 + idx));
+              entry.rightArm.rotation.x = -0.55 - sipCycle * 0.95;
+              entry.rightArm.rotation.z = 0.25 * sipCycle;
+              entry.headGroup.rotation.x = -0.15 * sipCycle;
+              entry.leftArm.rotation.x = -0.25;
+              break;
+            }
+            case "present_board": {
+              // Berdiri menunjuk layar / hologram & menjelaskan strategi
+              entry.rightArm.rotation.x = -1.25 + Math.sin(elapsed * 3.2) * 0.28;
+              entry.rightArm.rotation.z = -0.2;
+              entry.leftArm.rotation.x = -0.35 + Math.cos(elapsed * 2.4) * 0.15;
+              entry.headGroup.rotation.y = Math.sin(elapsed * 1.8) * 0.22;
+              break;
+            }
+            case "inspect_server": {
+              // Memeriksa rak server & mengangguk
+              entry.torso.rotation.x = 0.12;
+              entry.rightArm.rotation.x = -1.05 + Math.sin(elapsed * 4) * 0.12;
+              entry.headGroup.rotation.x = Math.sin(elapsed * 3.5) * 0.14;
+              break;
+            }
+            case "studio_acting": {
+              // Memperagakan ekspresi & gerakan karakter di depan Green Screen Ring Light
+              entry.group.position.y = Math.abs(Math.sin(elapsed * 3.2)) * 0.06;
+              entry.torso.rotation.z = Math.sin(elapsed * 2.5) * 0.1;
+              entry.leftArm.rotation.x = -0.9 + Math.sin(elapsed * 3.8) * 0.45;
+              entry.leftArm.rotation.z = -0.35;
+              entry.rightArm.rotation.x = -0.9 - Math.sin(elapsed * 3.8) * 0.45;
+              entry.rightArm.rotation.z = 0.35;
+              entry.headGroup.rotation.y = Math.sin(elapsed * 2.2) * 0.25;
+              break;
+            }
+            case "stretch_break": {
+              // Peregangan bahu & lengan saat bekerja
+              const stretch = Math.max(0, Math.sin(elapsed * 1.5));
+              entry.leftArm.rotation.x = -2.4 * stretch;
+              entry.rightArm.rotation.x = -2.4 * stretch;
+              entry.torso.rotation.x = -0.12 * stretch;
+              break;
+            }
+            case "take_notes": {
+              // Memegang papan catatan di tangan kiri, tangan kanan menulis
+              entry.clipboard.visible = true;
+              entry.leftArm.rotation.x = -0.75;
+              entry.leftArm.rotation.z = 0.2;
+              entry.rightArm.rotation.x = -0.82 + Math.sin(elapsed * 10) * 0.1;
+              entry.headGroup.rotation.x = 0.22;
+              break;
+            }
+            case "briefing_lead": {
+              // Memimpin rapat pagi dengan gestur tangan aktif
+              entry.leftArm.rotation.x = -0.45 + Math.sin(elapsed * 2.8) * 0.25;
+              entry.rightArm.rotation.x = -0.85 - Math.cos(elapsed * 3.2) * 0.35;
+              entry.headGroup.rotation.y = Math.sin(elapsed * 1.4) * 0.35;
+              break;
+            }
+            case "briefing_listen": {
+              // Menyimak briefing sambil mengangguk setuju
+              entry.clipboard.visible = idx % 2 === 1;
+              entry.leftArm.rotation.x = idx % 2 === 1 ? -0.65 : -0.15;
+              entry.rightArm.rotation.x = -0.2;
+              entry.headGroup.rotation.x = Math.max(0, Math.sin(elapsed * 2.5 + idx)) * 0.18;
+              break;
+            }
+            case "pray_jamaah": {
+              // Gerakan sholat berjamaah khusyuk (berdiri bersedekap -> rukuk -> sujud -> duduk tahiyat)
+              const prayerPhase = (elapsed * 0.45) % 4;
+              if (prayerPhase < 1.4) {
+                // Berdiri bersedekap
+                entry.group.position.y = 0;
+                entry.leftArm.rotation.x = -0.65;
+                entry.leftArm.rotation.z = 0.35;
+                entry.rightArm.rotation.x = -0.7;
+                entry.rightArm.rotation.z = -0.35;
+                entry.headGroup.rotation.x = 0.18;
+              } else if (prayerPhase < 2.2) {
+                // Rukuk
+                entry.torso.rotation.x = 1.1;
+                entry.leftArm.rotation.x = -1.1;
+                entry.rightArm.rotation.x = -1.1;
+              } else if (prayerPhase < 3.2) {
+                // Sujud
+                entry.group.position.y = -0.42;
+                entry.leftLeg.rotation.x = -1.45;
+                entry.rightLeg.rotation.x = -1.45;
+                entry.torso.rotation.x = 1.35;
+                entry.leftArm.rotation.x = -1.45;
+                entry.rightArm.rotation.x = -1.45;
+              } else {
+                // Duduk di antara dua sujud / tahiyat
+                entry.group.position.y = -0.28;
+                entry.leftLeg.rotation.x = -1.4;
+                entry.rightLeg.rotation.x = -1.4;
+                entry.leftArm.rotation.x = -0.45;
+                entry.rightArm.rotation.x = -0.45;
+              }
+              break;
+            }
+            case "pantry_pour": {
+              // Menuang minuman / menyeduh kopi di Pantry
+              entry.coffeeCup.visible = true;
+              entry.rightArm.rotation.x = -0.95 + Math.sin(elapsed * 3) * 0.12;
+              entry.leftArm.rotation.x = -0.6;
+              break;
+            }
+            case "pantry_eat": {
+              // Makan siang di meja Pantry
+              entry.group.position.y = -0.14;
+              entry.leftLeg.rotation.x = -1.1;
+              entry.rightLeg.rotation.x = -1.1;
+              const eatCycle = Math.max(0, Math.sin(elapsed * 2.2 + idx));
+              entry.rightArm.rotation.x = -0.65 - eatCycle * 0.75;
+              entry.leftArm.rotation.x = -0.55;
+              entry.headGroup.rotation.y = Math.sin(elapsed * 1.3 + idx) * 0.2;
+              break;
+            }
+            case "lounge_sofa": {
+              // Duduk santai di sofa kulit VIP Lounge memegang cangkir kopi
+              entry.coffeeCup.visible = true;
+              entry.group.position.y = -0.18;
+              entry.leftLeg.rotation.x = -1.2;
+              entry.rightLeg.rotation.x = -1.2;
+              entry.torso.rotation.x = -0.1;
+              const loungeSip = Math.max(0, Math.sin(elapsed * 1.2 + idx));
+              entry.rightArm.rotation.x = -0.5 - loungeSip * 0.85;
+              entry.headGroup.rotation.y = Math.sin(elapsed * 0.9 + idx) * 0.25;
+              break;
+            }
+            case "lounge_chat": {
+              // Ngobrol santai saling menoleh & gestur tangan ramah
+              entry.coffeeCup.visible = idx % 2 === 0;
+              entry.rightArm.rotation.x = idx % 2 === 0 ? -0.65 : -0.45 + Math.sin(elapsed * 3.5) * 0.25;
+              entry.leftArm.rotation.x = -0.35 + Math.cos(elapsed * 3.0) * 0.2;
+              entry.headGroup.rotation.y = Math.sin(elapsed * 2.0 + idx) * 0.28;
+              entry.headGroup.rotation.x = Math.sin(elapsed * 3.2) * 0.1;
+              break;
+            }
+            case "billiard_shoot": {
+              // Membungkuk membidik & menyodok bola biliar dengan stik
+              entry.cueStick.visible = true;
+              entry.torso.rotation.x = 0.52;
+              entry.headGroup.rotation.x = -0.38;
+              entry.leftArm.rotation.x = -1.15;
+              entry.rightArm.rotation.x = -0.55 + Math.sin(elapsed * 3.2) * 0.32;
+              break;
+            }
+            case "cinema_cheer": {
+              // Menonton layar cinema / bersorak bertepuk tangan
+              entry.group.position.y = Math.abs(Math.sin(elapsed * 3.6 + idx)) * 0.08;
+              const clap = Math.sin(elapsed * 10 + idx) * 0.22;
+              entry.leftArm.rotation.x = -0.95;
+              entry.leftArm.rotation.z = 0.35 + clap;
+              entry.rightArm.rotation.x = -0.95;
+              entry.rightArm.rotation.z = -0.35 - clap;
+              break;
+            }
           }
         }
 
@@ -1844,7 +2083,7 @@ export default function WebGL3DOfficePage() {
 
       if (focusedStaffId && characterGroups[focusedStaffId] && container) {
         const g = characterGroups[focusedStaffId].group;
-        headWorldVec.set(g.position.x, g.position.y + 2.75, g.position.z);
+        headWorldVec.set(g.position.x, g.position.y + 2.85, g.position.z);
         headWorldVec.project(camera);
 
         const cw = container.clientWidth;
@@ -2074,7 +2313,7 @@ export default function WebGL3DOfficePage() {
               <option value="pantry">🍽️ Break Makan / Kopi (Pantry)</option>
               <option value="musholla">🕌 Ibadah di Musholla</option>
               <option value="lounge">☕ Coffee Break (Sky Lounge)</option>
-              <option value="fun">🎮 Jam Hiburan Malam</option>
+              <option value="fun">🎱 Jam Hiburan &amp; Biliar</option>
             </select>
 
             <button

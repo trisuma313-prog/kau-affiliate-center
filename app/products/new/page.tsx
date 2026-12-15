@@ -44,13 +44,73 @@ export default function NewProductPage() {
   const [categoriesError, setCategoriesError] = useState<string | null>(null);
 
   const [name, setName] = useState("");
-  const [categoryManuallySet, setCategoryManuallySet] = useState(false);
-  const [catDropdownOpen, setCatDropdownOpen] = useState(false);
-  const [mpDropdownOpen, setMpDropdownOpen] = useState(false);
+    const [categoryManuallySet, setCategoryManuallySet] = useState(false);
+  const [categoryText, setCategoryText] = useState("");
+  const [categoryHint, setCategoryHint] = useState<string | null>(null);
+  const [categoryId, setCategoryId] = useState("");
 
-  function detectCategoryIdFromName(productName: string, list: Category[]): string {
+  function stringSimilarity(a: string, b: string): number {
+    const s1 = a.toLowerCase().trim();
+    const s2 = b.toLowerCase().trim();
+    if (!s1 || !s2) return 0;
+    if (s1 === s2) return 1;
+    if (s2.includes(s1) || s1.includes(s2)) return 0.88;
+
+    const len1 = s1.length;
+    const len2 = s2.length;
+    const dp: number[][] = Array.from({ length: len1 + 1 }, () => Array(len2 + 1).fill(0));
+    for (let i = 0; i <= len1; i++) dp[i][0] = i;
+    for (let j = 0; j <= len2; j++) dp[0][j] = j;
+
+    for (let i = 1; i <= len1; i++) {
+      for (let j = 1; j <= len2; j++) {
+        const cost = s1[i - 1] === s2[j - 1] ? 0 : 1;
+        dp[i][j] = Math.min(
+          dp[i - 1][j] + 1,
+          dp[i][j - 1] + 1,
+          dp[i - 1][j - 1] + cost
+        );
+      }
+    }
+    const maxLen = Math.max(len1, len2);
+    return 1 - dp[len1][len2] / maxLen;
+  }
+
+  function resolveClosestDbCategory(rawInput: string, list: Category[]): Category | null {
+    const clean = rawInput.trim().toLowerCase();
+    if (!clean || list.length === 0) return null;
+
+    // 1. Cocok persis (case-insensitive)
+    const exact = list.find((c) => c.name.trim().toLowerCase() === clean);
+    if (exact) return exact;
+
+    // 2. Cocok sebagian kata atau kemiripan tinggi (koreksi typo seperti "elektrnik" -> "Elektronik")
+    let bestCat: Category | null = null;
+    let bestScore = 0;
+
+    for (const c of list) {
+      const target = c.name.trim().toLowerCase();
+      let score = stringSimilarity(clean, target);
+
+      // Cek juga kemiripan per kata (misal "rumah tanga" vs "Rumah Tangga & Dapur")
+      const targetWords = target.split(/[\s&/,-]+/).filter(Boolean);
+      for (const w of targetWords) {
+        const wordScore = stringSimilarity(clean, w);
+        if (wordScore > score) score = wordScore;
+      }
+
+      if (score > bestScore) {
+        bestScore = score;
+        bestCat = c;
+      }
+    }
+
+    return bestScore >= 0.65 ? bestCat : null;
+  }
+
+  function detectCategoryFromProductName(productName: string, list: Category[]): Category | null {
     const text = productName.trim().toLowerCase();
-    if (!text || list.length === 0) return "";
+    if (!text || list.length === 0) return null;
 
     const rules: { keywords: string[]; catHints: string[] }[] = [
       {
@@ -58,11 +118,11 @@ export default function NewProductPage() {
         catHints: ["fashion", "pakaian", "busana", "aksesoris", "tas", "sepatu"],
       },
       {
-        keywords: ["powerbank", "charger", "kabel", "headset", "earphone", "tws", "speaker", "lampu", "kipas", "hp", "handphone", "holder", "tripod", "mic", "kamera", "smartwatch", "mouse", "keyboard"],
+        keywords: ["chopper", "blender", "mixer", "powerbank", "charger", "kabel", "headset", "earphone", "tws", "speaker", "lampu", "kipas", "hp", "handphone", "holder", "tripod", "mic", "kamera", "smartwatch", "mouse", "keyboard", "elektrik"],
         catHints: ["elektronik", "gadget", "aksesoris hp", "komputer", "teknologi"],
       },
       {
-        keywords: ["pel", "rak", "sapu", "dapur", "wajan", "panci", "pisau", "botol", "tumbler", "sprei", "bantal", "selimut", "gorden", "handuk", "detergen", "sabun cuci", "container", "toples", "blender", "rice cooker"],
+        keywords: ["pel", "rak", "sapu", "dapur", "wajan", "panci", "pisau", "botol", "tumbler", "sprei", "bantal", "selimut", "gorden", "handuk", "detergen", "sabun cuci", "container", "toples", "rice cooker"],
         catHints: ["rumah tangga", "dapur", "home", "living", "perabot"],
       },
       {
@@ -88,27 +148,62 @@ export default function NewProductPage() {
         const matched = list.find((c) =>
           rule.catHints.some((hint) => c.name.toLowerCase().includes(hint))
         );
-        if (matched) return String(matched.id);
+        if (matched) return matched;
       }
     }
 
-    // Cocokkan langsung jika nama kategori muncul di dalam nama produk
     const directMatch = list.find((c) => text.includes(c.name.toLowerCase()));
-    if (directMatch) return String(directMatch.id);
+    if (directMatch) return directMatch;
 
-    const fallback = list.find((c) => c.name.toLowerCase().includes("umum"));
-    return fallback ? String(fallback.id) : "";
+    return list.find((c) => c.name.toLowerCase().includes("umum")) || null;
   }
 
   useEffect(() => {
     if (categoryManuallySet) return;
-    const autoId = detectCategoryIdFromName(name, categories);
-    if (autoId) {
-      setCategoryId(autoId);
+    if (!name.trim()) {
+      setCategoryText("");
+      setCategoryId("");
+      setCategoryHint(null);
+      return;
+    }
+    const detected = detectCategoryFromProductName(name, categories);
+    if (detected) {
+      setCategoryText(detected.name);
+      setCategoryId(String(detected.id));
+      setCategoryHint(`Otomatis terdeteksi: ${detected.name}`);
     }
   }, [name, categories, categoryManuallySet]);
 
-  const [categoryId, setCategoryId] = useState("");
+  function handleCategoryBlur() {
+    const raw = categoryText.trim();
+    if (!raw) {
+      setCategoryManuallySet(false);
+      const detected = detectCategoryFromProductName(name, categories);
+      if (detected) {
+        setCategoryText(detected.name);
+        setCategoryId(String(detected.id));
+        setCategoryHint(`Otomatis terdeteksi: ${detected.name}`);
+      } else {
+        setCategoryId("");
+        setCategoryHint(null);
+      }
+      return;
+    }
+
+    const matched = resolveClosestDbCategory(raw, categories);
+    if (matched) {
+      if (matched.name.toLowerCase() !== raw.toLowerCase()) {
+        setCategoryHint(`Dikoreksi otomatis ke kategori database: "${matched.name}"`);
+      } else {
+        setCategoryHint(`Cocok dengan kategori database: "${matched.name}"`);
+      }
+      setCategoryText(matched.name);
+      setCategoryId(String(matched.id));
+    } else {
+      setCategoryId("");
+      setCategoryHint(`Kategori baru "${raw}" akan disimpan.`);
+    }
+  }
   const [marketplace, setMarketplace] = useState("Shopee");
   const [affiliateUrl, setAffiliateUrl] = useState("");
   const [sourceLinks, setSourceLinks] = useState<Record<string, string>>({});
@@ -424,102 +519,50 @@ export default function NewProductPage() {
             </div>
 
                         <div className="grid sm:grid-cols-2 gap-4">
-              <div className="relative space-y-1.5">
-                <label className={labelClass}>Kategori</label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setCatDropdownOpen((v) => !v);
-                    setMpDropdownOpen(false);
-                  }}
-                  className={`${inputClass} flex items-center justify-between text-left`}
-                >
-                  <span className="truncate font-medium">
-                    {categories.find((c) => String(c.id) === String(categoryId))?.name ||
-                      (categories.length > 0 ? "Otomatis / Pilih Kategori..." : "Memuat kategori...")}
-                  </span>
-                  <span className="ml-2 text-xs text-slate-400">{catDropdownOpen ? "▲" : "▼"}</span>
-                </button>
-
-                {catDropdownOpen && (
-                  <div className="absolute left-0 right-0 z-50 mt-1 max-h-64 overflow-y-auto rounded-xl border border-slate-300 bg-white py-1 shadow-2xl">
+                            <div className="space-y-1.5">
+                <div className="flex items-center justify-between gap-2">
+                  <label className={labelClass}>Kategori</label>
+                  {categoryManuallySet && (
                     <button
                       type="button"
                       onClick={() => {
                         setCategoryManuallySet(false);
-                        setCategoryId("");
-                        setCatDropdownOpen(false);
+                        const detected = detectCategoryFromProductName(name, categories);
+                        setCategoryText(detected ? detected.name : "");
+                        setCategoryId(detected ? String(detected.id) : "");
+                        setCategoryHint(detected ? `Otomatis terdeteksi: ${detected.name}` : null);
                       }}
-                      style={{ color: "#334155", backgroundColor: "#ffffff" }} className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm font-medium hover:bg-amber-50"
+                      className="text-[11px] font-medium text-amber-500 hover:underline"
                     >
-                      <span>Otomatis / Pilih Kategori...</span>
-                      {!categoryId && <span className="text-amber-600 font-bold">✓</span>}
+                      Deteksi Ulang Otomatis
                     </button>
-                    {categories.map((c) => {
-                      const active = String(c.id) === String(categoryId);
-                      return (
-                        <button
-                          key={c.id}
-                          type="button"
-                          onClick={() => {
-                            setCategoryManuallySet(true);
-                            setCategoryId(String(c.id));
-                            setCatDropdownOpen(false);
-                          }}
-                          className={`flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm font-semibold transition ${
-                            active
-                              ? "bg-amber-400 text-slate-950"
-                              : "text-slate-900 hover:bg-slate-100"
-                          }`}
-                        >
-                          <span>{c.name}</span>
-                          {active && <span>✓</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
+                  )}
+                </div>
+                <input
+                  type="text"
+                  value={categoryText}
+                  onChange={(e) => {
+                    setCategoryManuallySet(true);
+                    setCategoryText(e.target.value);
+                  }}
+                  onBlur={handleCategoryBlur}
+                  placeholder="Otomatis dari nama produk / ketik manual..."
+                  className={inputClass}
+                />
+                {categoryHint && (
+                  <p className="text-[11px] text-slate-400">{categoryHint}</p>
                 )}
               </div>
 
-              <div className="relative space-y-1.5">
+                            <div className="space-y-1.5">
                 <label className={labelClass}>Marketplace / Platform</label>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setMpDropdownOpen((v) => !v);
-                    setCatDropdownOpen(false);
-                  }}
-                  className={`${inputClass} flex items-center justify-between text-left`}
-                >
-                  <span className="truncate font-medium">{marketplace || "Shopee"}</span>
-                  <span className="ml-2 text-xs text-slate-400">{mpDropdownOpen ? "▲" : "▼"}</span>
-                </button>
-
-                {mpDropdownOpen && (
-                  <div className="absolute left-0 right-0 z-50 mt-1 max-h-64 overflow-y-auto rounded-xl border border-slate-300 bg-white py-1 shadow-2xl">
-                    {["Shopee", "TikTok Shop", "Tokopedia", "Lazada", "Lynk.id", "Lainnya"].map((mp) => {
-                      const active = marketplace === mp;
-                      return (
-                        <button
-                          key={mp}
-                          type="button"
-                          onClick={() => {
-                            setMarketplace(mp);
-                            setMpDropdownOpen(false);
-                          }}
-                          className={`flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm font-semibold transition ${
-                            active
-                              ? "bg-amber-400 text-slate-950"
-                              : "text-slate-900 hover:bg-slate-100"
-                          }`}
-                        >
-                          <span>{mp}</span>
-                          {active && <span>✓</span>}
-                        </button>
-                      );
-                    })}
-                  </div>
-                )}
+                <input
+                  type="text"
+                  value={marketplace}
+                  onChange={(e) => setMarketplace(e.target.value)}
+                  placeholder="Shopee / TikTok Shop / Tokopedia..."
+                  className={inputClass}
+                />
               </div>
             </div>
 

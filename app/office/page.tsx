@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
-import { supabasePublic as supabase } from "../../src/lib/supabase";
+import { supabase } from "../../src/lib/supabase";
 
 type StaffId = "kau" | "kami" | "dia" | "kamu" | "saya";
 type OfficeActivityMode =

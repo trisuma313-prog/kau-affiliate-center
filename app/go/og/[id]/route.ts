@@ -1,4 +1,4 @@
-import { NextResponse } from "next/server";
+﻿import { NextResponse } from "next/server";
 import { createClient } from "@supabase/supabase-js";
 
 export const dynamic = "force-dynamic";
@@ -42,6 +42,42 @@ function extractImageField(record: Record<string, unknown>): string | null {
   return null;
 }
 
+function makeFallbackBannerSvg(title: string, store: string) {
+  const safeTitle = title
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .slice(0, 56);
+  const safeStore = store
+    .replace(/&/g, "&amp;")
+    .replace(/</g, "&lt;")
+    .replace(/>/g, "&gt;")
+    .slice(0, 24);
+
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="800" height="800" viewBox="0 0 800 800">
+    <defs>
+      <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+        <stop offset="0%" stop-color="#0f172a"/>
+        <stop offset="100%" stop-color="#1e293b"/>
+      </linearGradient>
+    </defs>
+    <rect width="800" height="800" fill="url(#bg)"/>
+    <rect x="44" y="44" width="712" height="712" rx="48" fill="none" stroke="#f59e0b" stroke-width="6"/>
+    <text x="400" y="250" text-anchor="middle" font-size="110">🛍️</text>
+    <text x="400" y="360" text-anchor="middle" fill="#fbbf24" font-family="sans-serif" font-size="28" font-weight="bold">REKOMENDASI ${safeStore.toUpperCase()}</text>
+    <text x="400" y="440" text-anchor="middle" fill="#ffffff" font-family="sans-serif" font-size="34" font-weight="bold">${safeTitle}</text>
+    <text x="400" y="530" text-anchor="middle" fill="#94a3b8" font-family="sans-serif" font-size="24">Klik untuk lihat harga promo &amp; detail produk</text>
+  </svg>`;
+
+  return new NextResponse(svg, {
+    status: 200,
+    headers: {
+      "Content-Type": "image/svg+xml",
+      "Cache-Control": "public, max-age=1800",
+    },
+  });
+}
+
 export async function GET(
   _req: Request,
   { params }: { params: Promise<{ id: string }> }
@@ -50,86 +86,70 @@ export async function GET(
   const productId = parseProductId(id);
 
   if (!Number.isFinite(productId) || productId <= 0) {
-    return new NextResponse("Invalid ID", { status: 400 });
+    return makeFallbackBannerSvg("Produk Pilihan", "Shopee");
   }
 
   const supabase = getSupabaseServerClient();
   if (!supabase) {
-    return new NextResponse("Server config missing", { status: 500 });
+    return makeFallbackBannerSvg("Produk Pilihan", "Shopee");
   }
 
-  const { data: product, error } = await supabase
+  const { data: product } = await supabase
     .from("products")
     .select("*")
     .eq("id", productId)
     .maybeSingle();
 
-  if (error) {
-    return new NextResponse(`Supabase error: ${error.message}`, { status: 500 });
-  }
-
   if (!product) {
-    return new NextResponse(
-      `Product ID ${productId} not found (cek RLS tabel products atau ID produk)`,
-      { status: 404 }
-    );
+    return makeFallbackBannerSvg("Rekomendasi Pilihan", "Shopee");
   }
 
+  const prodName = String(product.name || "Rekomendasi Produk");
+  const prodStore = String(product.marketplace || "Shopee");
   const rawImage = extractImageField(product as Record<string, unknown>);
+
   if (!rawImage) {
-    const availableCols = Object.keys(product).join(", ");
-    return new NextResponse(
-      `Image column empty. Columns: ${availableCols}`,
-      { status: 404 }
-    );
+    return makeFallbackBannerSvg(prodName, prodStore);
   }
 
-  // 1. Jika gambar berupa Base64 (data:image/jpeg;base64,...)
   if (rawImage.startsWith("data:image/")) {
     const match = rawImage.match(/^data:(image\/[a-zA-Z0-9+.-]+);base64,(.+)$/);
-    if (!match?.[1] || !match?.[2]) {
-      return new NextResponse("Invalid base64 image", { status: 400 });
+    if (match?.[1] && match?.[2]) {
+      const buffer = Buffer.from(match[2], "base64");
+      return new NextResponse(buffer, {
+        status: 200,
+        headers: {
+          "Content-Type": match[1],
+          "Cache-Control": "public, max-age=3600, s-maxage=3600",
+        },
+      });
     }
-    const contentType = match[1];
-    const buffer = Buffer.from(match[2], "base64");
-
-    return new NextResponse(buffer, {
-      status: 200,
-      headers: {
-        "Content-Type": contentType,
-        "Cache-Control": "public, max-age=3600, s-maxage=3600",
-      },
-    });
   }
 
-  // 2. Jika gambar berupa URL eksternal (https://...)
   if (rawImage.startsWith("http://") || rawImage.startsWith("https://")) {
     try {
       const upstream = await fetch(rawImage, {
         headers: {
-          "User-Agent": "Mozilla/5.0",
+          "User-Agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+          Accept: "image/avif,image/webp,image/apng,image/*,*/*;q=0.8",
         },
       });
-      if (!upstream.ok) {
-        return new NextResponse(
-          `Failed to fetch upstream image (${upstream.status})`,
-          { status: 502 }
-        );
+      if (upstream.ok) {
+        const arrayBuffer = await upstream.arrayBuffer();
+        const contentType = upstream.headers.get("content-type") || "image/jpeg";
+        return new NextResponse(arrayBuffer, {
+          status: 200,
+          headers: {
+            "Content-Type": contentType,
+            "Cache-Control": "public, max-age=3600, s-maxage=3600",
+          },
+        });
       }
-      const arrayBuffer = await upstream.arrayBuffer();
-      const contentType = upstream.headers.get("content-type") || "image/jpeg";
-
-      return new NextResponse(arrayBuffer, {
-        status: 200,
-        headers: {
-          "Content-Type": contentType,
-          "Cache-Control": "public, max-age=3600, s-maxage=3600",
-        },
-      });
     } catch {
-      return new NextResponse("Error fetching image", { status: 502 });
+      // Lanjut ke fallback banner
     }
   }
 
-  return new NextResponse("Unsupported image format", { status: 400 });
+  return makeFallbackBannerSvg(prodName, prodStore);
 }

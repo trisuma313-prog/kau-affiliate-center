@@ -1582,25 +1582,14 @@ export default function AiStudioPage() {
               </p>
             </div>
 
-            <div className="flex flex-wrap items-center gap-2">
-              <button
-                type="button"
-                onClick={() => setWorkMode("add")}
-                className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
-                  workMode === "add"
-                    ? "bg-amber-400 text-slate-950 shadow"
-                    : "border border-amber-400/50 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25"
-                }`}
-              >
-                ➕ Tambah Produk Baru
-              </button>
+            <div className="inline-flex flex-wrap items-center gap-1 rounded-2xl border border-slate-800 bg-slate-950/90 p-1">
               <button
                 type="button"
                 onClick={() => setWorkMode("single")}
-                className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                   workMode === "single"
-                    ? "bg-amber-400 text-slate-950"
-                    : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                    ? "bg-amber-400 text-slate-950 shadow-sm"
+                    : "text-slate-300 hover:bg-slate-900 hover:text-white"
                 }`}
               >
                 🎯 Mode 1 Produk
@@ -1608,13 +1597,24 @@ export default function AiStudioPage() {
               <button
                 type="button"
                 onClick={() => setWorkMode("multi")}
-                className={`rounded-xl px-4 py-2 text-xs font-semibold transition ${
+                className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
                   workMode === "multi"
-                    ? "bg-emerald-400 text-slate-950"
-                    : "border border-slate-700 bg-slate-900 text-slate-300 hover:bg-slate-800"
+                    ? "bg-emerald-400 text-slate-950 shadow-sm"
+                    : "text-slate-300 hover:bg-slate-900 hover:text-white"
                 }`}
               >
-                ☑️ Multi-Select & 1-Klik Sebar ({multiSelectedIds.length})
+                ☑️ Multi-Select ({multiSelectedIds.length})
+              </button>
+              <button
+                type="button"
+                onClick={() => setWorkMode("add")}
+                className={`rounded-xl px-3.5 py-2 text-xs font-semibold transition ${
+                  workMode === "add"
+                    ? "bg-indigo-400 text-slate-950 shadow-sm"
+                    : "text-amber-300 hover:bg-slate-900"
+                }`}
+              >
+                ➕ Tambah Produk
               </button>
             </div>
           </div>
@@ -2778,6 +2778,7 @@ export default function AiStudioPage() {
     </AuthGuard>
   );
 }
+
 
 
 

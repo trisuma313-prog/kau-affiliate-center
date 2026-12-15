@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
+import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
+import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { supabase } from "../../src/lib/supabase";
 import {
   KAU_TOWER_SOP_RULES,
@@ -62,6 +64,7 @@ interface Staff3D {
   hairColor: number;
   badgeHex: string;
   accessory: string;
+  isFemale?: boolean;
   briefingWaypoints: PatrolWaypoint[];
   workWaypoints: PatrolWaypoint[];
   pantryWaypoints: PatrolWaypoint[];
@@ -108,14 +111,14 @@ const STAFF_3D: Staff3D[] = [
     division: "Komando Utama",
     roomTitle: "Executive Command Suite",
     suitColor: 0x1e293b,
-    shirtColor: 0xfef3c7,
+    shirtColor: 0xf8fafc,
     pantsColor: 0x0f172a,
-    skinColor: 0xf1c27d,
-    hairColor: 0x1c1917,
+    skinColor: 0xe8b88a,
+    hairColor: 0x18181b,
     badgeHex: "#fbbf24",
     accessory: "👔",
     briefingWaypoints: [
-      { pos: [-8.5, -6.1], action: "briefing_lead", lookAt: [-8.5, -3.5], emote: "📢 Pimpin Briefing" },
+      { pos: [-8.5, -5.95], action: "briefing_lead", lookAt: [-8.5, -3.5], emote: "📢 Pimpin Briefing" },
     ],
     workWaypoints: [
       { pos: [-8.5, -5.72], action: "type_desk", lookAt: [-8.5, -7.2], emote: "⌨️ Review Laporan" },
@@ -163,15 +166,15 @@ const STAFF_3D: Staff3D[] = [
     role: "Lead Engineer",
     division: "KAU-Core",
     roomTitle: "Core Server & Dev Lab",
-    suitColor: 0x0369a1,
-    shirtColor: 0xe0f2fe,
+    suitColor: 0x0284c7,
+    shirtColor: 0xf0f9ff,
     pantsColor: 0x1e293b,
-    skinColor: 0xe0ac69,
+    skinColor: 0xdba678,
     hairColor: 0x090d16,
     badgeHex: "#22d3ee",
     accessory: "💻",
     briefingWaypoints: [
-      { pos: [-10.0, -4.3], action: "briefing_listen", lookAt: [-8.5, -6.1], emote: "👂 Simak Briefing" },
+      { pos: [-10.0, -4.3], action: "briefing_listen", lookAt: [-8.5, -5.95], emote: "👂 Simak Briefing" },
     ],
     workWaypoints: [
       { pos: [0, -5.72], action: "type_desk", lookAt: [0, -7.2], emote: "💻 Coding API" },
@@ -219,14 +222,15 @@ const STAFF_3D: Staff3D[] = [
     division: "KAU-Konten",
     roomTitle: "Creative & Animation Studio",
     suitColor: 0xbe185d,
-    shirtColor: 0xfce7f3,
-    pantsColor: 0x31102f,
-    skinColor: 0xffdbac,
-    hairColor: 0x3b1d14,
+    shirtColor: 0xfdf2f8,
+    pantsColor: 0x1e1b4b,
+    skinColor: 0xf3cbb0,
+    hairColor: 0x2d1810,
     badgeHex: "#f472b6",
     accessory: "🎨",
+    isFemale: true,
     briefingWaypoints: [
-      { pos: [-7.0, -4.3], action: "briefing_listen", lookAt: [-8.5, -6.1], emote: "✍️ Catat Arahan" },
+      { pos: [-7.0, -4.3], action: "briefing_listen", lookAt: [-8.5, -5.95], emote: "✍️ Catat Arahan" },
     ],
     workWaypoints: [
       { pos: [8.5, -5.72], action: "type_desk", lookAt: [8.5, -7.2], emote: "🎨 Render Animasi" },
@@ -273,15 +277,15 @@ const STAFF_3D: Staff3D[] = [
     role: "Ads & Growth Specialist",
     division: "KAU-Ads",
     roomTitle: "Performance Ads War-Room",
-    suitColor: 0x047857,
-    shirtColor: 0xd1fae5,
+    suitColor: 0x065f46,
+    shirtColor: 0xecfdf5,
     pantsColor: 0x0f172a,
-    skinColor: 0xe0ac69,
+    skinColor: 0xdfa878,
     hairColor: 0x18181b,
     badgeHex: "#34d399",
     accessory: "🚀",
     briefingWaypoints: [
-      { pos: [-9.6, -3.1], action: "briefing_listen", lookAt: [-8.5, -6.1], emote: "🚀 Siap Eksekusi" },
+      { pos: [-9.6, -3.1], action: "briefing_listen", lookAt: [-8.5, -5.95], emote: "🚀 Siap Eksekusi" },
     ],
     workWaypoints: [
       { pos: [-9.5, 4.38], action: "type_desk", lookAt: [-9.5, 2.8], emote: "📈 Optimasi Trafik" },
@@ -328,15 +332,15 @@ const STAFF_3D: Staff3D[] = [
     role: "Data & Conversion Analyst",
     division: "KAU-Pantau",
     roomTitle: "Data & Analytics Observatory",
-    suitColor: 0x5b21b6,
-    shirtColor: 0xede9fe,
+    suitColor: 0x4c1d95,
+    shirtColor: 0xf5f3ff,
     pantsColor: 0x1e1b4b,
-    skinColor: 0xf1c27d,
+    skinColor: 0xe8b88a,
     hairColor: 0x27272a,
     badgeHex: "#a78bfa",
     accessory: "📊",
     briefingWaypoints: [
-      { pos: [-7.4, -3.1], action: "briefing_listen", lookAt: [-8.5, -6.1], emote: "📊 Bawa Data" },
+      { pos: [-7.4, -3.1], action: "briefing_listen", lookAt: [-8.5, -5.95], emote: "📊 Bawa Data" },
     ],
     workWaypoints: [
       { pos: [9.5, 4.58], action: "type_desk", lookAt: [9.5, 3.0], emote: "📊 Audit Konversi" },
@@ -429,12 +433,12 @@ function drawBadgeCanvas(
 ) {
   ctx.clearRect(0, 0, 360, 92);
   ctx.fillStyle = isDay
-    ? "rgba(255, 255, 255, 0.95)"
+    ? "rgba(255, 255, 255, 0.94)"
     : "rgba(9, 13, 24, 0.92)";
   ctx.beginPath();
   ctx.roundRect(10, 8, 340, subText ? 76 : 58, 26);
   ctx.fill();
-  ctx.lineWidth = 4;
+  ctx.lineWidth = 3.5;
   ctx.strokeStyle = borderHex;
   ctx.stroke();
 
@@ -467,37 +471,39 @@ function makeNameBadgeSprite(
   const texture = new THREE.CanvasTexture(canvas);
   const material = new THREE.SpriteMaterial({ map: texture, transparent: true });
   const sprite = new THREE.Sprite(material);
-  sprite.scale.set(2.5, subText ? 0.68 : 0.56, 1);
+  sprite.scale.set(2.45, subText ? 0.66 : 0.54, 1);
   return { sprite, canvas, texture };
 }
 
-function createWoodParquetTexture(
-  baseHex: string,
-  plankHex: string,
-  repeatX = 8,
-  repeatY = 8
+function createHerringboneWoodTexture(
+  c1: string,
+  c2: string,
+  c3: string,
+  repeatX = 10,
+  repeatY = 10
 ) {
   const canvas = document.createElement("canvas");
   canvas.width = 512;
   canvas.height = 512;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    ctx.fillStyle = baseHex;
+    ctx.fillStyle = c1;
     ctx.fillRect(0, 0, 512, 512);
-    const rows = 8;
-    const cols = 4;
+    const rows = 12;
+    const cols = 6;
     const rowH = 512 / rows;
     const colW = 512 / cols;
+    const palette = [c1, c2, c3];
     for (let r = 0; r < rows; r++) {
       const offset = (r % 2) * (colW * 0.5);
       for (let c = -1; c <= cols; c++) {
         const x = c * colW + offset;
         const y = r * rowH;
-        ctx.fillStyle = (r + c) % 2 === 0 ? baseHex : plankHex;
-        ctx.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
-        ctx.strokeStyle = "rgba(60, 35, 15, 0.24)";
-        ctx.lineWidth = 2;
-        ctx.strokeRect(x + 1, y + 1, colW - 2, rowH - 2);
+        ctx.fillStyle = palette[(r * 3 + c + 6) % palette.length];
+        ctx.fillRect(x + 1.5, y + 1.5, colW - 3, rowH - 3);
+        ctx.strokeStyle = "rgba(55, 30, 12, 0.22)";
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x + 0.5, y + 0.5, colW - 1, rowH - 1);
       }
     }
   }
@@ -520,8 +526,8 @@ function createTileTexture(c1: string, c2: string, repeatX = 10, repeatY = 6) {
     ctx.fillStyle = c2;
     ctx.fillRect(0, 0, 128, 128);
     ctx.fillRect(128, 128, 128, 128);
-    ctx.strokeStyle = "rgba(100,116,139,0.22)";
-    ctx.lineWidth = 3;
+    ctx.strokeStyle = "rgba(100,116,139,0.2)";
+    ctx.lineWidth = 2;
     ctx.strokeRect(0, 0, 128, 128);
     ctx.strokeRect(128, 128, 128, 128);
   }
@@ -539,9 +545,9 @@ function createMonitorDashboardTexture(accentHex: string, title: string) {
   canvas.height = 280;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    ctx.fillStyle = "#090f1e";
+    ctx.fillStyle = "#0b1222";
     ctx.fillRect(0, 0, 512, 280);
-    ctx.fillStyle = "#162238";
+    ctx.fillStyle = "#17253f";
     ctx.fillRect(14, 14, 484, 34);
     ctx.fillStyle = accentHex;
     ctx.font = "bold 18px sans-serif";
@@ -573,13 +579,13 @@ function createBrandSignTexture(label: string) {
   canvas.height = 160;
   const ctx = canvas.getContext("2d");
   if (ctx) {
-    ctx.fillStyle = "#1c140d";
+    ctx.fillStyle = "#29180d";
     ctx.fillRect(0, 0, 640, 160);
     ctx.strokeStyle = "#f59e0b";
-    ctx.lineWidth = 8;
-    ctx.strokeRect(8, 8, 624, 144);
-    ctx.fillStyle = "#fbbf24";
-    ctx.font = "bold 62px sans-serif";
+    ctx.lineWidth = 6;
+    ctx.strokeRect(10, 10, 620, 140);
+    ctx.fillStyle = "#fde68a";
+    ctx.font = "bold 60px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
     ctx.fillText(label, 320, 82);
@@ -597,9 +603,9 @@ function createCitySkylineTexture(isDay: boolean) {
   if (ctx) {
     const grad = ctx.createLinearGradient(0, 0, 0, 384);
     if (isDay) {
-      grad.addColorStop(0, "#7dd3fc");
-      grad.addColorStop(0.65, "#bae6fd");
-      grad.addColorStop(1, "#f0f9ff");
+      grad.addColorStop(0, "#60a5fa");
+      grad.addColorStop(0.55, "#bae6fd");
+      grad.addColorStop(1, "#fef3c7");
     } else {
       grad.addColorStop(0, "#020617");
       grad.addColorStop(0.6, "#0f172a");
@@ -620,9 +626,9 @@ function createCitySkylineTexture(isDay: boolean) {
       { x: 955, w: 60, h: 170 },
     ];
     towers.forEach((b) => {
-      ctx.fillStyle = isDay ? "#94a3b8" : "#1e293b";
+      ctx.fillStyle = isDay ? "#64748b" : "#1e293b";
       ctx.fillRect(b.x, 384 - b.h, b.w, b.h);
-      ctx.fillStyle = isDay ? "rgba(255,255,255,0.45)" : "rgba(251,191,36,0.55)";
+      ctx.fillStyle = isDay ? "rgba(255,255,255,0.5)" : "rgba(251,191,36,0.6)";
       for (let wy = 384 - b.h + 16; wy < 365; wy += 22) {
         for (let wx = b.x + 12; wx < b.x + b.w - 16; wx += 20) {
           ctx.fillRect(wx, wy, 10, 12);
@@ -866,11 +872,11 @@ export default function WebGL3DOfficePage() {
     const height = container.clientHeight || 620;
 
     const scene = new THREE.Scene();
-    const bgHex = isDay ? 0xdbeafe : 0x050814;
+    const bgHex = isDay ? 0xcbd5e1 : 0x050814;
     scene.background = new THREE.Color(bgHex);
-    scene.fog = new THREE.FogExp2(bgHex, isDay ? 0.0055 : 0.011);
+    scene.fog = new THREE.FogExp2(bgHex, isDay ? 0.004 : 0.01);
 
-    const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 160);
+    const camera = new THREE.PerspectiveCamera(42, width / height, 0.1, 160);
     camera.position.set(0, 21.5, 25.5);
     cameraRef.current = camera;
 
@@ -880,8 +886,15 @@ export default function WebGL3DOfficePage() {
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
-    renderer.toneMappingExposure = isDay ? 1.12 : 1.02;
+    renderer.toneMappingExposure = isDay ? 1.08 : 1.02;
     container.replaceChildren(renderer.domElement);
+
+    // PMREM Studio Environment untuk kilau PBR kaca & logam realistis
+    const pmremGenerator = new THREE.PMREMGenerator(renderer);
+    const roomEnv = new RoomEnvironment();
+    const envRT = pmremGenerator.fromScene(roomEnv, 0.04);
+    scene.environment = envRT.texture;
+    scene.environmentIntensity = isDay ? 0.55 : 0.3;
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
@@ -895,19 +908,20 @@ export default function WebGL3DOfficePage() {
     const hemiLight = new THREE.HemisphereLight(
       isDay ? 0xfffbeb : 0xcbd5e1,
       isDay ? 0xd6c7b2 : 0x0f172a,
-      isDay ? 1.35 : 0.95
+      isDay ? 1.15 : 0.85
     );
     scene.add(hemiLight);
 
     const sunLight = new THREE.DirectionalLight(
       isDay ? 0xfff7ed : 0x93c5fd,
-      isDay ? 2.1 : 1.15
+      isDay ? 2.2 : 1.15
     );
-    sunLight.position.set(18, 28, 16);
+    sunLight.position.set(16, 28, 18);
     sunLight.castShadow = true;
     sunLight.shadow.mapSize.width = 2048;
     sunLight.shadow.mapSize.height = 2048;
-    sunLight.shadow.bias = -0.0005;
+    sunLight.shadow.bias = -0.0004;
+    sunLight.shadow.normalBias = 0.02;
     scene.add(sunLight);
 
     const warmBulbPositions: [number, number, number, number][] = [
@@ -922,40 +936,43 @@ export default function WebGL3DOfficePage() {
       [6.2, 3.6, 12.6, 0xa7f3d0],
     ];
     warmBulbPositions.forEach(([lx, ly, lz, lcol]) => {
-      const pLight = new THREE.PointLight(lcol, isDay ? 0.85 : 1.75, 11);
+      const pLight = new THREE.PointLight(lcol, isDay ? 0.75 : 1.65, 11);
       pLight.position.set(lx, ly, lz);
       scene.add(pLight);
 
       const cord = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.02, 0.02, 0.7, 6),
+        new THREE.CylinderGeometry(0.018, 0.018, 0.7, 6),
         new THREE.MeshStandardMaterial({ color: 0x1e293b })
       );
       cord.position.set(lx, ly + 0.45, lz);
       scene.add(cord);
 
       const shade = new THREE.Mesh(
-        new THREE.ConeGeometry(0.32, 0.24, 16, 1, true),
+        new THREE.ConeGeometry(0.3, 0.22, 16, 1, true),
         new THREE.MeshStandardMaterial({
           color: 0x1e293b,
           side: THREE.DoubleSide,
-          metalness: 0.7,
+          metalness: 0.75,
+          roughness: 0.25,
         })
       );
       shade.position.set(lx, ly + 0.1, lz);
       scene.add(shade);
     });
 
-    const oakWoodTex = createWoodParquetTexture(
-      isDay ? "#c99b6b" : "#5c3d24",
-      isDay ? "#b88655" : "#4a301b",
-      10,
-      10
+    const oakWoodTex = createHerringboneWoodTexture(
+      isDay ? "#cca074" : "#5c3d24",
+      isDay ? "#ba8a5c" : "#4a301b",
+      isDay ? "#d6ae84" : "#694629",
+      12,
+      12
     );
-    const warmLoungeWoodTex = createWoodParquetTexture(
-      isDay ? "#a67549" : "#4a2e18",
-      isDay ? "#916239" : "#3a2210",
-      6,
-      6
+    const warmLoungeWoodTex = createHerringboneWoodTexture(
+      isDay ? "#a8784c" : "#4a2e18",
+      isDay ? "#96663c" : "#3a2210",
+      isDay ? "#b88658" : "#59381f",
+      8,
+      8
     );
     const ceramicTileTex = createTileTexture(
       isDay ? "#f1f5f9" : "#1e293b",
@@ -970,7 +987,7 @@ export default function WebGL3DOfficePage() {
       4
     );
     const skylineTex = createCitySkylineTexture(isDay);
-    const brandTex = createBrandSignTexture("KAU TOWER HQ");
+    const brandTex = createBrandSignTexture("KAU TOWER");
 
     const roomFloorMeshes: THREE.Object3D[] = [];
 
@@ -996,11 +1013,11 @@ export default function WebGL3DOfficePage() {
         color: opts?.map ? 0xffffff : color,
         map: opts?.map ?? null,
         emissive: opts?.emissive ?? 0x000000,
-        emissiveIntensity: opts?.emissive ? (isDay ? 0.25 : 0.42) : 0,
+        emissiveIntensity: opts?.emissive ? (isDay ? 0.22 : 0.42) : 0,
         transparent: (opts?.opacity ?? 1) < 1,
         opacity: opts?.opacity ?? 1,
-        metalness: opts?.metalness ?? 0.18,
-        roughness: opts?.roughness ?? 0.62,
+        metalness: opts?.metalness ?? 0.16,
+        roughness: opts?.roughness ?? 0.55,
       });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.set(x, y, z);
@@ -1027,8 +1044,12 @@ export default function WebGL3DOfficePage() {
       ws.rotation.y = rotY;
 
       const top = new THREE.Mesh(
-        new THREE.BoxGeometry(2.6, 0.1, 1.2),
-        new THREE.MeshStandardMaterial({ color: 0x854d27, roughness: 0.45 })
+        new THREE.BoxGeometry(2.6, 0.09, 1.22),
+        new THREE.MeshStandardMaterial({
+          color: 0x8b5a2b,
+          roughness: 0.35,
+          metalness: 0.08,
+        })
       );
       top.position.y = 0.82;
       top.castShadow = true;
@@ -1039,8 +1060,8 @@ export default function WebGL3DOfficePage() {
 
       const legMat = new THREE.MeshStandardMaterial({
         color: 0x1e293b,
-        metalness: 0.7,
-        roughness: 0.3,
+        metalness: 0.78,
+        roughness: 0.25,
       });
       [
         [-1.15, -0.48],
@@ -1049,7 +1070,7 @@ export default function WebGL3DOfficePage() {
         [1.15, 0.48],
       ].forEach(([lx, lz]) => {
         const leg = new THREE.Mesh(
-          new THREE.BoxGeometry(0.08, 0.8, 0.08),
+          new THREE.BoxGeometry(0.07, 0.8, 0.07),
           legMat
         );
         leg.position.set(lx, 0.4, lz);
@@ -1060,63 +1081,89 @@ export default function WebGL3DOfficePage() {
       const scrMat = new THREE.MeshBasicMaterial({ map: scrTex });
       const bezelMat = new THREE.MeshStandardMaterial({
         color: 0x0f172a,
-        roughness: 0.3,
+        roughness: 0.28,
+        metalness: 0.4,
       });
 
       [-0.56, 0.56].forEach((mx, mIdx) => {
         const stand = new THREE.Mesh(
-          new THREE.BoxGeometry(0.12, 0.28, 0.12),
+          new THREE.BoxGeometry(0.11, 0.28, 0.11),
           legMat
         );
         stand.position.set(mx, 0.98, -0.32);
         ws.add(stand);
 
         const monitor = new THREE.Mesh(
-          new THREE.BoxGeometry(1.02, 0.62, 0.06),
+          new THREE.BoxGeometry(1.04, 0.62, 0.05),
           [bezelMat, bezelMat, bezelMat, bezelMat, scrMat, bezelMat]
         );
         monitor.position.set(mx, 1.32, -0.28);
-        monitor.rotation.y = mIdx === 0 ? 0.14 : -0.14;
+        monitor.rotation.y = mIdx === 0 ? 0.15 : -0.15;
         ws.add(monitor);
       });
 
       const kb = new THREE.Mesh(
-        new THREE.BoxGeometry(0.65, 0.03, 0.22),
+        new THREE.BoxGeometry(0.65, 0.025, 0.22),
         bezelMat
       );
       kb.position.set(0, 0.88, 0.15);
       ws.add(kb);
 
-      // Piring snack & buku catatan di atas meja
-      const notebook = new THREE.Mesh(
-        new THREE.BoxGeometry(0.32, 0.03, 0.42),
-        new THREE.MeshStandardMaterial({ color: 0xfef08a })
+      // Lampu Meja Arsitek & Mug Keramik di Meja Kerja
+      const lampBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.1, 0.12, 0.04, 12),
+        legMat
       );
-      notebook.position.set(-0.92, 0.89, 0.2);
-      notebook.rotation.y = 0.2;
-      ws.add(notebook);
+      lampBase.position.set(1.02, 0.89, -0.25);
+      ws.add(lampBase);
 
-      // Kursi Kerja Ergonomis
+      const lampArm = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.02, 0.02, 0.45, 8),
+        legMat
+      );
+      lampArm.position.set(1.02, 1.1, -0.2);
+      lampArm.rotation.x = 0.25;
+      ws.add(lampArm);
+
+      const deskMug = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.06, 0.05, 0.13, 12),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 })
+      );
+      deskMug.position.set(-0.92, 0.93, 0.22);
+      ws.add(deskMug);
+
+      // Kursi Kerja Eksekutif Putar dengan Roda Bintang
+      const chairMat = new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        roughness: 0.55,
+      });
       const seat = new THREE.Mesh(
-        new THREE.BoxGeometry(0.68, 0.1, 0.64),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
+        new THREE.BoxGeometry(0.66, 0.09, 0.62),
+        chairMat
       );
       seat.position.set(0, 0.52, 0.78);
       ws.add(seat);
 
       const back = new THREE.Mesh(
-        new THREE.BoxGeometry(0.64, 0.76, 0.1),
-        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
+        new THREE.BoxGeometry(0.6, 0.78, 0.09),
+        chairMat
       );
       back.position.set(0, 0.92, 1.06);
       ws.add(back);
 
       const pole = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.05, 0.05, 0.45, 8),
+        new THREE.CylinderGeometry(0.045, 0.045, 0.45, 8),
         legMat
       );
       pole.position.set(0, 0.28, 0.78);
       ws.add(pole);
+
+      const starBase = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.34, 0.05, 5),
+        legMat
+      );
+      starBase.position.set(0, 0.14, 0.78);
+      ws.add(starBase);
 
       scene.add(ws);
     }
@@ -1126,10 +1173,10 @@ export default function WebGL3DOfficePage() {
       plant.position.set(px, 0.12, pz);
 
       const pot = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.36, 0.28, 0.52, 16),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
+        new THREE.CylinderGeometry(0.36, 0.28, 0.54, 18),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.28 })
       );
-      pot.position.y = 0.26;
+      pot.position.y = 0.27;
       pot.castShadow = true;
       plant.add(pot);
 
@@ -1137,23 +1184,23 @@ export default function WebGL3DOfficePage() {
         new THREE.CylinderGeometry(0.32, 0.32, 0.06, 16),
         new THREE.MeshStandardMaterial({ color: 0x3f2e21 })
       );
-      soil.position.y = 0.5;
+      soil.position.y = 0.52;
       plant.add(soil);
 
       const leafMat = new THREE.MeshStandardMaterial({
-        color: 0x15803d,
-        roughness: 0.55,
+        color: 0x166534,
+        roughness: 0.48,
       });
-      for (let i = 0; i < 7; i++) {
-        const angle = (i / 7) * Math.PI * 2;
+      for (let i = 0; i < 8; i++) {
+        const angle = (i / 8) * Math.PI * 2;
         const leaf = new THREE.Mesh(
-          new THREE.SphereGeometry(0.26, 10, 8),
+          new THREE.SphereGeometry(0.27, 10, 8),
           leafMat
         );
-        leaf.scale.set(1.2, 0.35, 0.75);
+        leaf.scale.set(1.25, 0.32, 0.72);
         leaf.position.set(
           Math.cos(angle) * 0.26,
-          0.72 + (i % 3) * 0.16,
+          0.74 + (i % 3) * 0.16,
           Math.sin(angle) * 0.26
         );
         leaf.rotation.y = -angle;
@@ -1165,13 +1212,14 @@ export default function WebGL3DOfficePage() {
       scene.add(plant);
     }
 
-    // Fondasi & Lantai Parket
+    // Fondasi & Lantai Parket Herringbone
     createBox(26.8, 0.75, 25.2, isDay ? 0x94a3b8 : 0x090d16, 0, -0.38, 3.0, {
       metalness: 0.35,
     });
     createBox(26.0, 0.12, 24.4, 0xffffff, 0, 0.06, 3.0, {
       map: oakWoodTex,
-      roughness: 0.42,
+      roughness: 0.36,
+      metalness: 0.06,
     });
 
     createBox(26.2, 0.2, 0.2, 0x334155, 0, 0.14, -9.15);
@@ -1206,7 +1254,8 @@ export default function WebGL3DOfficePage() {
       });
     });
 
-    const glassTint = isDay ? 0xbae6fd : 0x475569;
+    // Kaca Partisi Aluminium Reflektif
+    const glassTint = isDay ? 0xe0f2fe : 0x475569;
     [
       [-4.3, -5.0, 0.12, 2.7, 7.6],
       [4.3, -5.0, 0.12, 2.7, 7.6],
@@ -1215,9 +1264,9 @@ export default function WebGL3DOfficePage() {
       [6.2, 5.4, 0.12, 2.5, 8.8],
     ].forEach(([gx, gz, gw, gh, gd]) => {
       createBox(gw, gh, gd, glassTint, gx, gh / 2, gz, {
-        opacity: 0.32,
-        metalness: 0.4,
-        roughness: 0.1,
+        opacity: 0.28,
+        metalness: 0.65,
+        roughness: 0.08,
       });
       createBox(gw + 0.06, 0.08, gd, 0x1e293b, gx, gh, gz);
       createBox(gw + 0.06, 0.08, gd, 0x1e293b, gx, 0.14, gz);
@@ -1300,12 +1349,12 @@ export default function WebGL3DOfficePage() {
       map: warmLoungeWoodTex,
       zoneId: "lounge",
     });
-    createBox(4.2, 0.04, 4.4, isDay ? 0xfef3c7 : 0x78350f, -3.0, 0.18, 4.4, {
+    createBox(4.2, 0.04, 4.4, isDay ? 0xe7e5e4 : 0x57534e, -3.0, 0.18, 4.4, {
       zoneId: "lounge",
     });
-    createBox(3.6, 0.55, 1.05, 0x7c2d12, -3.0, 0.42, 2.8, { zoneId: "lounge" });
-    createBox(3.6, 0.65, 0.3, 0x5c1d0c, -3.0, 0.95, 2.42, { zoneId: "lounge" });
-    createBox(1.05, 0.55, 2.6, 0x7c2d12, -4.4, 0.42, 4.4, { zoneId: "lounge" });
+    createBox(3.6, 0.55, 1.05, 0x78350f, -3.0, 0.42, 2.8, { zoneId: "lounge" });
+    createBox(3.6, 0.65, 0.3, 0x5c2d16, -3.0, 0.95, 2.42, { zoneId: "lounge" });
+    createBox(1.05, 0.55, 2.6, 0x78350f, -4.4, 0.42, 4.4, { zoneId: "lounge" });
     createBox(1.7, 0.42, 1.0, 0xd97706, -2.6, 0.36, 4.5, { zoneId: "lounge" });
     createBox(0.65, 0.6, 0.55, 0xe2e8f0, -2.6, 0.85, 4.5, {
       metalness: 0.85,
@@ -1367,7 +1416,6 @@ export default function WebGL3DOfficePage() {
       opacity: 0.78,
       zoneId: "pantry",
     });
-    // Meja Makan Siang + Piring Makanan
     createBox(4.4, 0.75, 1.4, 0x78350f, -7.2, 0.42, 13.3, {
       zoneId: "pantry",
     });
@@ -1415,7 +1463,7 @@ export default function WebGL3DOfficePage() {
       scene.add(sign.sprite);
     });
 
-    // === KARAKTER MANUSIAWI DENGAN PROPERTI TANGAN & KOREOAGRAFI ADEGAN ===
+    // === KARAKTER MANUSIA ANATOMIS + LOADER GLTF (.glb) OTOMATIS ===
     const characterGroups: Record<
       StaffId,
       {
@@ -1434,6 +1482,7 @@ export default function WebGL3DOfficePage() {
         badgeTexture: THREE.CanvasTexture;
         lastEmote: string;
         targetPos: THREE.Vector3;
+        customMixer?: THREE.AnimationMixer;
       }
     > = {} as Record<
       StaffId,
@@ -1453,166 +1502,245 @@ export default function WebGL3DOfficePage() {
         badgeTexture: THREE.CanvasTexture;
         lastEmote: string;
         targetPos: THREE.Vector3;
+        customMixer?: THREE.AnimationMixer;
       }
     >;
 
     const staffHitMeshes: THREE.Object3D[] = [];
+    const gltfLoader = new GLTFLoader();
 
     STAFF_3D.forEach((st) => {
       const group = new THREE.Group();
       group.userData = { staffId: st.id };
 
+      // Hitbox tak kasat mata agar klik/hover selalu akurat bahkan jika memakai model .glb
+      const hitBox = new THREE.Mesh(
+        new THREE.CapsuleGeometry(0.35, 1.35, 4, 8),
+        new THREE.MeshBasicMaterial({ visible: false })
+      );
+      hitBox.position.y = 1.05;
+      hitBox.userData = { staffId: st.id };
+      group.add(hitBox);
+      staffHitMeshes.push(hitBox);
+
+      const proceduralRig = new THREE.Group();
+      group.add(proceduralRig);
+
       const pantsMat = new THREE.MeshStandardMaterial({
         color: st.pantsColor,
-        roughness: 0.65,
+        roughness: 0.62,
       });
       const shoeMat = new THREE.MeshStandardMaterial({
-        color: 0x090d16,
-        roughness: 0.35,
+        color: 0x0f172a,
+        roughness: 0.28,
+        metalness: 0.2,
       });
       const suitMat = new THREE.MeshStandardMaterial({
         color: st.suitColor,
-        roughness: 0.48,
+        roughness: 0.46,
       });
       const shirtMat = new THREE.MeshStandardMaterial({
         color: st.shirtColor,
-        roughness: 0.5,
+        roughness: 0.42,
       });
       const skinMat = new THREE.MeshStandardMaterial({
         color: st.skinColor,
-        roughness: 0.52,
+        roughness: 0.48,
       });
 
-      const legGeo = new THREE.CapsuleGeometry(0.11, 0.46, 6, 10);
+      const legGeo = new THREE.CapsuleGeometry(0.105, 0.52, 8, 12);
       const leftLeg = new THREE.Mesh(legGeo, pantsMat);
-      leftLeg.position.set(-0.16, 0.42, 0);
+      leftLeg.position.set(-0.145, 0.44, 0);
       leftLeg.castShadow = true;
-      group.add(leftLeg);
+      proceduralRig.add(leftLeg);
 
       const rightLeg = new THREE.Mesh(legGeo, pantsMat);
-      rightLeg.position.set(0.16, 0.42, 0);
+      rightLeg.position.set(0.145, 0.44, 0);
       rightLeg.castShadow = true;
-      group.add(rightLeg);
+      proceduralRig.add(rightLeg);
 
-      const shoeGeo = new THREE.BoxGeometry(0.18, 0.1, 0.3);
+      const shoeGeo = new THREE.BoxGeometry(0.16, 0.09, 0.29);
       const leftShoe = new THREE.Mesh(shoeGeo, shoeMat);
-      leftShoe.position.set(0, -0.28, 0.05);
+      leftShoe.position.set(0, -0.3, 0.05);
       leftLeg.add(leftShoe);
 
       const rightShoe = new THREE.Mesh(shoeGeo, shoeMat);
-      rightShoe.position.set(0, -0.28, 0.05);
+      rightShoe.position.set(0, -0.3, 0.05);
       rightLeg.add(rightShoe);
 
-      const torso = new THREE.Group();
-      torso.position.y = 1.05;
-      group.add(torso);
+      // Pinggul & Sabuk Kulit
+      const pelvis = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.23, 0.21, 0.16, 16),
+        pantsMat
+      );
+      pelvis.position.y = 0.78;
+      proceduralRig.add(pelvis);
 
+      const torso = new THREE.Group();
+      torso.position.y = 1.12;
+      proceduralRig.add(torso);
+
+      // Badan atas anatomis (Capsule silinder halus + kerah + dasi/ID card)
       const jacket = new THREE.Mesh(
-        new THREE.BoxGeometry(0.56, 0.68, 0.32),
+        new THREE.CylinderGeometry(0.26, 0.22, 0.62, 16),
         suitMat
       );
+      jacket.scale.set(1.08, 1, 0.68);
       jacket.castShadow = true;
-      jacket.userData = { staffId: st.id };
       torso.add(jacket);
-      staffHitMeshes.push(jacket);
 
-      const shirtFront = new THREE.Mesh(
-        new THREE.BoxGeometry(0.2, 0.62, 0.34),
+      const shirtV = new THREE.Mesh(
+        new THREE.BoxGeometry(0.16, 0.54, 0.31),
         shirtMat
       );
-      torso.add(shirtFront);
+      shirtV.position.y = 0.02;
+      torso.add(shirtV);
+
+      const tieMat = new THREE.MeshStandardMaterial({
+        color: st.badgeHex,
+        roughness: 0.35,
+      });
+      const tie = new THREE.Mesh(
+        new THREE.BoxGeometry(0.055, 0.38, 0.325),
+        tieMat
+      );
+      tie.position.y = 0.04;
+      torso.add(tie);
 
       function buildArm(sideX: number) {
         const armPivot = new THREE.Group();
-        armPivot.position.set(sideX, 0.26, 0);
-        const sleeve = new THREE.Mesh(
-          new THREE.CapsuleGeometry(0.095, 0.42, 6, 10),
+        armPivot.position.set(sideX, 0.25, 0);
+
+        const shoulder = new THREE.Mesh(
+          new THREE.SphereGeometry(0.105, 12, 12),
           suitMat
         );
-        sleeve.position.y = -0.22;
+        armPivot.add(shoulder);
+
+        const sleeve = new THREE.Mesh(
+          new THREE.CapsuleGeometry(0.082, 0.44, 8, 12),
+          suitMat
+        );
+        sleeve.position.y = -0.24;
         sleeve.castShadow = true;
         armPivot.add(sleeve);
 
+        const cuff = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.072, 0.072, 0.05, 12),
+          shirtMat
+        );
+        cuff.position.y = -0.47;
+        armPivot.add(cuff);
+
         const hand = new THREE.Mesh(
-          new THREE.SphereGeometry(0.085, 10, 10),
+          new THREE.SphereGeometry(0.078, 12, 12),
           skinMat
         );
-        hand.position.y = -0.48;
+        hand.scale.set(0.9, 1.15, 0.75);
+        hand.position.y = -0.53;
         armPivot.add(hand);
         return armPivot;
       }
 
-      const leftArm = buildArm(-0.37);
-      const rightArm = buildArm(0.37);
+      const leftArm = buildArm(-0.33);
+      const rightArm = buildArm(0.33);
       torso.add(leftArm);
       torso.add(rightArm);
 
-      // Properti Cangkir Kopi di Tangan Kanan
       const coffeeCup = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.065, 0.055, 0.14, 12),
-        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.3 })
+        new THREE.CylinderGeometry(0.06, 0.05, 0.13, 12),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.25 })
       );
-      coffeeCup.position.set(0, -0.52, 0.08);
+      coffeeCup.position.set(0, -0.55, 0.08);
       coffeeCup.visible = false;
       rightArm.add(coffeeCup);
 
-      // Properti Buku Catatan / Tablet di Tangan Kiri
       const clipboard = new THREE.Mesh(
-        new THREE.BoxGeometry(0.24, 0.03, 0.32),
+        new THREE.BoxGeometry(0.24, 0.025, 0.32),
         new THREE.MeshStandardMaterial({ color: 0xfbbf24, roughness: 0.4 })
       );
-      clipboard.position.set(0, -0.5, 0.12);
+      clipboard.position.set(0, -0.53, 0.12);
       clipboard.visible = false;
       leftArm.add(clipboard);
 
-      // Properti Stik Biliar di Tangan Kanan
       const cueStick = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.015, 0.025, 1.55, 8),
+        new THREE.CylinderGeometry(0.014, 0.024, 1.55, 8),
         new THREE.MeshStandardMaterial({ color: 0xd97706, roughness: 0.35 })
       );
       cueStick.rotation.x = Math.PI / 2;
-      cueStick.position.set(0, -0.48, 0.45);
+      cueStick.position.set(0, -0.5, 0.45);
       cueStick.visible = false;
       rightArm.add(cueStick);
 
-      // Grup Kepala untuk Anggukan & Menoleh Alami
+      // Kepala & Fitur Wajah Realistis (Mata, Alis, Hidung)
       const headGroup = new THREE.Group();
-      headGroup.position.y = 0.4;
+      headGroup.position.y = 0.38;
       torso.add(headGroup);
 
       const neck = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.1, 0.11, 0.14, 12),
+        new THREE.CylinderGeometry(0.088, 0.098, 0.14, 12),
         skinMat
       );
       headGroup.add(neck);
 
       const head = new THREE.Mesh(
-        new THREE.SphereGeometry(0.26, 20, 20),
+        new THREE.SphereGeometry(0.235, 24, 24),
         skinMat
       );
+      head.scale.set(0.92, 1.05, 0.96);
       head.position.y = 0.24;
       head.castShadow = true;
-      head.userData = { staffId: st.id };
       headGroup.add(head);
-      staffHitMeshes.push(head);
 
+      const eyeMat = new THREE.MeshStandardMaterial({ color: 0x1e293b });
+      [-0.075, 0.075].forEach((ex) => {
+        const eye = new THREE.Mesh(
+          new THREE.SphereGeometry(0.024, 8, 8),
+          eyeMat
+        );
+        eye.position.set(ex, 0.26, 0.205);
+        headGroup.add(eye);
+      });
+
+      const nose = new THREE.Mesh(
+        new THREE.ConeGeometry(0.025, 0.065, 8),
+        skinMat
+      );
+      nose.rotation.x = Math.PI / 2.2;
+      nose.position.set(0, 0.23, 0.235);
+      headGroup.add(nose);
+
+      const hairMat = new THREE.MeshStandardMaterial({
+        color: st.hairColor,
+        roughness: 0.72,
+      });
       const hair = new THREE.Mesh(
         new THREE.SphereGeometry(
-          0.275,
-          18,
-          14,
+          0.248,
+          20,
+          16,
           0,
           Math.PI * 2,
           0,
-          Math.PI * 0.56
+          Math.PI * 0.58
         ),
-        new THREE.MeshStandardMaterial({ color: st.hairColor, roughness: 0.75 })
+        hairMat
       );
-      hair.position.y = 0.27;
-      hair.rotation.x = -0.15;
+      hair.scale.set(0.94, 1.04, 0.98);
+      hair.position.y = 0.26;
+      hair.rotation.x = -0.18;
       headGroup.add(hair);
 
-      const ringGeo = new THREE.RingGeometry(0.46, 0.58, 32);
+      if (st.isFemale) {
+        const backHair = new THREE.Mesh(
+          new THREE.CylinderGeometry(0.18, 0.21, 0.32, 14),
+          hairMat
+        );
+        backHair.position.set(0, 0.14, -0.12);
+        headGroup.add(backHair);
+      }
+
+      const ringGeo = new THREE.RingGeometry(0.45, 0.56, 32);
       const ringMat = new THREE.MeshBasicMaterial({
         color: st.badgeHex,
         side: THREE.DoubleSide,
@@ -1655,6 +1783,32 @@ export default function WebGL3DOfficePage() {
         lastEmote: initialEmote,
         targetPos: new THREE.Vector3(startPos[0], 0, startPos[1]),
       };
+
+      // Coba muat model manusia realistis .glb jika tersedia di /public/models/{id}.glb
+      gltfLoader.load(
+        `/models/${st.id}.glb`,
+        (gltf) => {
+          proceduralRig.visible = false;
+          const model = gltf.scene;
+          model.scale.set(1.05, 1.05, 1.05);
+          model.traverse((node) => {
+            if ((node as THREE.Mesh).isMesh) {
+              node.castShadow = true;
+              node.receiveShadow = true;
+            }
+          });
+          group.add(model);
+          if (gltf.animations && gltf.animations.length > 0) {
+            const mixer = new THREE.AnimationMixer(model);
+            mixer.clipAction(gltf.animations[0]).play();
+            characterGroups[st.id].customMixer = mixer;
+          }
+        },
+        undefined,
+        () => {
+          // Gunakan karakter anatomis procedural jika file .glb kustom belum diunggah
+        }
+      );
     });
 
     const raycaster = new THREE.Raycaster();
@@ -1767,6 +1921,7 @@ export default function WebGL3DOfficePage() {
 
     function animate() {
       frameId = requestAnimationFrame(animate);
+      const delta = clock.getDelta();
       const elapsed = clock.getElapsedTime();
 
       holoMesh.rotation.y = elapsed * 1.4;
@@ -1775,7 +1930,6 @@ export default function WebGL3DOfficePage() {
       serverLed1.visible = Math.floor(elapsed * 3) % 2 === 0;
       serverLed2.visible = Math.floor(elapsed * 2.3) % 2 === 0;
 
-      // Gerakan bola biliar saat ada yang membidik
       const shotPulse = Math.max(0, Math.sin(elapsed * 1.6));
       ballWhite.position.x = 2.55 + shotPulse * 0.55;
       ballRed.position.x = 3.5 + Math.max(0, Math.sin(elapsed * 1.6 - 0.5)) * 0.45;
@@ -1788,7 +1942,10 @@ export default function WebGL3DOfficePage() {
         const entry = characterGroups[st.id];
         if (!entry) return;
 
-        // Reset visibilitas properti tangan sebelum evaluasi pose
+        if (entry.customMixer) {
+          entry.customMixer.update(delta);
+        }
+
         entry.coffeeCup.visible = false;
         entry.clipboard.visible = false;
         entry.cueStick.visible = false;
@@ -1814,7 +1971,6 @@ export default function WebGL3DOfficePage() {
           return;
         }
 
-        // Tentukan waypoint adegan manusiawi berdasarkan mode & waktu
         let list: PatrolWaypoint[] = st.workWaypoints;
         let cycleSec = 7.5;
 
@@ -1849,24 +2005,21 @@ export default function WebGL3DOfficePage() {
         entry.group.position.z += dz * 0.03;
 
         if (dist > 0.12) {
-          // Sedang berjalan menuju lokasi adegan berikutnya
           updateEmoteLabel(st, entry, "🚶 Berjalan");
           const stride = Math.sin(elapsed * 7.8 + idx);
-          entry.group.position.y = Math.abs(stride) * 0.05;
-          entry.torso.rotation.set(0.05, 0, stride * 0.04);
+          entry.group.position.y = Math.abs(stride) * 0.045;
+          entry.torso.rotation.set(0.05, 0, stride * 0.035);
           entry.headGroup.rotation.set(0, 0, 0);
-          entry.leftLeg.rotation.x = stride * 0.5;
-          entry.rightLeg.rotation.x = -stride * 0.5;
-          entry.leftArm.rotation.set(-stride * 0.4, 0, 0);
-          entry.rightArm.rotation.set(stride * 0.4, 0, 0);
+          entry.leftLeg.rotation.x = stride * 0.48;
+          entry.rightLeg.rotation.x = -stride * 0.48;
+          entry.leftArm.rotation.set(-stride * 0.38, 0, 0);
+          entry.rightArm.rotation.set(stride * 0.38, 0, 0);
           const targetAngle = Math.atan2(dx, dz);
           entry.group.rotation.y +=
             (targetAngle - entry.group.rotation.y) * 0.12;
         } else {
-          // Tiba di posisi -> Jalankan koreografi adegan manusiawi!
           updateEmoteLabel(st, entry, wp.emote);
 
-          // Arahkan tubuh menghadap titik fokus adegan
           if (wp.lookAt) {
             const faceAngle = Math.atan2(
               wp.lookAt[0] - entry.group.position.x,
@@ -1876,7 +2029,6 @@ export default function WebGL3DOfficePage() {
               (faceAngle - entry.group.rotation.y) * 0.12;
           }
 
-          // Reset postur dasar sebelum pose spesifik
           entry.group.position.y = 0;
           entry.torso.rotation.set(0, 0, 0);
           entry.headGroup.rotation.set(0, 0, 0);
@@ -1887,7 +2039,6 @@ export default function WebGL3DOfficePage() {
 
           switch (wp.action) {
             case "type_desk": {
-              // Duduk ergonomis mengetik cepat di dual-monitor
               entry.group.position.y = -0.16;
               entry.leftLeg.rotation.x = -1.15;
               entry.rightLeg.rotation.x = -1.15;
@@ -1898,7 +2049,6 @@ export default function WebGL3DOfficePage() {
               break;
             }
             case "sip_coffee_desk": {
-              // Mengangkat cangkir kopi hangat ke mulut lalu menurunkan
               entry.coffeeCup.visible = true;
               const sipCycle = Math.max(0, Math.sin(elapsed * 1.4 + idx));
               entry.rightArm.rotation.x = -0.55 - sipCycle * 0.95;
@@ -1908,7 +2058,6 @@ export default function WebGL3DOfficePage() {
               break;
             }
             case "present_board": {
-              // Berdiri menunjuk layar / hologram & menjelaskan strategi
               entry.rightArm.rotation.x = -1.25 + Math.sin(elapsed * 3.2) * 0.28;
               entry.rightArm.rotation.z = -0.2;
               entry.leftArm.rotation.x = -0.35 + Math.cos(elapsed * 2.4) * 0.15;
@@ -1916,14 +2065,12 @@ export default function WebGL3DOfficePage() {
               break;
             }
             case "inspect_server": {
-              // Memeriksa rak server & mengangguk
               entry.torso.rotation.x = 0.12;
               entry.rightArm.rotation.x = -1.05 + Math.sin(elapsed * 4) * 0.12;
               entry.headGroup.rotation.x = Math.sin(elapsed * 3.5) * 0.14;
               break;
             }
             case "studio_acting": {
-              // Memperagakan ekspresi & gerakan karakter di depan Green Screen Ring Light
               entry.group.position.y = Math.abs(Math.sin(elapsed * 3.2)) * 0.06;
               entry.torso.rotation.z = Math.sin(elapsed * 2.5) * 0.1;
               entry.leftArm.rotation.x = -0.9 + Math.sin(elapsed * 3.8) * 0.45;
@@ -1934,7 +2081,6 @@ export default function WebGL3DOfficePage() {
               break;
             }
             case "stretch_break": {
-              // Peregangan bahu & lengan saat bekerja
               const stretch = Math.max(0, Math.sin(elapsed * 1.5));
               entry.leftArm.rotation.x = -2.4 * stretch;
               entry.rightArm.rotation.x = -2.4 * stretch;
@@ -1942,7 +2088,6 @@ export default function WebGL3DOfficePage() {
               break;
             }
             case "take_notes": {
-              // Memegang papan catatan di tangan kiri, tangan kanan menulis
               entry.clipboard.visible = true;
               entry.leftArm.rotation.x = -0.75;
               entry.leftArm.rotation.z = 0.2;
@@ -1951,14 +2096,12 @@ export default function WebGL3DOfficePage() {
               break;
             }
             case "briefing_lead": {
-              // Memimpin rapat pagi dengan gestur tangan aktif
               entry.leftArm.rotation.x = -0.45 + Math.sin(elapsed * 2.8) * 0.25;
               entry.rightArm.rotation.x = -0.85 - Math.cos(elapsed * 3.2) * 0.35;
               entry.headGroup.rotation.y = Math.sin(elapsed * 1.4) * 0.35;
               break;
             }
             case "briefing_listen": {
-              // Menyimak briefing sambil mengangguk setuju
               entry.clipboard.visible = idx % 2 === 1;
               entry.leftArm.rotation.x = idx % 2 === 1 ? -0.65 : -0.15;
               entry.rightArm.rotation.x = -0.2;
@@ -1966,10 +2109,8 @@ export default function WebGL3DOfficePage() {
               break;
             }
             case "pray_jamaah": {
-              // Gerakan sholat berjamaah khusyuk (berdiri bersedekap -> rukuk -> sujud -> duduk tahiyat)
               const prayerPhase = (elapsed * 0.45) % 4;
               if (prayerPhase < 1.4) {
-                // Berdiri bersedekap
                 entry.group.position.y = 0;
                 entry.leftArm.rotation.x = -0.65;
                 entry.leftArm.rotation.z = 0.35;
@@ -1977,12 +2118,10 @@ export default function WebGL3DOfficePage() {
                 entry.rightArm.rotation.z = -0.35;
                 entry.headGroup.rotation.x = 0.18;
               } else if (prayerPhase < 2.2) {
-                // Rukuk
                 entry.torso.rotation.x = 1.1;
                 entry.leftArm.rotation.x = -1.1;
                 entry.rightArm.rotation.x = -1.1;
               } else if (prayerPhase < 3.2) {
-                // Sujud
                 entry.group.position.y = -0.42;
                 entry.leftLeg.rotation.x = -1.45;
                 entry.rightLeg.rotation.x = -1.45;
@@ -1990,7 +2129,6 @@ export default function WebGL3DOfficePage() {
                 entry.leftArm.rotation.x = -1.45;
                 entry.rightArm.rotation.x = -1.45;
               } else {
-                // Duduk di antara dua sujud / tahiyat
                 entry.group.position.y = -0.28;
                 entry.leftLeg.rotation.x = -1.4;
                 entry.rightLeg.rotation.x = -1.4;
@@ -2000,14 +2138,12 @@ export default function WebGL3DOfficePage() {
               break;
             }
             case "pantry_pour": {
-              // Menuang minuman / menyeduh kopi di Pantry
               entry.coffeeCup.visible = true;
               entry.rightArm.rotation.x = -0.95 + Math.sin(elapsed * 3) * 0.12;
               entry.leftArm.rotation.x = -0.6;
               break;
             }
             case "pantry_eat": {
-              // Makan siang di meja Pantry
               entry.group.position.y = -0.14;
               entry.leftLeg.rotation.x = -1.1;
               entry.rightLeg.rotation.x = -1.1;
@@ -2018,7 +2154,6 @@ export default function WebGL3DOfficePage() {
               break;
             }
             case "lounge_sofa": {
-              // Duduk santai di sofa kulit VIP Lounge memegang cangkir kopi
               entry.coffeeCup.visible = true;
               entry.group.position.y = -0.18;
               entry.leftLeg.rotation.x = -1.2;
@@ -2030,7 +2165,6 @@ export default function WebGL3DOfficePage() {
               break;
             }
             case "lounge_chat": {
-              // Ngobrol santai saling menoleh & gestur tangan ramah
               entry.coffeeCup.visible = idx % 2 === 0;
               entry.rightArm.rotation.x = idx % 2 === 0 ? -0.65 : -0.45 + Math.sin(elapsed * 3.5) * 0.25;
               entry.leftArm.rotation.x = -0.35 + Math.cos(elapsed * 3.0) * 0.2;
@@ -2039,7 +2173,6 @@ export default function WebGL3DOfficePage() {
               break;
             }
             case "billiard_shoot": {
-              // Membungkuk membidik & menyodok bola biliar dengan stik
               entry.cueStick.visible = true;
               entry.torso.rotation.x = 0.52;
               entry.headGroup.rotation.x = -0.38;
@@ -2048,7 +2181,6 @@ export default function WebGL3DOfficePage() {
               break;
             }
             case "cinema_cheer": {
-              // Menonton layar cinema / bersorak bertepuk tangan
               entry.group.position.y = Math.abs(Math.sin(elapsed * 3.6 + idx)) * 0.08;
               const clap = Math.sin(elapsed * 10 + idx) * 0.22;
               entry.leftArm.rotation.x = -0.95;
@@ -2112,6 +2244,8 @@ export default function WebGL3DOfficePage() {
       renderer.domElement.removeEventListener("pointerdown", handlePointerDown);
       renderer.domElement.removeEventListener("pointerup", handlePointerUp);
       controls.dispose();
+      envRT.dispose();
+      pmremGenerator.dispose();
       renderer.dispose();
     };
   }, [isDay]);

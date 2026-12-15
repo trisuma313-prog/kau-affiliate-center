@@ -10,13 +10,11 @@ import ControlNav from "../../../src/components/ControlNav";
 
 type Category = { id: number; name: string };
 
-const SOURCES = [
-  { key: "wa", label: "WhatsApp" },
-  { key: "tiktok", label: "TikTok" },
-  { key: "ig", label: "Instagram" },
-  { key: "fb", label: "Facebook" },
-  { key: "tg", label: "Telegram" },
-];
+interface AiDraftPreview {
+  hook: string;
+  caption: string;
+  visualPrompt: string;
+}
 
 const inputClass =
   "w-full rounded-xl px-3.5 py-2.5 bg-slate-950/90 border border-slate-800 text-sm text-slate-100 placeholder:text-slate-500 focus:outline-none focus:border-amber-500/70 transition-colors";
@@ -37,10 +35,36 @@ function buildCommissionNote(price: number, rate: number): string {
   return `Komisi ${rate}% (~Rp ${perItem.toLocaleString("id-ID")}/item)`;
 }
 
+function buildAutoCompleteDescription(params: {
+  name: string;
+  category: string;
+  marketplace: string;
+  price: number | null;
+  existingDesc: string;
+}): string {
+  const cleanExisting = params.existingDesc.trim();
+  if (cleanExisting.length >= 45) return cleanExisting;
+
+  const store = params.marketplace.trim() || "Shopee";
+  const cat = params.category.trim() || "Kebutuhan Harian";
+  const priceLine =
+    params.price && params.price > 0
+      ? `Estimasi harga mulai Rp ${params.price.toLocaleString("id-ID")} (harga & voucher promo dapat berubah sewaktu-waktu).`
+      : `Tersedia promo & voucher diskon terbaru langsung di toko resmi ${store}.`;
+
+  return [
+    `${params.name.trim()} merupakan pilihan unggulan di kategori ${cat} yang dirancang praktis untuk pemakaian sehari-hari.`,
+    cleanExisting ? cleanExisting : `Kualitas terkurasi dengan ulasan pembeli positif dan pengiriman aman melalui ${store}.`,
+    priceLine,
+    `Klik tautan resmi untuk melihat detail spesifikasi lengkap, varian warna/ukuran, serta ulasan pembeli asli.`,
+  ]
+    .filter(Boolean)
+    .join(" ");
+}
+
 export default function NewProductPage() {
   const router = useRouter();
 
-  // Status Mode Gratis vs VIP/Sewa
   const [isPremiumUser, setIsPremiumUser] = useState(false);
   const [cooldownSeconds, setCooldownSeconds] = useState(0);
 
@@ -101,18 +125,20 @@ export default function NewProductPage() {
   const [categoryId, setCategoryId] = useState("");
 
   const [marketplace, setMarketplace] = useState("Shopee");
-  const [sourceLinks, setSourceLinks] = useState<Record<string, string>>({});
+  const [sourceLinks] = useState<Record<string, string>>({});
   const [imageUrl, setImageUrl] = useState("");
-  const [aiPrompt, setAiPrompt] = useState("");
   const [price, setPrice] = useState("");
   const [commissionRate, setCommissionRate] = useState("");
-  const [commissionNote, setCommissionNote] = useState("");
+  const [commissionNote] = useState("");
   const [demandLevel, setDemandLevel] = useState("high");
   const [description, setDescription] = useState("");
-  const [status, setStatus] = useState("active");
+  const [status] = useState("active");
   const [saving, setSaving] = useState(false);
   const [uploadingImg, setUploadingImg] = useState(false);
   const [generatingAi, setGeneratingAi] = useState(false);
+  const [completingAiSuite, setCompletingAiSuite] = useState(false);
+  const [aiDraft, setAiDraft] = useState<AiDraftPreview | null>(null);
+  const [copiedAiKey, setCopiedAiKey] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [imageMsg, setImageMsg] = useState<string | null>(null);
 
@@ -201,7 +227,7 @@ export default function NewProductPage() {
     if (!isValidHttpUrl(clean)) return;
 
     setExtractingLink(true);
-    setExtractStatus("🔍 Membaca nama produk & foto dari link...");
+    setExtractStatus("🔍 Membaca nama produk, deskripsi & foto dari link...");
 
     try {
       const res = await fetch("/api/extract-product", {
@@ -211,7 +237,9 @@ export default function NewProductPage() {
       });
       const data = await res.json();
       if (data?.ok) {
+        const detectedStore = data.marketplace || marketplace || "Shopee";
         if (data.marketplace) setMarketplace(data.marketplace);
+        const resolvedName = (data.name || name).trim();
         if (data.name && !name.trim()) {
           setName(data.name);
         }
@@ -221,15 +249,25 @@ export default function NewProductPage() {
         }
         if (data.description && !description.trim()) {
           setDescription(data.description);
+        } else if (resolvedName && !description.trim()) {
+          setDescription(
+            buildAutoCompleteDescription({
+              name: resolvedName,
+              category: categoryText || "Umum",
+              marketplace: detectedStore,
+              price: price.trim() ? Number(price) : null,
+              existingDesc: "",
+            })
+          );
         }
 
         if (data.name || data.imageUrl) {
           setExtractStatus(
-            `✅ Berhasil menarik info otomatis${data.name ? `: "${data.name}"` : ""}!`
+            `✅ Berhasil menarik info & deskripsi otomatis${data.name ? `: "${data.name}"` : ""}!`
           );
         } else {
           setExtractStatus(
-            "ℹ️ Marketplace membatasi pembacaan otomatis untuk link pendek ini—silakan ketik nama & unggah/tempel foto produk di bawah."
+            "ℹ️ Link pendek dibatasi marketplace—ketik nama produk di bawah, lalu klik '✨ Auto-Lengkapi Deskripsi & Studio AI'."
           );
         }
       } else {
@@ -251,6 +289,77 @@ export default function NewProductPage() {
       }
     } catch {
       setExtractStatus("Tempel link dengan Ctrl+V di kotak Link Affiliate.");
+    }
+  }
+
+  async function handleAutoCompleteWithStudioAi() {
+    if (!name.trim()) {
+      setErrorMsg("Isi Nama Produk terlebih dahulu agar Studio AI bisa meracik deskripsi & promosi lengkap.");
+      return;
+    }
+    setErrorMsg(null);
+    setCompletingAiSuite(true);
+
+    const priceNum = price.trim() ? Number(price) : null;
+    const catLabel = categoryText.trim() || "Umum";
+    const storeLabel = marketplace.trim() || "Shopee";
+
+    // 1. Lengkapi deskripsi produk otomatis untuk pembeli
+    const enrichedDesc = buildAutoCompleteDescription({
+      name: name.trim(),
+      category: catLabel,
+      marketplace: storeLabel,
+      price: priceNum,
+      existingDesc: description,
+    });
+    setDescription(enrichedDesc);
+
+    // 2. Panggil Studio AI (/api/ai-copy) untuk hook, caption siap sebar, & prompt visual
+    try {
+      const { data } = await supabase.auth.getSession();
+      const res = await fetch("/api/ai-copy", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${data.session?.access_token ?? ""}`,
+        },
+        body: JSON.stringify({
+          name: name.trim(),
+          category: catLabel,
+          marketplace: storeLabel,
+          description: enrichedDesc,
+          price: priceNum || 0,
+          customNote: "",
+          trackingLink: affiliateUrl.trim() || "https://kau-affiliate-center.vercel.app",
+          disclosure: true,
+          angle: "problem-solution",
+        }),
+      });
+      const json = await res.json().catch(() => null);
+      if (res.ok && json?.hook && json?.caption) {
+        setAiDraft({
+          hook: json.hook,
+          caption: json.caption,
+          visualPrompt: json.visualPrompt || "",
+        });
+        if (!description.trim() && json.hook) {
+          setDescription(`${json.hook} ${enrichedDesc}`);
+        }
+      } else {
+        setAiDraft({
+          hook: `Rekomendasi ${catLabel}: ${name.trim()} — praktis & terpercaya di ${storeLabel}.`,
+          caption: `✨ *${name.trim()}*\n\n${enrichedDesc}\n\nCek detail & promo terbaru:\n${affiliateUrl.trim() || "Link tersedia setelah disimpan"}`,
+          visualPrompt: `Commercial studio product photography of ${name.trim()}, clean background, sharp focus`,
+        });
+      }
+    } catch {
+      setAiDraft({
+        hook: `Rekomendasi ${catLabel}: ${name.trim()} — pilihan tepat untuk kebutuhan harian.`,
+        caption: `✨ *${name.trim()}*\n\n${enrichedDesc}\n\n${affiliateUrl.trim() || ""}`,
+        visualPrompt: `Commercial studio product photography of ${name.trim()}, clean background`,
+      });
+    } finally {
+      setCompletingAiSuite(false);
     }
   }
 
@@ -312,7 +421,7 @@ export default function NewProductPage() {
 
   function handleGenerateAiImage() {
     const promptText =
-      aiPrompt.trim() ||
+      aiDraft?.visualPrompt?.trim() ||
       (name.trim()
         ? `Commercial studio product photography of ${name.trim()}, centered main product, bright clean lighting, high resolution e-commerce catalog photo, no text`
         : "");
@@ -371,6 +480,17 @@ export default function NewProductPage() {
       priceNum && rateNum ? buildCommissionNote(priceNum, rateNum) : null;
 
     const selected = categories.find((c) => String(c.id) === categoryId);
+    const resolvedCategory = selected?.name ?? (categoryText.trim() || "Umum");
+    const resolvedMarketplace = marketplace.trim() || "Shopee";
+
+    // Pastikan setiap produk yang tersimpan otomatis punya deskripsi lengkap bagi pembeli
+    const finalDescription = buildAutoCompleteDescription({
+      name: name.trim(),
+      category: resolvedCategory,
+      marketplace: resolvedMarketplace,
+      price: priceNum,
+      existingDesc: description,
+    });
 
     setSaving(true);
     const { data: userData } = await supabase.auth.getUser();
@@ -378,9 +498,9 @@ export default function NewProductPage() {
     const { error } = await supabase.from("products").insert([
       {
         name: name.trim(),
-        category: selected?.name ?? (categoryText.trim() || "Umum"),
+        category: resolvedCategory,
         category_id: selected?.id ?? null,
-        marketplace: marketplace.trim() || "Shopee",
+        marketplace: resolvedMarketplace,
         affiliate_url: affiliateUrl.trim(),
         source_links: sourceLinks,
         image_url: imageUrl.trim() || null,
@@ -388,7 +508,7 @@ export default function NewProductPage() {
         price: priceNum,
         commission_rate: rateNum,
         demand_level: demandLevel,
-        description: description.trim() || null,
+        description: finalDescription,
         status,
         click_count: 0,
         user_id: userData.user?.id ?? null,
@@ -421,21 +541,29 @@ export default function NewProductPage() {
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-5">
             <div>
               <span className="inline-flex items-center rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
-                ⚡ Input Cepat Berbasis Link
+                ⚡ Tambah Produk + Studio AI Terpadu
               </span>
               <h1 className="mt-2 text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                Tambah Produk Baru
+                Tambah Produk &amp; Auto-Deskripsi Pembeli
               </h1>
               <p className="text-xs sm:text-sm text-slate-400">
-                Tempel link produk terlebih dahulu—sistem otomatis menarik nama, foto iklan WhatsApp, dan marketplace.
+                Satu pintu lengkap: tempel link, auto-lengkapi deskripsi jelas untuk pembeli, siapkan foto iklan WA &amp; caption promosi sekaligus.
               </p>
             </div>
-            <Link
-              href="/products"
-              className="rounded-xl border border-slate-800 bg-slate-950 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-900"
-            >
-              ← Kembali ke Daftar
-            </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/ai-studio"
+                className="rounded-xl border border-indigo-500/40 bg-indigo-500/15 px-3.5 py-2 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25"
+              >
+                ✨ Studio Multi-Produk
+              </Link>
+              <Link
+                href="/products"
+                className="rounded-xl border border-slate-800 bg-slate-950 px-4 py-2 text-xs font-semibold text-slate-200 hover:bg-slate-900"
+              >
+                ← Kembali ke Daftar
+              </Link>
+            </div>
           </div>
 
           {!isPremiumUser && cooldownSeconds > 0 && (
@@ -466,7 +594,7 @@ export default function NewProductPage() {
           )}
 
           <div className="grid gap-6 lg:grid-cols-12">
-            {/* KOLOM KIRI: FORM TERSTRUKTUR */}
+            {/* KOLOM KIRI: FORM TERPADU */}
             <form
               onSubmit={handleSubmit}
               className="space-y-5 rounded-3xl border border-slate-800/80 bg-slate-900/65 p-5 sm:p-6 shadow-xl lg:col-span-8"
@@ -517,7 +645,19 @@ export default function NewProductPage() {
               {/* STEP 2: IDENTITAS PRODUK */}
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className={labelClass}>2. Nama Produk (Otomatis / Edit) *</label>
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <label className={labelClass}>2. Nama Produk *</label>
+                    <button
+                      type="button"
+                      disabled={completingAiSuite || !name.trim()}
+                      onClick={() => void handleAutoCompleteWithStudioAi()}
+                      className="rounded-lg bg-gradient-to-r from-indigo-500 to-purple-500 px-3 py-1 text-[11px] font-bold text-white shadow hover:opacity-95 disabled:opacity-50"
+                    >
+                      {completingAiSuite
+                        ? "⏳ Melengkapi Deskripsi & AI..."
+                        : "✨ Auto-Lengkapi Deskripsi & Studio AI"}
+                    </button>
+                  </div>
                   <input
                     type="text"
                     required
@@ -598,15 +738,22 @@ export default function NewProductPage() {
                 )}
               </div>
 
-              {/* STEP 4: DESKRIPSI & KOMISI */}
+              {/* STEP 4: DESKRIPSI LENGKAP UNTUK PEMBELI & KOMISI */}
               <div className="space-y-4">
                 <div className="space-y-1.5">
-                  <label className={labelClass}>4. Kalimat Promosi Singkat (Opsional)</label>
+                  <div className="flex items-center justify-between">
+                    <label className={labelClass}>
+                      4. Deskripsi Produk Jelas untuk Pembeli (Auto-Terisi Saat Simpan)
+                    </label>
+                    <span className="text-[11px] text-emerald-400">
+                      ✓ Otomatis lengkap jika dikosongkan
+                    </span>
+                  </div>
                   <textarea
-                    rows={2}
+                    rows={3}
                     value={description}
                     onChange={(e) => setDescription(e.target.value)}
-                    placeholder="Contoh: Bahan adem jatuh, praktis langsung pakai tanpa ribet..."
+                    placeholder="Kosongkan untuk diisi otomatis saat simpan, atau klik '✨ Auto-Lengkapi Deskripsi & Studio AI' di atas..."
                     className={inputClass}
                   />
                 </div>
@@ -652,13 +799,42 @@ export default function NewProductPage() {
                 </div>
               </div>
 
+              {aiDraft && (
+                <div className="space-y-2.5 rounded-2xl border border-indigo-500/35 bg-indigo-950/25 p-4">
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-indigo-300">
+                      ✨ Draft Copywriting Studio AI Siap Pakai
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        void navigator.clipboard.writeText(aiDraft.caption);
+                        setCopiedAiKey("caption");
+                        setTimeout(() => setCopiedAiKey(null), 1800);
+                      }}
+                      className="rounded-lg bg-indigo-500 px-2.5 py-1 text-[11px] font-bold text-white hover:bg-indigo-400"
+                    >
+                      {copiedAiKey === "caption" ? "✓ Tersalin" : "Salin Caption"}
+                    </button>
+                  </div>
+                  <p className="text-xs font-semibold text-amber-300">
+                    Hook: {aiDraft.hook}
+                  </p>
+                  <pre className="whitespace-pre-wrap rounded-xl border border-slate-800 bg-slate-950/80 p-3 font-sans text-xs text-slate-200">
+                    {aiDraft.caption}
+                  </pre>
+                </div>
+              )}
+
               <div className="flex items-center justify-end gap-3 border-t border-slate-800 pt-4">
                 <button
                   type="submit"
                   disabled={saving || uploadingImg || (!isPremiumUser && cooldownSeconds > 0)}
                   className="w-full sm:w-auto rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-6 py-3 text-sm font-bold text-slate-950 shadow-lg shadow-amber-500/20 hover:from-amber-300 hover:to-amber-400 disabled:opacity-50"
                 >
-                  {saving ? "Menyimpan Produk..." : "✅ Simpan & Aktifkan Link Pantau"}
+                  {saving
+                    ? "Menyimpan & Melengkapi Deskripsi..."
+                    : "✅ Simpan Produk Lengkap & Aktifkan Link"}
                 </button>
               </div>
             </form>
@@ -667,7 +843,7 @@ export default function NewProductPage() {
             <aside className="space-y-4 lg:col-span-4">
               <div className="rounded-3xl border border-slate-800 bg-slate-900/80 p-5 space-y-3">
                 <span className="inline-flex rounded-full bg-emerald-500/15 px-3 py-1 text-[11px] font-bold text-emerald-300">
-                  📱 Pratinjau Iklan WhatsApp
+                  📱 Pratinjau Iklan WhatsApp &amp; Etalase
                 </span>
                 <p className="text-xs text-slate-400">
                   Begini tampilan kartu produk Anda saat link pantau ditempel di WhatsApp:
@@ -695,9 +871,17 @@ export default function NewProductPage() {
                     <p className="text-xs font-bold text-white line-clamp-2">
                       {name.trim() || "Nama Produk Anda"} ({marketplace || "Shopee"})
                     </p>
-                    <p className="text-[11px] text-slate-300 line-clamp-2">
+                    <p className="text-[11px] text-slate-300 line-clamp-3">
                       {description.trim() ||
-                        `Cek detail, ulasan pembeli, dan harga promo ${name.trim() || "produk ini"} di ${marketplace || "Shopee"}.`}
+                        (name.trim()
+                          ? buildAutoCompleteDescription({
+                              name: name.trim(),
+                              category: categoryText || "Umum",
+                              marketplace: marketplace || "Shopee",
+                              price: price.trim() ? Number(price) : null,
+                              existingDesc: "",
+                            })
+                          : `Cek detail, ulasan pembeli, dan harga promo produk pilihan di ${marketplace || "Shopee"}.`)}
                     </p>
                     <p className="text-[10px] text-slate-400 pt-0.5">
                       kau-affiliate-center.vercel.app

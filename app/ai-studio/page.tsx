@@ -1453,6 +1453,12 @@ export default function AiStudioPage() {
             </div>
 
             <div className="flex flex-wrap items-center gap-2">
+              <a
+                href="/products/new"
+                className="rounded-xl border border-amber-400/50 bg-amber-500/15 px-4 py-2 text-xs font-bold text-amber-300 transition hover:bg-amber-500/25"
+              >
+                ➕ Tambah Produk + Auto-Deskripsi
+              </a>
               <button
                 type="button"
                 onClick={() => setWorkMode("single")}
@@ -2158,6 +2164,12 @@ export default function AiStudioPage() {
                 <div className={cardClass}>
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
+              <a
+                href="/products/new"
+                className="rounded-xl border border-amber-400/50 bg-amber-500/15 px-4 py-2 text-xs font-bold text-amber-300 transition hover:bg-amber-500/25"
+              >
+                ➕ Tambah Produk + Auto-Deskripsi
+              </a>
                       <button
                         type="button"
                         onClick={() => setMediaMode("image")}

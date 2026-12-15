@@ -8,7 +8,6 @@ import {
   KAU_TOWER_SOP_RULES,
   DAILY_AGENDA_TIMELINE,
   STAFF_JUKNIS_LIST,
-  buildJuknisSystemPrompt,
 } from "../../src/lib/officeJuknis";
 
 type StaffId = "kau" | "kami" | "dia" | "kamu" | "saya";
@@ -31,11 +30,13 @@ interface Staff3D {
   role: string;
   division: string;
   roomTitle: string;
-  hexColor: number;
+  suitColor: number;
+  shirtColor: number;
+  pantsColor: number;
+  skinColor: number;
+  hairColor: number;
   badgeHex: string;
-  suitClass: string;
   accessory: string;
-  // Koordinat aktivitas kantor sungguhan
   briefingPos: [number, number];
   workDeskPos: [number, number];
   workPatrol: [number, number][];
@@ -85,17 +86,20 @@ const STAFF_3D: Staff3D[] = [
     role: "Chief Operating Officer",
     division: "Komando Utama",
     roomTitle: "Executive Command Suite",
-    hexColor: 0xfbbf24,
+    suitColor: 0x1e293b,
+    shirtColor: 0xfef3c7,
+    pantsColor: 0x0f172a,
+    skinColor: 0xf1c27d,
+    hairColor: 0x1c1917,
     badgeHex: "#fbbf24",
-    suitClass: "from-amber-400 to-amber-600",
     accessory: "👔",
     briefingPos: [-8.5, -6.2],
-    workDeskPos: [-8.5, -5.8],
+    workDeskPos: [-8.5, -5.85],
     workPatrol: [
-      [-8.5, -5.8],
-      [-8.5, -5.8],
+      [-8.5, -5.85],
+      [-8.5, -5.85],
       [-10.2, -4.4],
-      [-8.5, -5.8],
+      [-8.5, -5.85],
       [-6.9, -4.1],
     ],
     pantryPos: [-9.8, 12.1],
@@ -118,7 +122,7 @@ const STAFF_3D: Staff3D[] = [
       [4.2, 4.5],
     ],
     camFocus: [-8.5, 1.2, -5.2],
-    camPos: [-8.5, 7.8, 2.4],
+    camPos: [-8.5, 7.2, 2.2],
     briefingBubble:
       "Pagi tim! Hari ini kita bagi fokus: FB Pro Tri SuMa kejar watch time murni, dan KAU Center kejar klik produk!",
     workBubble:
@@ -141,18 +145,21 @@ const STAFF_3D: Staff3D[] = [
     role: "Lead Engineer",
     division: "KAU-Core",
     roomTitle: "Core Server & Dev Lab",
-    hexColor: 0x22d3ee,
+    suitColor: 0x0369a1,
+    shirtColor: 0xe0f2fe,
+    pantsColor: 0x1e293b,
+    skinColor: 0xe0ac69,
+    hairColor: 0x090d16,
     badgeHex: "#22d3ee",
-    suitClass: "from-cyan-400 to-blue-600",
     accessory: "💻",
     briefingPos: [-10.1, -4.4],
-    workDeskPos: [0, -5.7],
+    workDeskPos: [0, -5.85],
     workPatrol: [
-      [0, -5.7],
-      [0, -5.7],
-      [-2.3, -6.4],
-      [0, -5.7],
-      [2.3, -6.4],
+      [0, -5.85],
+      [0, -5.85],
+      [-2.2, -6.3],
+      [0, -5.85],
+      [2.2, -6.3],
     ],
     pantryPos: [-7.2, 12.2],
     pantryPatrol: [
@@ -174,7 +181,7 @@ const STAFF_3D: Staff3D[] = [
       [2.5, 6.6],
     ],
     camFocus: [0, 1.2, -5.2],
-    camPos: [0, 7.8, 2.4],
+    camPos: [0, 7.2, 2.2],
     briefingBubble:
       "Laporan pagi: Server Vercel & database Supabase hijau 100%, siap menampung trafik hari ini!",
     workBubble:
@@ -197,17 +204,20 @@ const STAFF_3D: Staff3D[] = [
     role: "Creative & Animation",
     division: "KAU-Konten",
     roomTitle: "Creative & Animation Studio",
-    hexColor: 0xf472b6,
+    suitColor: 0xbe185d,
+    shirtColor: 0xfce7f3,
+    pantsColor: 0x31102f,
+    skinColor: 0xffdbac,
+    hairColor: 0x3b1d14,
     badgeHex: "#f472b6",
-    suitClass: "from-pink-400 to-rose-600",
     accessory: "🎨",
     briefingPos: [-6.9, -4.4],
-    workDeskPos: [8.5, -5.7],
+    workDeskPos: [8.5, -5.85],
     workPatrol: [
-      [8.5, -5.7],
-      [8.5, -5.7],
+      [8.5, -5.85],
+      [8.5, -5.85],
       [10.2, -6.1],
-      [8.5, -5.7],
+      [8.5, -5.85],
       [6.9, -4.3],
     ],
     pantryPos: [-4.8, 12.1],
@@ -230,7 +240,7 @@ const STAFF_3D: Staff3D[] = [
       [4.7, 7.2],
     ],
     camFocus: [8.5, 1.2, -5.2],
-    camPos: [8.5, 7.8, 2.4],
+    camPos: [8.5, 7.2, 2.2],
     briefingBubble:
       "Siap Briefing! Hari ini Studio akan merampungkan 2 storyboard animasi edukasi 9:16 untuk FB Pro Tri SuMa!",
     workBubble:
@@ -253,17 +263,20 @@ const STAFF_3D: Staff3D[] = [
     role: "Ads & Growth Specialist",
     division: "KAU-Ads",
     roomTitle: "Performance Ads War-Room",
-    hexColor: 0x34d399,
+    suitColor: 0x047857,
+    shirtColor: 0xd1fae5,
+    pantsColor: 0x0f172a,
+    skinColor: 0xe0ac69,
+    hairColor: 0x18181b,
     badgeHex: "#34d399",
-    suitClass: "from-emerald-400 to-teal-600",
     accessory: "🚀",
     briefingPos: [-9.8, -3.1],
-    workDeskPos: [-9.5, 4.5],
+    workDeskPos: [-9.5, 4.4],
     workPatrol: [
-      [-9.5, 4.5],
-      [-9.5, 4.5],
+      [-9.5, 4.4],
+      [-9.5, 4.4],
       [-10.9, 6.2],
-      [-9.5, 4.5],
+      [-9.5, 4.4],
       [-8.1, 6.4],
     ],
     pantryPos: [-9.4, 13.5],
@@ -287,7 +300,7 @@ const STAFF_3D: Staff3D[] = [
       [3.2, 4.3],
     ],
     camFocus: [-9.5, 1.2, 5.4],
-    camPos: [-9.5, 7.8, 12.6],
+    camPos: [-9.5, 7.2, 12.2],
     briefingBubble:
       "Pagi MAS KU! Jadwal posting jam tayang emas FB Pro & kampanye produk sudah masuk papan target.",
     workBubble:
@@ -310,17 +323,20 @@ const STAFF_3D: Staff3D[] = [
     role: "Data & Conversion Analyst",
     division: "KAU-Pantau",
     roomTitle: "Data & Analytics Observatory",
-    hexColor: 0xa78bfa,
+    suitColor: 0x5b21b6,
+    shirtColor: 0xede9fe,
+    pantsColor: 0x1e1b4b,
+    skinColor: 0xf1c27d,
+    hairColor: 0x27272a,
     badgeHex: "#a78bfa",
-    suitClass: "from-violet-400 to-purple-600",
     accessory: "📊",
     briefingPos: [-7.2, -3.1],
-    workDeskPos: [9.5, 4.8],
+    workDeskPos: [9.5, 4.7],
     workPatrol: [
-      [9.5, 4.8],
-      [9.5, 4.8],
+      [9.5, 4.7],
+      [9.5, 4.7],
       [10.9, 6.4],
-      [9.5, 4.8],
+      [9.5, 4.7],
       [8.1, 6.4],
     ],
     pantryPos: [-6.4, 13.5],
@@ -343,7 +359,7 @@ const STAFF_3D: Staff3D[] = [
       [4.6, 6.6],
     ],
     camFocus: [9.5, 1.2, 5.4],
-    camPos: [9.5, 7.8, 12.6],
+    camPos: [9.5, 7.2, 12.2],
     briefingBubble:
       "Data semalam sudah direkap: sumber klik dari WhatsApp masih memimpin konversi tertinggi!",
     workBubble:
@@ -405,31 +421,195 @@ function getWibSchedule(now: Date) {
 
 function makeNameBadgeSprite(text: string, borderHex: string, isDay: boolean) {
   const canvas = document.createElement("canvas");
-  canvas.width = 320;
+  canvas.width = 340;
   canvas.height = 76;
   const ctx = canvas.getContext("2d");
   if (ctx) {
     ctx.fillStyle = isDay
-      ? "rgba(255, 255, 255, 0.96)"
-      : "rgba(5, 9, 20, 0.92)";
+      ? "rgba(255, 255, 255, 0.94)"
+      : "rgba(9, 13, 24, 0.92)";
     ctx.beginPath();
-    ctx.roundRect(10, 10, 300, 56, 26);
+    ctx.roundRect(10, 10, 320, 56, 26);
     ctx.fill();
     ctx.lineWidth = 4;
     ctx.strokeStyle = borderHex;
     ctx.stroke();
 
     ctx.fillStyle = isDay ? "#0f172a" : "#f8fafc";
-    ctx.font = "bold 25px sans-serif";
+    ctx.font = "bold 24px sans-serif";
     ctx.textAlign = "center";
     ctx.textBaseline = "middle";
-    ctx.fillText(text, 160, 39);
+    ctx.fillText(text, 170, 39);
   }
   const texture = new THREE.CanvasTexture(canvas);
   const material = new THREE.SpriteMaterial({ map: texture, transparent: true });
   const sprite = new THREE.Sprite(material);
-  sprite.scale.set(2.45, 0.6, 1);
+  sprite.scale.set(2.35, 0.56, 1);
   return sprite;
+}
+
+// === GENERATOR TEKSTUR PROSEDURAL REALISTIS ===
+function createWoodParquetTexture(baseHex: string, plankHex: string, repeatX = 8, repeatY = 8) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 512;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = baseHex;
+    ctx.fillRect(0, 0, 512, 512);
+    const rows = 8;
+    const cols = 4;
+    const rowH = 512 / rows;
+    const colW = 512 / cols;
+    for (let r = 0; r < rows; r++) {
+      const offset = (r % 2) * (colW * 0.5);
+      for (let c = -1; c <= cols; c++) {
+        const x = c * colW + offset;
+        const y = r * rowH;
+        ctx.fillStyle = (r + c) % 2 === 0 ? baseHex : plankHex;
+        ctx.fillRect(x + 2, y + 2, colW - 4, rowH - 4);
+        ctx.strokeStyle = "rgba(60, 35, 15, 0.24)";
+        ctx.lineWidth = 2;
+        ctx.strokeRect(x + 1, y + 1, colW - 2, rowH - 2);
+      }
+    }
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createTileTexture(c1: string, c2: string, repeatX = 10, repeatY = 6) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 256;
+  canvas.height = 256;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = c1;
+    ctx.fillRect(0, 0, 256, 256);
+    ctx.fillStyle = c2;
+    ctx.fillRect(0, 0, 128, 128);
+    ctx.fillRect(128, 128, 128, 128);
+    ctx.strokeStyle = "rgba(100,116,139,0.22)";
+    ctx.lineWidth = 3;
+    ctx.strokeRect(0, 0, 128, 128);
+    ctx.strokeRect(128, 128, 128, 128);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.wrapS = THREE.RepeatWrapping;
+  tex.wrapT = THREE.RepeatWrapping;
+  tex.repeat.set(repeatX, repeatY);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createMonitorDashboardTexture(accentHex: string, title: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 512;
+  canvas.height = 280;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#090f1e";
+    ctx.fillRect(0, 0, 512, 280);
+    // Top bar
+    ctx.fillStyle = "#162238";
+    ctx.fillRect(14, 14, 484, 34);
+    ctx.fillStyle = accentHex;
+    ctx.font = "bold 18px sans-serif";
+    ctx.fillText(title, 26, 37);
+
+    // Chart bars
+    const bars = [70, 120, 95, 155, 135, 180, 165, 200];
+    bars.forEach((h, i) => {
+      ctx.fillStyle = i % 2 === 0 ? accentHex : "#38bdf8";
+      ctx.fillRect(34 + i * 34, 240 - h, 22, h);
+    });
+
+    // Right cards
+    ctx.fillStyle = "#131e33";
+    ctx.fillRect(320, 62, 174, 80);
+    ctx.fillRect(320, 156, 174, 84);
+    ctx.fillStyle = "#e2e8f0";
+    ctx.font = "bold 16px sans-serif";
+    ctx.fillText("LIVE STATUS: OK", 334, 96);
+    ctx.fillStyle = accentHex;
+    ctx.fillText("WIB SYNC ACTIVE", 334, 192);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createBrandSignTexture(label: string) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 640;
+  canvas.height = 160;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    ctx.fillStyle = "#1c140d";
+    ctx.fillRect(0, 0, 640, 160);
+    ctx.strokeStyle = "#f59e0b";
+    ctx.lineWidth = 8;
+    ctx.strokeRect(8, 8, 624, 144);
+    ctx.fillStyle = "#fbbf24";
+    ctx.font = "bold 62px sans-serif";
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText(label, 320, 82);
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createCitySkylineTexture(isDay: boolean) {
+  const canvas = document.createElement("canvas");
+  canvas.width = 1024;
+  canvas.height = 384;
+  const ctx = canvas.getContext("2d");
+  if (ctx) {
+    const grad = ctx.createLinearGradient(0, 0, 0, 384);
+    if (isDay) {
+      grad.addColorStop(0, "#7dd3fc");
+      grad.addColorStop(0.65, "#bae6fd");
+      grad.addColorStop(1, "#f0f9ff");
+    } else {
+      grad.addColorStop(0, "#020617");
+      grad.addColorStop(0.6, "#0f172a");
+      grad.addColorStop(1, "#1e1b4b");
+    }
+    ctx.fillStyle = grad;
+    ctx.fillRect(0, 0, 1024, 384);
+
+    // Siluet gedung perkantoran kota di luar jendela
+    const towers = [
+      { x: 20, w: 90, h: 210 },
+      { x: 120, w: 110, h: 260 },
+      { x: 245, w: 80, h: 185 },
+      { x: 340, w: 130, h: 290 },
+      { x: 485, w: 95, h: 225 },
+      { x: 595, w: 120, h: 270 },
+      { x: 730, w: 85, h: 195 },
+      { x: 830, w: 115, h: 250 },
+      { x: 955, w: 60, h: 170 },
+    ];
+    towers.forEach((b) => {
+      ctx.fillStyle = isDay ? "#94a3b8" : "#1e293b";
+      ctx.fillRect(b.x, 384 - b.h, b.w, b.h);
+      ctx.fillStyle = isDay ? "rgba(255,255,255,0.45)" : "rgba(251,191,36,0.55)";
+      for (let wy = 384 - b.h + 16; wy < 365; wy += 22) {
+        for (let wx = b.x + 12; wx < b.x + b.w - 16; wx += 20) {
+          ctx.fillRect(wx, wy, 10, 12);
+        }
+      }
+    });
+  }
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
 }
 
 export default function WebGL3DOfficePage() {
@@ -486,41 +666,21 @@ export default function WebGL3DOfficePage() {
     };
   }, []);
 
-  async function consumeFreeOfficeQuota(): Promise<boolean> {
-    if (isOfficePremium) return true;
-    if (officeCooldownSec > 0) {
-      const mins = Math.ceil(officeCooldownSec / 60);
-      alert(
-        `Mode Gratis Kantor 3D: Kesempatan 1x sudah terpakai. Tunggu ${mins} menit lagi atau aktifkan Paket Sewa / Kode VIP Keluarga di menu Izin & Sewa.`
-      );
-      return false;
-    }
-    const { data } = await supabase.auth.getUser();
-    if (data.user?.id) {
-      const nowIso = new Date().toISOString();
-      await supabase
-        .from("user_access")
-        .update({ last_free_office_at: nowIso })
-        .eq("user_id", data.user.id);
-      setOfficeCooldownSec(30 * 60);
-    }
-    return true;
-  }
-  
   const mountRef = useRef<HTMLDivElement | null>(null);
   const cameraRef = useRef<THREE.PerspectiveCamera | null>(null);
   const controlsRef = useRef<OrbitControls | null>(null);
   const desiredCamPosRef = useRef<THREE.Vector3 | null>(null);
   const desiredTargetRef = useRef<THREE.Vector3 | null>(null);
+  const cinematicTourRef = useRef<boolean>(false);
 
   const [now, setNow] = useState<Date | null>(null);
   const [mode, setMode] = useState<OfficeActivityMode>("auto");
   const [sceneLight, setSceneLight] = useState<SceneLighting>("daylight");
+  const [isCinematicTour, setIsCinematicTour] = useState(false);
   const [activeZoneLabel, setActiveZoneLabel] = useState<string>(
     "🏢 Seluruh Gedung KAU Tower (9 Zona Lengkap)"
   );
 
-  // State Balon Obrolan 3D
   const [hoveredStaffId, setHoveredStaffId] = useState<StaffId | null>(null);
   const [pinnedStaffId, setPinnedStaffId] = useState<StaffId | null>(null);
   const [bubbleScreenPos, setBubbleScreenPos] = useState<{
@@ -534,7 +694,6 @@ export default function WebGL3DOfficePage() {
   const [bubbleInput, setBubbleInput] = useState("");
   const [bubbleLoading, setBubbleLoading] = useState(false);
 
-  // State Pusat Komando dengan Ruang Chat Terpisah per Jalur Target + Tombol Salin
   const [products, setProducts] = useState<ProductSummary[]>([]);
   const [missionTrack, setMissionTrack] = useState<MissionTrack>("all");
   const [commandInput, setCommandInput] = useState("");
@@ -593,6 +752,10 @@ export default function WebGL3DOfficePage() {
   }, [activeBubbleStaffId]);
 
   useEffect(() => {
+    cinematicTourRef.current = isCinematicTour;
+  }, [isCinematicTour]);
+
+  useEffect(() => {
     setNow(new Date());
     const t = setInterval(() => setNow(new Date()), 15000);
     return () => clearInterval(t);
@@ -626,32 +789,33 @@ export default function WebGL3DOfficePage() {
   }
 
   function enterZoneDirectly(zoneId: ZoneId) {
+    setIsCinematicTour(false);
     if (zoneId === "pantry") {
       setMode("pantry");
       setActiveZoneLabel("🍽️ Pantry, Kitchenette & Ruang Makan Siang");
       desiredTargetRef.current = new THREE.Vector3(-7.2, 1.0, 12.6);
-      desiredCamPosRef.current = new THREE.Vector3(-7.2, 8.2, 20.5);
+      desiredCamPosRef.current = new THREE.Vector3(-7.2, 7.6, 20.0);
       return;
     }
     if (zoneId === "musholla") {
       setMode("musholla");
       setActiveZoneLabel("🕌 Musholla & Ruang Ibadah Hening");
       desiredTargetRef.current = new THREE.Vector3(6.2, 1.0, 12.6);
-      desiredCamPosRef.current = new THREE.Vector3(6.2, 8.2, 20.5);
+      desiredCamPosRef.current = new THREE.Vector3(6.2, 7.6, 20.0);
       return;
     }
     if (zoneId === "lounge") {
       setMode("lounge");
       setActiveZoneLabel("☕ Sky VIP Lounge & Espresso Bar");
       desiredTargetRef.current = new THREE.Vector3(-2.8, 1.0, 6.2);
-      desiredCamPosRef.current = new THREE.Vector3(-2.8, 7.6, 13.5);
+      desiredCamPosRef.current = new THREE.Vector3(-2.8, 7.0, 13.0);
       return;
     }
     if (zoneId === "fun") {
       setMode("fun");
       setActiveZoneLabel("🎮 Arena Hiburan, Biliar & Mini Cinema");
       desiredTargetRef.current = new THREE.Vector3(3.2, 1.0, 6.2);
-      desiredCamPosRef.current = new THREE.Vector3(3.2, 7.6, 13.5);
+      desiredCamPosRef.current = new THREE.Vector3(3.2, 7.0, 13.0);
       return;
     }
 
@@ -665,12 +829,13 @@ export default function WebGL3DOfficePage() {
   }
 
   function resetWholeBuilding() {
+    setIsCinematicTour(false);
     setActiveZoneLabel("🏢 Seluruh Gedung KAU Tower (9 Zona Lengkap)");
     desiredTargetRef.current = new THREE.Vector3(0, 0.8, 2.8);
-    desiredCamPosRef.current = new THREE.Vector3(0, 22.5, 26.5);
+    desiredCamPosRef.current = new THREE.Vector3(0, 21.5, 25.5);
   }
 
-  // === MESIN RENDERING WEBGL 3D (9 ZONA + ANIMASI KERJA SUNGGUHAN) ===
+  // === MESIN RENDERING WEBGL 3D REALISTIS (INTERIOR KORPORAT SUNGGUHAN) ===
   useEffect(() => {
     const container = mountRef.current;
     if (!container) return;
@@ -679,12 +844,12 @@ export default function WebGL3DOfficePage() {
     const height = container.clientHeight || 620;
 
     const scene = new THREE.Scene();
-    const bgHex = isDay ? 0xbae6fd : 0x040712;
+    const bgHex = isDay ? 0xdbeafe : 0x050814;
     scene.background = new THREE.Color(bgHex);
-    scene.fog = new THREE.FogExp2(bgHex, isDay ? 0.007 : 0.013);
+    scene.fog = new THREE.FogExp2(bgHex, isDay ? 0.0055 : 0.011);
 
-    const camera = new THREE.PerspectiveCamera(45, width / height, 0.1, 140);
-    camera.position.set(0, 22.5, 26.5);
+    const camera = new THREE.PerspectiveCamera(44, width / height, 0.1, 160);
+    camera.position.set(0, 21.5, 25.5);
     cameraRef.current = camera;
 
     const renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -692,49 +857,102 @@ export default function WebGL3DOfficePage() {
     renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
     renderer.shadowMap.enabled = true;
     renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+    renderer.toneMapping = THREE.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = isDay ? 1.12 : 1.02;
     container.replaceChildren(renderer.domElement);
 
     const controls = new OrbitControls(camera, renderer.domElement);
     controls.enableDamping = true;
     controls.dampingFactor = 0.06;
-    controls.maxPolarAngle = Math.PI / 2.15;
-    controls.minDistance = 5.5;
-    controls.maxDistance = 44;
+    controls.maxPolarAngle = Math.PI / 2.12;
+    controls.minDistance = 5.0;
+    controls.maxDistance = 42;
     controls.target.set(0, 0.8, 2.8);
     controlsRef.current = controls;
 
+    // Pencahayaan Realistis Ruangan & Sinar Matahari Jendela
     const hemiLight = new THREE.HemisphereLight(
-      isDay ? 0xffffff : 0xdbeafe,
-      isDay ? 0xe0f2fe : 0x0f172a,
-      isDay ? 1.65 : 1.2
+      isDay ? 0xfffbeb : 0xcbd5e1,
+      isDay ? 0xd6c7b2 : 0x0f172a,
+      isDay ? 1.35 : 0.95
     );
     scene.add(hemiLight);
 
-    const dirLight = new THREE.DirectionalLight(
-      isDay ? 0xfffef7 : 0xfffbeb,
-      isDay ? 1.85 : 1.5
+    const sunLight = new THREE.DirectionalLight(
+      isDay ? 0xfff7ed : 0x93c5fd,
+      isDay ? 2.1 : 1.15
     );
-    dirLight.position.set(16, 26, 18);
-    dirLight.castShadow = true;
-    dirLight.shadow.mapSize.width = 2048;
-    dirLight.shadow.mapSize.height = 2048;
-    scene.add(dirLight);
+    sunLight.position.set(18, 28, 16);
+    sunLight.castShadow = true;
+    sunLight.shadow.mapSize.width = 2048;
+    sunLight.shadow.mapSize.height = 2048;
+    sunLight.shadow.bias = -0.0005;
+    scene.add(sunLight);
 
-    const loungeLight = new THREE.PointLight(0xfb923c, isDay ? 1.2 : 2.2, 12);
-    loungeLight.position.set(-2.8, 4.2, 6.2);
-    scene.add(loungeLight);
+    // Lampu Gantung Hangat di Tiap Zona Kantor
+    const warmBulbPositions: [number, number, number, number][] = [
+      [-8.5, 3.6, -5.2, 0xffedd5],
+      [0, 3.6, -5.2, 0xe0f2fe],
+      [8.5, 3.6, -5.2, 0xfce7f3],
+      [-9.5, 3.6, 5.4, 0xd1fae5],
+      [-3.0, 3.6, 5.4, 0xfed7aa],
+      [3.2, 3.6, 5.4, 0xf5d0fe],
+      [9.5, 3.6, 5.4, 0xddd6fe],
+      [-7.2, 3.6, 12.6, 0xfef3c7],
+      [6.2, 3.6, 12.6, 0xa7f3d0],
+    ];
+    warmBulbPositions.forEach(([lx, ly, lz, lcol]) => {
+      const pLight = new THREE.PointLight(lcol, isDay ? 0.85 : 1.75, 11);
+      pLight.position.set(lx, ly, lz);
+      scene.add(pLight);
 
-    const funLight = new THREE.PointLight(0xe879f9, isDay ? 1.3 : 2.5, 13);
-    funLight.position.set(3.2, 4.2, 6.2);
-    scene.add(funLight);
+      // Kap Lampu Gantung Realistis
+      const cord = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.02, 0.02, 0.7, 6),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b })
+      );
+      cord.position.set(lx, ly + 0.45, lz);
+      scene.add(cord);
 
-    const pantryLight = new THREE.PointLight(0xfef08a, isDay ? 1.2 : 2.1, 14);
-    pantryLight.position.set(-7.2, 4.2, 12.6);
-    scene.add(pantryLight);
+      const shade = new THREE.Mesh(
+        new THREE.ConeGeometry(0.32, 0.24, 16, 1, true),
+        new THREE.MeshStandardMaterial({
+          color: 0x1e293b,
+          side: THREE.DoubleSide,
+          metalness: 0.7,
+        })
+      );
+      shade.position.set(lx, ly + 0.1, lz);
+      scene.add(shade);
+    });
 
-    const mushollaLight = new THREE.PointLight(0x34d399, isDay ? 1.1 : 2.0, 14);
-    mushollaLight.position.set(6.2, 4.2, 12.6);
-    scene.add(mushollaLight);
+    // Tekstur Lantai & Properti
+    const oakWoodTex = createWoodParquetTexture(
+      isDay ? "#c99b6b" : "#5c3d24",
+      isDay ? "#b88655" : "#4a301b",
+      10,
+      10
+    );
+    const warmLoungeWoodTex = createWoodParquetTexture(
+      isDay ? "#a67549" : "#4a2e18",
+      isDay ? "#916239" : "#3a2210",
+      6,
+      6
+    );
+    const ceramicTileTex = createTileTexture(
+      isDay ? "#f1f5f9" : "#1e293b",
+      isDay ? "#e2e8f0" : "#0f172a",
+      8,
+      4
+    );
+    const prayerCarpetTex = createTileTexture(
+      isDay ? "#047857" : "#064e3b",
+      isDay ? "#059669" : "#065f46",
+      10,
+      4
+    );
+    const skylineTex = createCitySkylineTexture(isDay);
+    const brandTex = createBrandSignTexture("KAU TOWER HQ");
 
     const roomFloorMeshes: THREE.Object3D[] = [];
 
@@ -752,17 +970,19 @@ export default function WebGL3DOfficePage() {
         metalness?: number;
         roughness?: number;
         zoneId?: ZoneId;
+        map?: THREE.Texture;
       }
     ) {
       const geo = new THREE.BoxGeometry(w, h, d);
       const mat = new THREE.MeshStandardMaterial({
-        color,
+        color: opts?.map ? 0xffffff : color,
+        map: opts?.map ?? null,
         emissive: opts?.emissive ?? 0x000000,
-        emissiveIntensity: opts?.emissive ? (isDay ? 0.32 : 0.45) : 0,
+        emissiveIntensity: opts?.emissive ? (isDay ? 0.25 : 0.42) : 0,
         transparent: (opts?.opacity ?? 1) < 1,
         opacity: opts?.opacity ?? 1,
-        metalness: opts?.metalness ?? 0.25,
-        roughness: opts?.roughness ?? 0.65,
+        metalness: opts?.metalness ?? 0.18,
+        roughness: opts?.roughness ?? 0.62,
       });
       const mesh = new THREE.Mesh(geo, mat);
       mesh.position.set(x, y, z);
@@ -776,64 +996,235 @@ export default function WebGL3DOfficePage() {
       return mesh;
     }
 
-    // Fondasi Utama Gedung Diperluas ke Z = 15.2 (Menampung Pantry & Musholla)
-    createBox(26.6, 0.7, 25.0, isDay ? 0xcbd5e1 : 0x0f172a, 0, -0.35, 3.0, {
-      metalness: 0.3,
-    });
-    createBox(26.0, 0.12, 24.4, isDay ? 0xf8fafc : 0x162038, 0, 0.06, 3.0, {
-      roughness: 0.35,
-    });
+    // Helper Meja Kerja Modern + Kursi Ergonomis + Dual Monitor Menyala
+    function buildWorkstation(
+      x: number,
+      z: number,
+      rotY: number,
+      accentHex: string,
+      screenTitle: string,
+      zoneId: ZoneId
+    ) {
+      const ws = new THREE.Group();
+      ws.position.set(x, 0, z);
+      ws.rotation.y = rotY;
 
-    // Lis Emas Keliling Gedung
-    createBox(26.2, 0.22, 0.2, 0xfbbf24, 0, 0.14, -9.15, { emissive: 0xd97706 });
-    createBox(26.2, 0.22, 0.2, 0xfbbf24, 0, 0.14, 15.15, { emissive: 0xd97706 });
-    createBox(0.2, 0.22, 24.4, 0xfbbf24, -12.95, 0.14, 3.0, {
-      emissive: 0xd97706,
-    });
-    createBox(0.2, 0.22, 24.4, 0xfbbf24, 12.95, 0.14, 3.0, {
-      emissive: 0xd97706,
-    });
-
-    // Dinding Luar Gedung
-    const wallColor = isDay ? 0xf1f5f9 : 0x1e293b;
-    createBox(26.2, 3.8, 0.35, wallColor, 0, 1.9, -9.1);
-    [-8.5, 0, 8.5].forEach((wx) => {
-      createBox(
-        7.2,
-        2.1,
-        0.42,
-        isDay ? 0x7dd3fc : 0x38bdf8,
-        wx,
-        2.0,
-        -9.1,
-        {
-          emissive: 0x0284c7,
-          opacity: 0.5,
-        }
+      // Daun Meja Kayu Oak
+      const top = new THREE.Mesh(
+        new THREE.BoxGeometry(2.6, 0.1, 1.2),
+        new THREE.MeshStandardMaterial({ color: 0x854d27, roughness: 0.45 })
       );
+      top.position.y = 0.82;
+      top.castShadow = true;
+      top.receiveShadow = true;
+      top.userData = { zoneId };
+      roomFloorMeshes.push(top);
+      ws.add(top);
+
+      // Kaki Besi Hitam
+      const legMat = new THREE.MeshStandardMaterial({
+        color: 0x1e293b,
+        metalness: 0.7,
+        roughness: 0.3,
+      });
+      [
+        [-1.15, -0.48],
+        [1.15, -0.48],
+        [-1.15, 0.48],
+        [1.15, 0.48],
+      ].forEach(([lx, lz]) => {
+        const leg = new THREE.Mesh(
+          new THREE.BoxGeometry(0.08, 0.8, 0.08),
+          legMat
+        );
+        leg.position.set(lx, 0.4, lz);
+        ws.add(leg);
+      });
+
+      // Dual Monitor Menyala dengan UI Grafik
+      const scrTex = createMonitorDashboardTexture(accentHex, screenTitle);
+      const scrMat = new THREE.MeshBasicMaterial({ map: scrTex });
+      const bezelMat = new THREE.MeshStandardMaterial({
+        color: 0x0f172a,
+        roughness: 0.3,
+      });
+
+      [-0.56, 0.56].forEach((mx, mIdx) => {
+        const stand = new THREE.Mesh(
+          new THREE.BoxGeometry(0.12, 0.28, 0.12),
+          legMat
+        );
+        stand.position.set(mx, 0.98, -0.32);
+        ws.add(stand);
+
+        const monitor = new THREE.Mesh(
+          new THREE.BoxGeometry(1.02, 0.62, 0.06),
+          [bezelMat, bezelMat, bezelMat, bezelMat, scrMat, bezelMat]
+        );
+        monitor.position.set(mx, 1.32, -0.28);
+        monitor.rotation.y = mIdx === 0 ? 0.14 : -0.14;
+        ws.add(monitor);
+      });
+
+      // Keyboard & Cangkir Kopi
+      const kb = new THREE.Mesh(
+        new THREE.BoxGeometry(0.65, 0.03, 0.22),
+        bezelMat
+      );
+      kb.position.set(0, 0.88, 0.15);
+      ws.add(kb);
+
+      const mug = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.07, 0.06, 0.14, 12),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc })
+      );
+      mug.position.set(0.95, 0.94, 0.22);
+      ws.add(mug);
+
+      // Kursi Kerja Ergonomis di belakang meja
+      const seat = new THREE.Mesh(
+        new THREE.BoxGeometry(0.68, 0.1, 0.64),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
+      );
+      seat.position.set(0, 0.52, 0.78);
+      ws.add(seat);
+
+      const back = new THREE.Mesh(
+        new THREE.BoxGeometry(0.64, 0.76, 0.1),
+        new THREE.MeshStandardMaterial({ color: 0x1e293b, roughness: 0.7 })
+      );
+      back.position.set(0, 0.92, 1.06);
+      ws.add(back);
+
+      const pole = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.05, 0.05, 0.45, 8),
+        legMat
+      );
+      pole.position.set(0, 0.28, 0.78);
+      ws.add(pole);
+
+      scene.add(ws);
+    }
+
+    // Helper Tanaman Hias Indoor Monstera Realistis
+    function buildIndoorPlant(px: number, pz: number) {
+      const plant = new THREE.Group();
+      plant.position.set(px, 0.12, pz);
+
+      const pot = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.36, 0.28, 0.52, 16),
+        new THREE.MeshStandardMaterial({ color: 0xf8fafc, roughness: 0.35 })
+      );
+      pot.position.y = 0.26;
+      pot.castShadow = true;
+      plant.add(pot);
+
+      const soil = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.32, 0.32, 0.06, 16),
+        new THREE.MeshStandardMaterial({ color: 0x3f2e21 })
+      );
+      soil.position.y = 0.5;
+      plant.add(soil);
+
+      const leafMat = new THREE.MeshStandardMaterial({
+        color: 0x15803d,
+        roughness: 0.55,
+      });
+      for (let i = 0; i < 7; i++) {
+        const angle = (i / 7) * Math.PI * 2;
+        const leaf = new THREE.Mesh(
+          new THREE.SphereGeometry(0.26, 10, 8),
+          leafMat
+        );
+        leaf.scale.set(1.2, 0.35, 0.75);
+        leaf.position.set(
+          Math.cos(angle) * 0.26,
+          0.72 + (i % 3) * 0.16,
+          Math.sin(angle) * 0.26
+        );
+        leaf.rotation.y = -angle;
+        leaf.rotation.z = 0.45;
+        leaf.castShadow = true;
+        plant.add(leaf);
+      }
+
+      scene.add(plant);
+    }
+
+    // Fondasi Utama & Lantai Parket Kayu Realistis
+    createBox(26.8, 0.75, 25.2, isDay ? 0x94a3b8 : 0x090d16, 0, -0.38, 3.0, {
+      metalness: 0.35,
     });
+    createBox(26.0, 0.12, 24.4, 0xffffff, 0, 0.06, 3.0, {
+      map: oakWoodTex,
+      roughness: 0.42,
+    });
+
+    // Lis Arsitektur Gedung
+    createBox(26.2, 0.2, 0.2, 0x334155, 0, 0.14, -9.15);
+    createBox(26.2, 0.2, 0.2, 0x334155, 0, 0.14, 15.15);
+    createBox(0.2, 0.2, 24.4, 0x334155, -12.95, 0.14, 3.0);
+    createBox(0.2, 0.2, 24.4, 0x334155, 12.95, 0.14, 3.0);
+
+    // Dinding Luar Gedung + Panorama Jendela Kaca Tinggi
+    const wallColor = isDay ? 0xf8fafc : 0x1e293b;
+    createBox(26.2, 3.8, 0.35, wallColor, 0, 1.9, -9.1);
     createBox(0.35, 3.8, 24.4, wallColor, -12.9, 1.9, 3.0);
     createBox(0.35, 3.8, 24.4, wallColor, 12.9, 1.9, 3.0);
 
-    // Sekat Kaca & Dinding Sayap Depan/Tengah
-    const glassColor = isDay ? 0x94a3b8 : 0x64748b;
-    createBox(0.18, 2.8, 7.6, glassColor, -4.3, 1.4, -5.0, { opacity: 0.5 });
-    createBox(0.18, 2.8, 7.6, glassColor, 4.3, 1.4, -5.0, { opacity: 0.5 });
+    // Panel Pemandangan Kota & Langit di Jendela Belakang & Samping
+    [-8.5, 0, 8.5].forEach((wx) => {
+      createBox(7.2, 2.35, 0.08, 0xffffff, wx, 2.05, -8.88, {
+        map: skylineTex,
+        emissive: isDay ? 0x38bdf8 : 0x1e3a8a,
+      });
+      // Kusen Aluminium Hitam Jendela
+      createBox(7.3, 0.1, 0.14, 0x1e293b, wx, 3.22, -8.86);
+      createBox(7.3, 0.1, 0.14, 0x1e293b, wx, 0.88, -8.86);
+      createBox(0.08, 2.35, 0.14, 0x1e293b, wx - 2.4, 2.05, -8.86);
+      createBox(0.08, 2.35, 0.14, 0x1e293b, wx + 2.4, 2.05, -8.86);
+    });
 
-    const midWall = isDay ? 0xe2e8f0 : 0x334155;
+    // Jendela Samping Kiri & Kanan
+    [-4.5, 5.2].forEach((wz) => {
+      createBox(0.08, 2.2, 6.2, 0xffffff, -12.68, 2.0, wz, {
+        map: skylineTex,
+        emissive: isDay ? 0x38bdf8 : 0x1e3a8a,
+      });
+      createBox(0.08, 2.2, 6.2, 0xffffff, 12.68, 2.0, wz, {
+        map: skylineTex,
+        emissive: isDay ? 0x38bdf8 : 0x1e3a8a,
+      });
+    });
+
+    // Partisi Kaca Berbingkai Aluminium Hitam Antar Ruangan
+    const glassTint = isDay ? 0xbae6fd : 0x475569;
+    [
+      [-4.3, -5.0, 0.12, 2.7, 7.6],
+      [4.3, -5.0, 0.12, 2.7, 7.6],
+      [-6.2, 5.4, 0.12, 2.5, 8.8],
+      [0.2, 5.4, 0.12, 2.3, 8.8],
+      [6.2, 5.4, 0.12, 2.5, 8.8],
+    ].forEach(([gx, gz, gw, gh, gd]) => {
+      createBox(gw, gh, gd, glassTint, gx, gh / 2, gz, {
+        opacity: 0.32,
+        metalness: 0.4,
+        roughness: 0.1,
+      });
+      // Bingkai atas & bawah kaca
+      createBox(gw + 0.06, 0.08, gd, 0x1e293b, gx, gh, gz);
+      createBox(gw + 0.06, 0.08, gd, 0x1e293b, gx, 0.14, gz);
+    });
+
+    // Dinding Sekat Koridor Tengah
+    const midWall = isDay ? 0xf1f5f9 : 0x263248;
     createBox(9.5, 2.4, 0.22, midWall, -8.1, 1.2, 0.4);
     createBox(9.5, 2.4, 0.22, midWall, 8.1, 1.2, 0.4);
-
-    createBox(0.18, 2.5, 8.8, glassColor, -6.2, 1.25, 5.4, { opacity: 0.5 });
-    createBox(0.18, 2.2, 8.8, 0xfb923c, 0.2, 1.1, 5.4, { opacity: 0.45 });
-    createBox(0.18, 2.5, 8.8, glassColor, 6.2, 1.25, 5.4, { opacity: 0.5 });
-
-    // Sekat Sayap Belakang (Pantry & Musholla) dengan Koridor Tengah
     createBox(9.6, 2.1, 0.22, midWall, -7.8, 1.05, 10.1);
     createBox(9.6, 2.1, 0.22, midWall, 7.8, 1.05, 10.1);
-    createBox(0.22, 2.6, 4.8, 0x10b981, 0.4, 1.3, 12.6, { opacity: 0.55 });
+    createBox(0.22, 2.6, 4.8, 0x059669, 0.4, 1.3, 12.6, { opacity: 0.45 });
 
-    // Tanaman Hias Sudut & Koridor
+    // Tanaman Hias Monstera di Sudut Kantor
     [
       [-11.8, -0.5],
       [11.8, -0.5],
@@ -841,168 +1232,156 @@ export default function WebGL3DOfficePage() {
       [5.6, 1.2],
       [-12.0, 10.7],
       [12.0, 10.7],
-    ].forEach(([px, pz]) => {
-      createBox(0.55, 0.5, 0.55, 0xffffff, px, 0.35, pz);
-      createBox(0.75, 0.85, 0.75, 0x22c55e, px, 0.95, pz, { roughness: 0.8 });
-    });
+    ].forEach(([px, pz]) => buildIndoorPlant(px, pz));
 
-    // === ZONA 1: RUANG KAU & BRIEFING ===
-    createBox(7.8, 0.1, 7.2, isDay ? 0xfef3c7 : 0x451a03, -8.5, 0.14, -5.1, {
+    // === ZONA 1: EXECUTIVE COMMAND & BRIEFING (KAU) ===
+    createBox(7.8, 0.08, 7.2, 0xffffff, -8.5, 0.13, -5.1, {
+      map: warmLoungeWoodTex,
       zoneId: "kau",
     });
-    createBox(3.4, 0.9, 1.5, 0x78350f, -8.5, 0.5, -6.8, { zoneId: "kau" });
-    createBox(3.6, 0.14, 1.7, 0xb45309, -8.5, 0.98, -6.8, { zoneId: "kau" });
-    createBox(1.3, 1.4, 0.3, 0x1e293b, -8.5, 1.3, -7.8, { zoneId: "kau" });
-    createBox(4.2, 1.8, 0.15, 0xfbbf24, -8.5, 2.2, -8.65, {
+    // Dinding Kayu Aksentuasi + Logo KAU TOWER HQ
+    createBox(4.4, 2.4, 0.14, 0x451a03, -8.5, 1.5, -8.78, { zoneId: "kau" });
+    createBox(3.4, 0.85, 0.16, 0xffffff, -8.5, 2.1, -8.7, {
+      map: brandTex,
       emissive: 0xd97706,
       zoneId: "kau",
     });
+    buildWorkstation(-8.5, -6.5, 0, "#fbbf24", "KAU COMMAND HQ", "kau");
 
-    // === ZONA 2: RUANG KAMI (SERVER & DEV LAB) ===
-    createBox(7.8, 0.1, 7.2, isDay ? 0xe0f2fe : 0x083344, 0, 0.14, -5.1, {
+    // === ZONA 2: CORE SERVER & DEV LAB (KAMI) ===
+    createBox(7.8, 0.08, 7.2, 0xffffff, 0, 0.13, -5.1, {
+      map: oakWoodTex,
       zoneId: "kami",
     });
-    createBox(1.1, 2.7, 1.1, 0x0f172a, -2.6, 1.4, -7.6, { zoneId: "kami" });
-    createBox(1.1, 2.7, 1.1, 0x0f172a, 2.6, 1.4, -7.6, { zoneId: "kami" });
-    const serverLed1 = createBox(0.8, 0.15, 0.08, 0x22d3ee, -2.6, 2.1, -7.02, {
+    // Rak Server Kaca & LED
+    createBox(1.1, 2.7, 1.1, 0x0f172a, -2.7, 1.4, -7.6, { zoneId: "kami" });
+    createBox(1.1, 2.7, 1.1, 0x0f172a, 2.7, 1.4, -7.6, { zoneId: "kami" });
+    const serverLed1 = createBox(0.8, 0.14, 0.08, 0x22d3ee, -2.7, 2.1, -7.02, {
       emissive: 0x06b6d4,
     });
-    const serverLed2 = createBox(0.8, 0.15, 0.08, 0x34d399, 2.6, 2.1, -7.02, {
+    const serverLed2 = createBox(0.8, 0.14, 0.08, 0x34d399, 2.7, 2.1, -7.02, {
       emissive: 0x10b981,
     });
-    createBox(3.2, 0.85, 1.4, isDay ? 0xcbd5e1 : 0x1e293b, 0, 0.48, -6.7, {
-      zoneId: "kami",
-    });
-    createBox(2.2, 0.95, 0.12, 0x38bdf8, 0, 1.4, -7.1, {
-      emissive: 0x0284c7,
-      zoneId: "kami",
-    });
+    buildWorkstation(0, -6.5, 0, "#22d3ee", "KAU-CORE API & DB", "kami");
 
-    // === ZONA 3: STUDIO DIA (CREATIVE & ANIMATION) ===
-    createBox(7.8, 0.1, 7.2, isDay ? 0xfce7f3 : 0x500724, 8.5, 0.14, -5.1, {
+    // === ZONA 3: STUDIO ANIMASI & KREATIF (DIA) ===
+    createBox(7.8, 0.08, 7.2, 0xffffff, 8.5, 0.13, -5.1, {
+      map: oakWoodTex,
       zoneId: "dia",
     });
-    createBox(3.0, 0.85, 1.4, isDay ? 0xfbcfe8 : 0x831843, 8.5, 0.48, -6.7, {
+    buildWorkstation(8.5, -6.5, 0, "#f472b6", "STUDIO RENDER 9:16", "dia");
+    // Backdrop Green Screen Studio Nyata + Ring Light
+    createBox(2.8, 2.1, 0.12, 0x16a34a, 10.6, 1.15, -7.6, {
+      emissive: 0x15803d,
       zoneId: "dia",
     });
-    createBox(2.8, 1.7, 0.15, 0xf472b6, 8.5, 2.1, -8.65, {
-      emissive: 0xdb2777,
-      zoneId: "dia",
-    });
-    createBox(0.14, 2.1, 0.14, 0x94a3b8, 10.6, 1.1, -6.5);
-    const ringGeo = new THREE.TorusGeometry(0.45, 0.08, 12, 24);
+    createBox(0.1, 2.0, 0.1, 0x334155, 10.6, 1.05, -5.8);
+    const ringGeo = new THREE.TorusGeometry(0.42, 0.07, 12, 24);
     const ringMat = new THREE.MeshStandardMaterial({
-      color: 0xfdf2f8,
-      emissive: 0xf472b6,
-      emissiveIntensity: 0.9,
+      color: 0xffffff,
+      emissive: 0xfdf2f8,
+      emissiveIntensity: 0.95,
     });
     const ringMesh = new THREE.Mesh(ringGeo, ringMat);
-    ringMesh.position.set(10.6, 2.25, -6.5);
+    ringMesh.position.set(10.6, 2.15, -5.8);
     scene.add(ringMesh);
 
-    // === ZONA 4: RUANG KAMU (ADS WAR-ROOM) ===
-    createBox(5.8, 0.1, 8.2, isDay ? 0xd1fae5 : 0x064e3b, -9.5, 0.14, 5.5, {
+    // === ZONA 4: PERFORMANCE ADS WAR-ROOM (KAMU) ===
+    createBox(5.8, 0.08, 8.2, 0xffffff, -9.5, 0.13, 5.5, {
+      map: oakWoodTex,
       zoneId: "kamu",
     });
-    createBox(2.8, 0.85, 1.4, isDay ? 0xa7f3d0 : 0x065f46, -9.5, 0.48, 3.5, {
-      zoneId: "kamu",
+    buildWorkstation(-9.5, 3.6, 0, "#34d399", "FB PRO & ADS TRAFFIC", "kamu");
+
+    // === ZONA 5: SKY VIP LOUNGE & SOFA ===
+    createBox(5.6, 0.08, 8.2, 0xffffff, -3.0, 0.13, 5.5, {
+      map: warmLoungeWoodTex,
+      zoneId: "lounge",
     });
-    createBox(3.4, 1.7, 0.15, 0x34d399, -9.5, 2.0, 1.2, {
-      emissive: 0x059669,
-      zoneId: "kamu",
+    // Karpet Ruang Tamu Hangat
+    createBox(4.2, 0.04, 4.4, isDay ? 0xfef3c7 : 0x78350f, -3.0, 0.18, 4.4, {
+      zoneId: "lounge",
+    });
+    // Sofa Kulit L-Shape
+    createBox(3.6, 0.55, 1.05, 0x7c2d12, -3.0, 0.42, 2.8, { zoneId: "lounge" });
+    createBox(3.6, 0.65, 0.3, 0x5c1d0c, -3.0, 0.95, 2.42, { zoneId: "lounge" });
+    createBox(1.05, 0.55, 2.6, 0x7c2d12, -4.4, 0.42, 4.4, { zoneId: "lounge" });
+    // Meja Kopi & Mesin Espresso
+    createBox(1.7, 0.42, 1.0, 0xd97706, -2.6, 0.36, 4.5, { zoneId: "lounge" });
+    createBox(0.65, 0.6, 0.55, 0xe2e8f0, -2.6, 0.85, 4.5, {
+      metalness: 0.85,
+      zoneId: "lounge",
     });
 
-    // === ZONA 5: SKY VIP LOUNGE ===
-    createBox(5.6, 0.1, 8.2, isDay ? 0xffedd5 : 0x431407, -3.0, 0.14, 5.5, {
-      zoneId: "lounge",
-    });
-    createBox(3.8, 0.65, 1.1, 0x9a3412, -3.0, 0.38, 3.0, { zoneId: "lounge" });
-    createBox(3.8, 0.7, 0.35, 0x7c2d12, -3.0, 0.95, 2.62, {
-      zoneId: "lounge",
-    });
-    createBox(1.1, 0.65, 2.8, 0x9a3412, -4.6, 0.38, 4.7, { zoneId: "lounge" });
-    createBox(1.8, 0.45, 1.1, 0xd97706, -2.7, 0.28, 4.8, { zoneId: "lounge" });
-    createBox(0.7, 0.65, 0.6, 0xe2e8f0, -2.7, 0.82, 4.8, {
-      metalness: 0.8,
-      zoneId: "lounge",
-    });
-
-    // === ZONA 6: ARENA HIBURAN ===
-    createBox(5.4, 0.1, 8.2, isDay ? 0xf3e8ff : 0x3b0764, 3.2, 0.14, 5.5, {
+    // === ZONA 6: ARENA HIBURAN & BILIAR ===
+    createBox(5.4, 0.08, 8.2, 0xffffff, 3.2, 0.13, 5.5, {
+      map: warmLoungeWoodTex,
       zoneId: "fun",
     });
-    createBox(3.0, 0.75, 1.8, 0x78350f, 3.2, 0.42, 3.3, { zoneId: "fun" });
-    createBox(2.6, 0.1, 1.4, 0x16a34a, 3.2, 0.82, 3.3, {
-      emissive: 0x15803d,
+    createBox(3.0, 0.75, 1.8, 0x78350f, 3.2, 0.45, 3.3, { zoneId: "fun" });
+    createBox(2.6, 0.1, 1.4, 0x15803d, 3.2, 0.85, 3.3, {
+      emissive: 0x166534,
       zoneId: "fun",
     });
-    const ballWhite = createBox(0.14, 0.14, 0.14, 0xffffff, 2.6, 0.92, 3.3);
-    const ballRed = createBox(0.14, 0.14, 0.14, 0xef4444, 3.5, 0.92, 3.2);
-    const ballYellow = createBox(0.14, 0.14, 0.14, 0xfacc15, 3.65, 0.92, 3.4);
-    createBox(3.2, 1.6, 0.15, 0xd946ef, 3.2, 1.8, 1.1, {
-      emissive: 0xa21caf,
-      zoneId: "fun",
-    });
-    createBox(2.4, 0.25, 1.4, isDay ? 0xd8b4fe : 0x581c87, 3.2, 0.2, 8.5, {
+    const ballWhite = createBox(0.14, 0.14, 0.14, 0xffffff, 2.6, 0.95, 3.3);
+    const ballRed = createBox(0.14, 0.14, 0.14, 0xef4444, 3.5, 0.95, 3.2);
+    const ballYellow = createBox(0.14, 0.14, 0.14, 0xfacc15, 3.65, 0.95, 3.4);
+    createBox(3.2, 1.6, 0.12, 0x1e1b4b, 3.2, 1.8, 1.1, {
+      emissive: 0x7e22ce,
       zoneId: "fun",
     });
 
-    // === ZONA 7: RUANG SAYA (OBSERVATORY) ===
-    createBox(5.8, 0.1, 8.2, isDay ? 0xede9fe : 0x2e1065, 9.5, 0.14, 5.5, {
+    // === ZONA 7: DATA OBSERVATORY (SAYA) ===
+    createBox(5.8, 0.08, 8.2, 0xffffff, 9.5, 0.13, 5.5, {
+      map: oakWoodTex,
       zoneId: "saya",
     });
-    createBox(2.6, 0.85, 2.6, isDay ? 0xddd6fe : 0x4c1d95, 9.5, 0.48, 3.8, {
-      zoneId: "saya",
-    });
-    const holoGeo = new THREE.OctahedronGeometry(0.65, 0);
+    buildWorkstation(9.5, 3.8, 0, "#a78bfa", "CONVERSION ANALYTICS", "saya");
+    const holoGeo = new THREE.OctahedronGeometry(0.55, 0);
     const holoMat = new THREE.MeshStandardMaterial({
       color: 0xc4b5fd,
       emissive: 0x8b5cf6,
-      emissiveIntensity: 0.95,
+      emissiveIntensity: 0.9,
       wireframe: true,
     });
     const holoMesh = new THREE.Mesh(holoGeo, holoMat);
-    holoMesh.position.set(9.5, 1.8, 3.8);
+    holoMesh.position.set(9.5, 2.25, 3.5);
     scene.add(holoMesh);
 
-    // === ZONA 8 (BARU): PANTRY, KITCHENETTE & RUANG MAKAN ===
-    createBox(12.2, 0.1, 4.4, isDay ? 0xfef9c3 : 0x3f2e05, -6.3, 0.14, 12.6, {
+    // === ZONA 8: PANTRY, KITCHENETTE & RUANG MAKAN ===
+    createBox(12.2, 0.08, 4.4, 0xffffff, -6.3, 0.13, 12.6, {
+      map: ceramicTileTex,
       zoneId: "pantry",
     });
-    // Meja Pantry & Kitchenette
     createBox(5.2, 0.9, 1.1, isDay ? 0xf8fafc : 0x334155, -8.8, 0.5, 11.1, {
       zoneId: "pantry",
     });
-    createBox(5.4, 0.12, 1.25, 0xd97706, -8.8, 0.98, 11.1, {
+    createBox(5.4, 0.12, 1.25, 0xb45309, -8.8, 0.98, 11.1, {
       zoneId: "pantry",
     });
-    // Kulkas & Dispenser Galon
     createBox(1.1, 2.3, 1.0, 0xe2e8f0, -11.9, 1.2, 11.2, {
-      metalness: 0.6,
+      metalness: 0.65,
       zoneId: "pantry",
     });
     createBox(0.6, 1.1, 0.6, 0xffffff, -5.6, 0.6, 11.1, { zoneId: "pantry" });
     createBox(0.45, 0.65, 0.45, 0x38bdf8, -5.6, 1.45, 11.1, {
-      opacity: 0.75,
+      opacity: 0.78,
       zoneId: "pantry",
     });
-    // Meja Makan Panjang
-    createBox(4.4, 0.75, 1.4, 0x92400e, -7.2, 0.42, 13.3, {
+    createBox(4.4, 0.75, 1.4, 0x78350f, -7.2, 0.42, 13.3, {
       zoneId: "pantry",
     });
 
-    // === ZONA 9 (BARU): MUSHOLLA & RUANG IBADAH HENING ===
-    createBox(11.6, 0.1, 4.4, isDay ? 0xdcfce7 : 0x052e16, 6.4, 0.14, 12.6, {
+    // === ZONA 9: MUSHOLLA & RUANG IBADAH HENING ===
+    createBox(11.6, 0.08, 4.4, isDay ? 0xf0fdf4 : 0x052e16, 6.4, 0.13, 12.6, {
       zoneId: "musholla",
     });
-    // Karpet Sajadah Hijau Zamrud
-    createBox(8.6, 0.06, 3.2, 0x059669, 6.2, 0.2, 12.7, {
+    createBox(8.6, 0.06, 3.2, 0xffffff, 6.2, 0.19, 12.7, {
+      map: prayerCarpetTex,
+      zoneId: "musholla",
+    });
+    createBox(2.2, 2.2, 0.2, 0x059669, 11.9, 1.4, 12.6, {
       emissive: 0x047857,
-      zoneId: "musholla",
-    });
-    // Mihrab / Kaligrafi Dinding Kiblat & Rak Mukena/Sarung
-    createBox(2.2, 2.2, 0.2, 0x10b981, 11.9, 1.4, 12.6, {
-      emissive: 0x059669,
       zoneId: "musholla",
     });
     createBox(0.9, 1.6, 1.2, 0x78350f, 1.4, 0.85, 11.2, {
@@ -1027,19 +1406,21 @@ export default function WebGL3DOfficePage() {
     ];
     roomSigns.forEach((rs) => {
       const sign = makeNameBadgeSprite(rs.text, rs.color, isDay);
-      sign.scale.set(2.15, 0.54, 1);
+      sign.scale.set(2.05, 0.5, 1);
       sign.position.set(...rs.pos);
       scene.add(sign);
     });
 
-    // Karakter 3D dengan Artikulasi Lengan untuk Animasi Mengetik / Ngopi / Berjalan
+    // === KARAKTER MANUSIAWI BERBUSANA KERJA NYATA ===
     const characterGroups: Record<
       StaffId,
       {
         group: THREE.Group;
-        body: THREE.Mesh;
-        leftArm: THREE.Mesh;
-        rightArm: THREE.Mesh;
+        torso: THREE.Group;
+        leftLeg: THREE.Mesh;
+        rightLeg: THREE.Mesh;
+        leftArm: THREE.Group;
+        rightArm: THREE.Group;
         ring: THREE.Mesh;
         targetPos: THREE.Vector3;
       }
@@ -1047,9 +1428,11 @@ export default function WebGL3DOfficePage() {
       StaffId,
       {
         group: THREE.Group;
-        body: THREE.Mesh;
-        leftArm: THREE.Mesh;
-        rightArm: THREE.Mesh;
+        torso: THREE.Group;
+        leftLeg: THREE.Mesh;
+        rightLeg: THREE.Mesh;
+        leftArm: THREE.Group;
+        rightArm: THREE.Group;
         ring: THREE.Mesh;
         targetPos: THREE.Vector3;
       }
@@ -1061,71 +1444,139 @@ export default function WebGL3DOfficePage() {
       const group = new THREE.Group();
       group.userData = { staffId: st.id };
 
-      const bodyGeo = new THREE.CylinderGeometry(0.38, 0.48, 1.18, 16);
-      const bodyMat = new THREE.MeshStandardMaterial({
-        color: st.hexColor,
-        roughness: 0.4,
-        metalness: 0.2,
+      const pantsMat = new THREE.MeshStandardMaterial({
+        color: st.pantsColor,
+        roughness: 0.65,
       });
-      const body = new THREE.Mesh(bodyGeo, bodyMat);
-      body.position.y = 0.72;
-      body.castShadow = true;
-      body.userData = { staffId: st.id };
-      group.add(body);
-      staffHitMeshes.push(body);
-
-      // Lengan Kiri & Kanan (Untuk Animasi Mengetik, Ngopi, dan Mengayun saat Jalan)
-      const armGeo = new THREE.CapsuleGeometry(0.11, 0.48, 6, 10);
-      const armMat = new THREE.MeshStandardMaterial({
-        color: st.hexColor,
-        roughness: 0.45,
+      const shoeMat = new THREE.MeshStandardMaterial({
+        color: 0x090d16,
+        roughness: 0.35,
       });
-      const leftArm = new THREE.Mesh(armGeo, armMat);
-      leftArm.position.set(-0.5, 0.92, 0.08);
-      leftArm.castShadow = true;
-      group.add(leftArm);
-
-      const rightArm = new THREE.Mesh(armGeo, armMat);
-      rightArm.position.set(0.5, 0.92, 0.08);
-      rightArm.castShadow = true;
-      group.add(rightArm);
-
-      const headGeo = new THREE.SphereGeometry(0.36, 20, 20);
-      const headMat = new THREE.MeshStandardMaterial({
-        color: 0xfde68a,
+      const suitMat = new THREE.MeshStandardMaterial({
+        color: st.suitColor,
+        roughness: 0.48,
+      });
+      const shirtMat = new THREE.MeshStandardMaterial({
+        color: st.shirtColor,
         roughness: 0.5,
       });
-      const head = new THREE.Mesh(headGeo, headMat);
-      head.position.y = 1.64;
+      const skinMat = new THREE.MeshStandardMaterial({
+        color: st.skinColor,
+        roughness: 0.52,
+      });
+
+      // Kaki Kiri & Kanan + Sepatu Pantofel
+      const legGeo = new THREE.CapsuleGeometry(0.11, 0.46, 6, 10);
+      const leftLeg = new THREE.Mesh(legGeo, pantsMat);
+      leftLeg.position.set(-0.16, 0.42, 0);
+      leftLeg.castShadow = true;
+      group.add(leftLeg);
+
+      const rightLeg = new THREE.Mesh(legGeo, pantsMat);
+      rightLeg.position.set(0.16, 0.42, 0);
+      rightLeg.castShadow = true;
+      group.add(rightLeg);
+
+      const shoeGeo = new THREE.BoxGeometry(0.18, 0.1, 0.3);
+      const leftShoe = new THREE.Mesh(shoeGeo, shoeMat);
+      leftShoe.position.set(0, -0.28, 0.05);
+      leftLeg.add(leftShoe);
+
+      const rightShoe = new THREE.Mesh(shoeGeo, shoeMat);
+      rightShoe.position.set(0, -0.28, 0.05);
+      rightLeg.add(rightShoe);
+
+      // Badan (Jas/Blazer Kerja + Kemeja Dalam)
+      const torso = new THREE.Group();
+      torso.position.y = 1.05;
+      group.add(torso);
+
+      const jacket = new THREE.Mesh(
+        new THREE.BoxGeometry(0.56, 0.68, 0.32),
+        suitMat
+      );
+      jacket.castShadow = true;
+      jacket.userData = { staffId: st.id };
+      torso.add(jacket);
+      staffHitMeshes.push(jacket);
+
+      const shirtFront = new THREE.Mesh(
+        new THREE.BoxGeometry(0.2, 0.62, 0.34),
+        shirtMat
+      );
+      torso.add(shirtFront);
+
+      // Lengan Kiri & Kanan (Bahu Jas + Tangan)
+      function buildArm(sideX: number) {
+        const armPivot = new THREE.Group();
+        armPivot.position.set(sideX, 0.26, 0);
+        const sleeve = new THREE.Mesh(
+          new THREE.CapsuleGeometry(0.095, 0.42, 6, 10),
+          suitMat
+        );
+        sleeve.position.y = -0.22;
+        sleeve.castShadow = true;
+        armPivot.add(sleeve);
+
+        const hand = new THREE.Mesh(
+          new THREE.SphereGeometry(0.085, 10, 10),
+          skinMat
+        );
+        hand.position.y = -0.48;
+        armPivot.add(hand);
+        return armPivot;
+      }
+
+      const leftArm = buildArm(-0.37);
+      const rightArm = buildArm(0.37);
+      torso.add(leftArm);
+      torso.add(rightArm);
+
+      // Leher & Kepala Manusiawi + Rambut Bervolume
+      const neck = new THREE.Mesh(
+        new THREE.CylinderGeometry(0.1, 0.11, 0.14, 12),
+        skinMat
+      );
+      neck.position.y = 0.4;
+      torso.add(neck);
+
+      const head = new THREE.Mesh(
+        new THREE.SphereGeometry(0.26, 20, 20),
+        skinMat
+      );
+      head.position.y = 0.64;
       head.castShadow = true;
       head.userData = { staffId: st.id };
-      group.add(head);
+      torso.add(head);
       staffHitMeshes.push(head);
 
-      const hairGeo = new THREE.SphereGeometry(
-        0.37,
-        16,
-        12,
-        0,
-        Math.PI * 2,
-        0,
-        Math.PI * 0.55
+      const hair = new THREE.Mesh(
+        new THREE.SphereGeometry(
+          0.275,
+          18,
+          14,
+          0,
+          Math.PI * 2,
+          0,
+          Math.PI * 0.56
+        ),
+        new THREE.MeshStandardMaterial({ color: st.hairColor, roughness: 0.75 })
       );
-      const hairMat = new THREE.MeshStandardMaterial({ color: 0x1e1b4b });
-      const hair = new THREE.Mesh(hairGeo, hairMat);
-      hair.position.y = 1.67;
-      group.add(hair);
+      hair.position.y = 0.67;
+      hair.rotation.x = -0.15;
+      torso.add(hair);
 
-      const ringGeo = new THREE.RingGeometry(0.55, 0.8, 32);
+      // Penanda Lantai Tipis & Elegan
+      const ringGeo = new THREE.RingGeometry(0.46, 0.58, 32);
       const ringMat = new THREE.MeshBasicMaterial({
-        color: st.hexColor,
+        color: st.badgeHex,
         side: THREE.DoubleSide,
         transparent: true,
-        opacity: 0.88,
+        opacity: 0.72,
       });
       const ring = new THREE.Mesh(ringGeo, ringMat);
       ring.rotation.x = -Math.PI / 2;
-      ring.position.y = 0.16;
+      ring.position.y = 0.15;
       group.add(ring);
 
       const label = makeNameBadgeSprite(
@@ -1133,7 +1584,7 @@ export default function WebGL3DOfficePage() {
         st.badgeHex,
         isDay
       );
-      label.position.y = 2.48;
+      label.position.y = 2.42;
       group.add(label);
 
       group.position.set(st.workDeskPos[0], 0, st.workDeskPos[1]);
@@ -1141,7 +1592,9 @@ export default function WebGL3DOfficePage() {
 
       characterGroups[st.id] = {
         group,
-        body,
+        torso,
+        leftLeg,
+        rightLeg,
         leftArm,
         rightArm,
         ring,
@@ -1241,9 +1694,9 @@ export default function WebGL3DOfficePage() {
       frameId = requestAnimationFrame(animate);
       const elapsed = clock.getElapsedTime();
 
-      holoMesh.rotation.y = elapsed * 1.6;
-      holoMesh.position.y = 1.85 + Math.sin(elapsed * 2.5) * 0.16;
-      ringMesh.rotation.y = Math.sin(elapsed * 1.4) * 0.45;
+      holoMesh.rotation.y = elapsed * 1.4;
+      holoMesh.position.y = 2.25 + Math.sin(elapsed * 2.2) * 0.12;
+      ringMesh.rotation.y = Math.sin(elapsed * 1.2) * 0.35;
       serverLed1.visible = Math.floor(elapsed * 3) % 2 === 0;
       serverLed2.visible = Math.floor(elapsed * 2.3) % 2 === 0;
 
@@ -1261,17 +1714,19 @@ export default function WebGL3DOfficePage() {
         const isInteracting = st.id === focusedStaffId;
 
         if (isInteracting) {
-          entry.group.position.y = Math.abs(Math.sin(elapsed * 5.5)) * 0.14;
-          entry.body.rotation.z = Math.sin(elapsed * 5.5) * 0.05;
-          entry.leftArm.rotation.x = -0.35 + Math.sin(elapsed * 7) * 0.25;
-          entry.rightArm.rotation.x = -0.35 - Math.sin(elapsed * 7) * 0.25;
+          entry.group.position.y = 0;
+          entry.leftLeg.rotation.x = 0;
+          entry.rightLeg.rotation.x = 0;
+          entry.torso.rotation.z = Math.sin(elapsed * 3.5) * 0.03;
+          entry.leftArm.rotation.x = -0.35 + Math.sin(elapsed * 5) * 0.2;
+          entry.rightArm.rotation.x = -0.55 - Math.sin(elapsed * 5) * 0.25;
           const lookAngle = Math.atan2(
             camera.position.x - entry.group.position.x,
             camera.position.z - entry.group.position.z
           );
           entry.group.rotation.y +=
-            (lookAngle - entry.group.rotation.y) * 0.15;
-          entry.ring.scale.set(1.28, 1.28, 1);
+            (lookAngle - entry.group.rotation.y) * 0.14;
+          entry.ring.scale.set(1.22, 1.22, 1);
           return;
         }
 
@@ -1303,9 +1758,8 @@ export default function WebGL3DOfficePage() {
             Math.floor((elapsed + idx * 1.4) / 4.2) % st.funPatrol.length;
           [tx, tz] = st.funPatrol[step];
         } else {
-          // Mode Kerja Sungguhan: 60% duduk fokus mengetik di meja, 40% berdiri cek papan/server/studio
           const step =
-            Math.floor((elapsed + idx * 2.1) / 5.2) % st.workPatrol.length;
+            Math.floor((elapsed + idx * 2.1) / 5.6) % st.workPatrol.length;
           [tx, tz] = st.workPatrol[step];
         }
 
@@ -1315,61 +1769,68 @@ export default function WebGL3DOfficePage() {
         const dz = entry.targetPos.z - entry.group.position.z;
         const dist = Math.hypot(dx, dz);
 
-        entry.group.position.x += dx * 0.03;
-        entry.group.position.z += dz * 0.03;
+        entry.group.position.x += dx * 0.028;
+        entry.group.position.z += dz * 0.028;
 
         if (dist > 0.1) {
-          // Sedang berjalan menuju tujuan dengan ayunan lengan alami
-          entry.group.position.y = Math.abs(Math.sin(elapsed * 8.5 + idx)) * 0.14;
-          entry.body.rotation.z = Math.sin(elapsed * 8.5 + idx) * 0.07;
-          entry.leftArm.rotation.x = Math.sin(elapsed * 8.5 + idx) * 0.45;
-          entry.rightArm.rotation.x = -Math.sin(elapsed * 8.5 + idx) * 0.45;
+          // Langkah kaki manusiawi + ayunan lengan berlawanan
+          const stride = Math.sin(elapsed * 7.5 + idx);
+          entry.group.position.y = Math.abs(stride) * 0.05;
+          entry.leftLeg.rotation.x = stride * 0.48;
+          entry.rightLeg.rotation.x = -stride * 0.48;
+          entry.leftArm.rotation.x = -stride * 0.38;
+          entry.rightArm.rotation.x = stride * 0.38;
+          entry.torso.rotation.z = stride * 0.04;
           const targetAngle = Math.atan2(dx, dz);
           entry.group.rotation.y +=
             (targetAngle - entry.group.rotation.y) * 0.12;
         } else {
-          entry.body.rotation.z *= 0.85;
+          entry.leftLeg.rotation.x *= 0.82;
+          entry.rightLeg.rotation.x *= 0.82;
+          entry.torso.rotation.z *= 0.85;
+
           if (currentMode === "musholla" || (currentMode === "ishoma" && idx % 2 === 0)) {
-            // Sikap tenang bersedekap di Musholla
-            entry.group.position.y = -0.18 + Math.sin(elapsed * 1.6 + idx) * 0.02;
-            entry.group.rotation.y = Math.PI / 2; // Menghadap kiblat (timur/kanan)
-            entry.leftArm.rotation.x = -0.55;
-            entry.rightArm.rotation.x = -0.55;
+            entry.group.position.y = -0.14;
+            entry.group.rotation.y = Math.PI / 2;
+            entry.leftArm.rotation.x = -0.58;
+            entry.rightArm.rotation.x = -0.58;
           } else if (currentMode === "briefing") {
-            // Menghadap papan briefing Kau
-            entry.group.position.y = Math.sin(elapsed * 3.0 + idx) * 0.04;
+            entry.group.position.y = 0;
             entry.group.rotation.y =
-              st.id === "kau" ? 0.2 : Math.PI + Math.sin(elapsed * 1.5 + idx) * 0.18;
-            entry.leftArm.rotation.x = -0.25 + Math.sin(elapsed * 3 + idx) * 0.12;
-            entry.rightArm.rotation.x = -0.25 - Math.sin(elapsed * 3 + idx) * 0.12;
+              st.id === "kau" ? 0.2 : Math.PI + Math.sin(elapsed * 1.3 + idx) * 0.15;
+            entry.leftArm.rotation.x = -0.2 + Math.sin(elapsed * 2.5 + idx) * 0.1;
+            entry.rightArm.rotation.x = -0.45 - Math.sin(elapsed * 2.5 + idx) * 0.18;
           } else if (currentMode === "pantry" || currentMode === "lounge" || currentMode === "ishoma") {
-            // Mengangkat cangkir kopi / ngobrol santai
-            entry.group.position.y = Math.sin(elapsed * 2.8 + idx) * 0.05;
-            entry.group.rotation.y = Math.sin(elapsed * 1.4 + idx) * 0.5;
-            entry.rightArm.rotation.x = -0.75 + Math.sin(elapsed * 2.5 + idx) * 0.2;
-            entry.leftArm.rotation.x = -0.15;
+            entry.group.position.y = 0;
+            entry.group.rotation.y = Math.sin(elapsed * 1.2 + idx) * 0.45;
+            entry.rightArm.rotation.x = -0.78 + Math.sin(elapsed * 2.2 + idx) * 0.18;
+            entry.leftArm.rotation.x = -0.12;
           } else if (currentMode === "fun") {
-            entry.group.position.y =
-              Math.abs(Math.sin(elapsed * 4.5 + idx)) * 0.24;
-            entry.group.rotation.y = Math.sin(elapsed * 2.5 + idx) * 0.45;
-            entry.leftArm.rotation.x = Math.sin(elapsed * 5 + idx) * 0.4;
-            entry.rightArm.rotation.x = -Math.sin(elapsed * 5 + idx) * 0.4;
+            entry.group.position.y = Math.abs(Math.sin(elapsed * 3.8 + idx)) * 0.1;
+            entry.group.rotation.y = Math.sin(elapsed * 2.0 + idx) * 0.4;
+            entry.leftArm.rotation.x = Math.sin(elapsed * 4 + idx) * 0.35;
+            entry.rightArm.rotation.x = -Math.sin(elapsed * 4 + idx) * 0.35;
           } else {
-            // Fokus kerja di meja: posisi duduk sedikit rendah + jari/lengan mengetik cepat
-            entry.group.position.y = -0.12 + Math.sin(elapsed * 3.2 + idx) * 0.03;
-            entry.group.rotation.y =
-              st.id === "kamu" || st.id === "saya"
-                ? Math.PI
-                : Math.PI + Math.sin(elapsed * 1.2 + idx) * 0.12;
-            entry.leftArm.rotation.x = -0.72 + Math.sin(elapsed * 16 + idx) * 0.12;
-            entry.rightArm.rotation.x = -0.72 - Math.sin(elapsed * 16 + idx) * 0.12;
+            // Duduk mengetik fokus menghadap dual-monitor
+            entry.group.position.y = -0.16;
+            entry.leftLeg.rotation.x = -1.15;
+            entry.rightLeg.rotation.x = -1.15;
+            entry.group.rotation.y = Math.PI;
+            entry.leftArm.rotation.x = -0.82 + Math.sin(elapsed * 15 + idx) * 0.1;
+            entry.rightArm.rotation.x = -0.82 - Math.sin(elapsed * 15 + idx) * 0.1;
           }
         }
 
         entry.ring.scale.set(0.95, 0.95, 1);
       });
 
-      if (desiredCamPosRef.current && desiredTargetRef.current) {
+      if (cinematicTourRef.current) {
+        const angle = elapsed * 0.22;
+        camera.position.x = Math.sin(angle) * 21.5;
+        camera.position.z = 2.8 + Math.cos(angle) * 21.5;
+        camera.position.y = 14.5 + Math.sin(elapsed * 0.35) * 2.5;
+        controls.target.set(0, 1.0, 2.8);
+      } else if (desiredCamPosRef.current && desiredTargetRef.current) {
         camera.position.lerp(desiredCamPosRef.current, 0.075);
         controls.target.lerp(desiredTargetRef.current, 0.075);
         if (camera.position.distanceTo(desiredCamPosRef.current) < 0.2) {
@@ -1383,7 +1844,7 @@ export default function WebGL3DOfficePage() {
 
       if (focusedStaffId && characterGroups[focusedStaffId] && container) {
         const g = characterGroups[focusedStaffId].group;
-        headWorldVec.set(g.position.x, g.position.y + 2.85, g.position.z);
+        headWorldVec.set(g.position.x, g.position.y + 2.75, g.position.z);
         headWorldVec.project(camera);
 
         const cw = container.clientWidth;
@@ -1591,7 +2052,6 @@ export default function WebGL3DOfficePage() {
               {isDay ? "☀️ Gedung Cerah" : "🌙 Gedung Malam"}
             </button>
 
-            {/* Dropdown Jadwal / Aktivitas Kantor Sungguhan */}
             <select
               value={mode}
               onChange={(e) => {
@@ -1618,16 +2078,17 @@ export default function WebGL3DOfficePage() {
             </select>
 
             <button
-                type="button"
-                onClick={() => setShowJuknisModal(true)}
-                className="rounded-xl border border-emerald-500/50 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/25"
-              >
-                📜 Buku Juknis &amp; SOP
-              </button>
-              <a
+              type="button"
+              onClick={() => setShowJuknisModal(true)}
+              className="rounded-xl border border-emerald-500/50 bg-emerald-500/15 px-3 py-1.5 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/25"
+            >
+              📜 Buku Juknis &amp; SOP
+            </button>
+            <a
               href="/products"
               className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-amber-400/50"
-            >Control Center
+            >
+              Control Center
             </a>
             <a
               href="/"
@@ -1655,8 +2116,8 @@ export default function WebGL3DOfficePage() {
           </div>
         </div>
       )}
+
       <div className="mx-auto grid max-w-7xl gap-6 px-4 py-5 sm:px-6 lg:grid-cols-12">
-        {/* KIRI: DUNIA 3D INTERAKTIF */}
         <section className="space-y-3 lg:col-span-7">
           <div className="relative h-[600px] w-full overflow-hidden rounded-3xl border border-amber-500/25 bg-[#040712] shadow-2xl">
             <div className="absolute left-3.5 top-3.5 z-20 flex flex-wrap items-center gap-2 rounded-2xl border border-slate-800/90 bg-slate-950/85 px-3 py-1.5 text-[11px] backdrop-blur">
@@ -1667,8 +2128,27 @@ export default function WebGL3DOfficePage() {
               >
                 🏢 Seluruh Gedung
               </button>
-              <span className="text-slate-300">
-                Klik Ruangan / Fasilitas • Sentuh Anggota untuk Obrolan
+              <button
+                type="button"
+                onClick={() => {
+                  const next = !isCinematicTour;
+                  setIsCinematicTour(next);
+                  setActiveZoneLabel(
+                    next
+                      ? "🎥 Tur Sinematik Keliling KAU Tower"
+                      : "🏢 Seluruh Gedung KAU Tower (9 Zona Lengkap)"
+                  );
+                }}
+                className={`rounded-lg border px-2.5 py-1 font-semibold transition ${
+                  isCinematicTour
+                    ? "border-emerald-400 bg-emerald-500/20 text-emerald-200"
+                    : "border-slate-700 bg-slate-900 text-slate-200 hover:border-amber-400/50"
+                }`}
+              >
+                {isCinematicTour ? "⏹️ Stop Tur" : "🎥 Tur Sinematik"}
+              </button>
+              <span className="hidden text-slate-300 sm:inline">
+                Klik Ruangan • Sentuh Anggota untuk Obrolan
               </span>
             </div>
 
@@ -1677,7 +2157,6 @@ export default function WebGL3DOfficePage() {
               <p className="text-slate-400">Seret 360° • Scroll Zoom</p>
             </div>
 
-            {/* BALON OBROLAN INTERAKTIF MENGAMBANG DI ATAS KEPALA KARAKTER */}
             {activeBubbleStaff && bubbleScreenPos.visible && (
               <div
                 style={{
@@ -1811,7 +2290,6 @@ export default function WebGL3DOfficePage() {
             <div ref={mountRef} className="h-full w-full" />
           </div>
 
-          {/* Papan Absensi & Status Aktivitas Tim Real-Time */}
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-5">
             {STAFF_3D.map((st, idx) => (
               <button
@@ -1834,7 +2312,6 @@ export default function WebGL3DOfficePage() {
           </div>
         </section>
 
-        {/* KANAN: PUSAT KOMANDO DENGAN RUANG CHAT TERPISAH PER PILIHAN & TOMBOL SALIN PER DIVISI */}
         <section className="flex h-[680px] flex-col overflow-hidden rounded-3xl border border-amber-500/25 bg-slate-900/80 shadow-2xl lg:col-span-5">
           <div className="border-b border-slate-800 bg-slate-950/85 p-4">
             <div className="flex items-start justify-between gap-2">
@@ -1859,7 +2336,6 @@ export default function WebGL3DOfficePage() {
               )}
             </div>
 
-            {/* Tab Ruang Chat Terpisah per Pilihan Target */}
             <div className="mt-2.5 grid grid-cols-3 gap-1 rounded-xl border border-slate-800 bg-slate-900 p-1 text-[11px]">
               <button
                 type="button"
@@ -1911,7 +2387,6 @@ export default function WebGL3DOfficePage() {
               </button>
             </div>
 
-            {/* Tombol Perintah Cepat sesuai Ruang Tab yang Sedang Dibuka */}
             <div className="mt-2.5 flex flex-wrap gap-1.5">
               {missionTrack === "fbpro" && (
                 <>
@@ -2008,7 +2483,6 @@ export default function WebGL3DOfficePage() {
             </div>
           </div>
 
-          {/* Daftar Laporan & Jawaban Terpisah Sesuai Tab yang Aktif */}
           <div className="flex-1 space-y-4 overflow-y-auto p-4">
             {isTrackLoading && (
               <div className="rounded-2xl border border-amber-400/30 bg-amber-500/10 p-3.5 text-xs text-amber-200">
@@ -2115,7 +2589,6 @@ export default function WebGL3DOfficePage() {
             )}
           </div>
 
-          {/* Input Perintah */}
           <form
             onSubmit={(e) => {
               e.preventDefault();
@@ -2148,207 +2621,206 @@ export default function WebGL3DOfficePage() {
           </form>
         </section>
       </div>
-            {showJuknisModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-            <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-amber-500/35 bg-slate-950 text-slate-100 shadow-2xl">
-              <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-6 py-4">
-                <div>
-                  <span className="inline-flex rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
-                    TATA KELOLA RESMI KAU TOWER
-                  </span>
-                  <h2 className="mt-1 text-lg font-bold text-white">
-                    📜 Buku Juknis, Jadwal WIB, Kewajiban &amp; Hak Tim
-                  </h2>
-                  <p className="text-xs text-slate-400">
-                    Agenda aktif saat ini: <strong className="text-emerald-300">{schedule.label}</strong> ({schedule.timeText})
-                  </p>
+
+      {showJuknisModal && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="flex max-h-[90vh] w-full max-w-4xl flex-col overflow-hidden rounded-3xl border border-amber-500/35 bg-slate-950 text-slate-100 shadow-2xl">
+            <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800 px-6 py-4">
+              <div>
+                <span className="inline-flex rounded-full bg-amber-500/15 px-2.5 py-0.5 text-[11px] font-bold text-amber-300">
+                  TATA KELOLA RESMI KAU TOWER
+                </span>
+                <h2 className="mt-1 text-lg font-bold text-white">
+                  📜 Buku Juknis, Jadwal WIB, Kewajiban &amp; Hak Tim
+                </h2>
+                <p className="text-xs text-slate-400">
+                  Agenda aktif saat ini: <strong className="text-emerald-300">{schedule.label}</strong> ({schedule.timeText})
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setShowJuknisModal(false)}
+                className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800"
+              >
+                ✕ Tutup
+              </button>
+            </div>
+
+            <div className="flex gap-2 border-b border-slate-800 bg-slate-900/70 px-6 py-2.5 text-xs">
+              <button
+                type="button"
+                onClick={() => setJuknisTab("roles")}
+                className={`rounded-xl px-3.5 py-1.5 font-bold transition ${
+                  juknisTab === "roles"
+                    ? "bg-amber-400 text-slate-950"
+                    : "text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                👥 Kewajiban, KPI &amp; Hak Anggota (5 Divisi)
+              </button>
+              <button
+                type="button"
+                onClick={() => setJuknisTab("timeline")}
+                className={`rounded-xl px-3.5 py-1.5 font-bold transition ${
+                  juknisTab === "timeline"
+                    ? "bg-amber-400 text-slate-950"
+                    : "text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                🕒 Jadwal Kegiatan &amp; Ibadah (04.30 – 22.30 WIB)
+              </button>
+              <button
+                type="button"
+                onClick={() => setJuknisTab("sop")}
+                className={`rounded-xl px-3.5 py-1.5 font-bold transition ${
+                  juknisTab === "sop"
+                    ? "bg-amber-400 text-slate-950"
+                    : "text-slate-300 hover:bg-slate-800"
+                }`}
+              >
+                ⚖️ 4 Pilar Aturan Utama
+              </button>
+            </div>
+
+            <div className="flex-1 overflow-y-auto p-6 space-y-4">
+              {juknisTab === "roles" && (
+                <div className="grid gap-4 md:grid-cols-2">
+                  {STAFF_JUKNIS_LIST.map((item) => {
+                    const stObj = STAFF_3D.find((s) => s.id === item.staffId);
+                    return (
+                      <div
+                        key={item.staffId}
+                        className="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 space-y-3"
+                      >
+                        <div className="flex items-start justify-between gap-2 border-b border-slate-800 pb-2.5">
+                          <div>
+                            <h3 className="text-sm font-bold text-white">
+                              {stObj?.accessory} {item.name} — {item.title}
+                            </h3>
+                            <p className="text-[11px] text-amber-300">
+                              Divisi {item.division} • “{item.motto}”
+                            </p>
+                          </div>
+                          {stObj && (
+                            <button
+                              type="button"
+                              onClick={() => {
+                                setShowJuknisModal(false);
+                                enterZoneDirectly(stObj.id);
+                                void handleBubbleChat(
+                                  stObj,
+                                  `Laporkan kepatuhan Juknis, progres KPI harian, dan tugasmu sekarang pada ${schedule.timeText} untuk MAS KU.`
+                                );
+                              }}
+                              className="shrink-0 rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-emerald-400"
+                            >
+                              ⚡ Audit Tugas
+                            </button>
+                          )}
+                        </div>
+
+                        <div>
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
+                            🎯 Target KPI Harian:
+                          </p>
+                          <ul className="mt-1 list-disc pl-4 text-xs text-slate-300 space-y-0.5">
+                            {item.dailyKpi.map((k, idx) => (
+                              <li key={idx}>{k}</li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <div>
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
+                            📌 Kewajiban Operasional:
+                          </p>
+                          <ul className="mt-1 list-disc pl-4 text-xs text-slate-300 space-y-0.5">
+                            {item.obligations.map((o, idx) => (
+                              <li key={idx}>{o}</li>
+                            ))}
+                          </ul>
+                        </div>
+
+                        <div>
+                          <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
+                            🛡️ Hak &amp; Fasilitas Kerja:
+                          </p>
+                          <ul className="mt-1 list-disc pl-4 text-xs text-slate-400 space-y-0.5">
+                            {item.rights.map((r, idx) => (
+                              <li key={idx}>{r}</li>
+                            ))}
+                          </ul>
+                        </div>
+                      </div>
+                    );
+                  })}
                 </div>
-                <button
-                  type="button"
-                  onClick={() => setShowJuknisModal(false)}
-                  className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-slate-800"
-                >
-                  ✕ Tutup
-                </button>
-              </div>
+              )}
 
-              <div className="flex gap-2 border-b border-slate-800 bg-slate-900/70 px-6 py-2.5 text-xs">
-                <button
-                  type="button"
-                  onClick={() => setJuknisTab("roles")}
-                  className={`rounded-xl px-3.5 py-1.5 font-bold transition ${
-                    juknisTab === "roles"
-                      ? "bg-amber-400 text-slate-950"
-                      : "text-slate-300 hover:bg-slate-800"
-                  }`}
-                >
-                  👥 Kewajiban, KPI &amp; Hak Anggota (5 Divisi)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setJuknisTab("timeline")}
-                  className={`rounded-xl px-3.5 py-1.5 font-bold transition ${
-                    juknisTab === "timeline"
-                      ? "bg-amber-400 text-slate-950"
-                      : "text-slate-300 hover:bg-slate-800"
-                  }`}
-                >
-                  🕒 Jadwal Kegiatan &amp; Ibadah (04.30 – 22.30 WIB)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setJuknisTab("sop")}
-                  className={`rounded-xl px-3.5 py-1.5 font-bold transition ${
-                    juknisTab === "sop"
-                      ? "bg-amber-400 text-slate-950"
-                      : "text-slate-300 hover:bg-slate-800"
-                  }`}
-                >
-                  ⚖️ 4 Pilar Aturan Utama
-                </button>
-              </div>
-
-              <div className="flex-1 overflow-y-auto p-6 space-y-4">
-                {juknisTab === "roles" && (
-                  <div className="grid gap-4 md:grid-cols-2">
-                    {STAFF_JUKNIS_LIST.map((item) => {
-                      const stObj = STAFF_3D.find((s) => s.id === item.staffId);
-                      return (
-                        <div
-                          key={item.staffId}
-                          className="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 space-y-3"
-                        >
-                          <div className="flex items-start justify-between gap-2 border-b border-slate-800 pb-2.5">
-                            <div>
-                              <h3 className="text-sm font-bold text-white">
-                                {stObj?.accessory} {item.name} — {item.title}
-                              </h3>
-                              <p className="text-[11px] text-amber-300">
-                                Divisi {item.division} • “{item.motto}”
-                              </p>
-                            </div>
-                            {stObj && (
-                              <button
-                                type="button"
-                                onClick={() => {
-                                  setShowJuknisModal(false);
-                                  enterZoneDirectly(stObj.id);
-                                  void handleBubbleChat(
-                                    stObj,
-                                    `Laporkan kepatuhan Juknis, progres KPI harian, dan tugasmu sekarang pada ${schedule.timeText} untuk MAS KU.`
-                                  );
-                                }}
-                                className="shrink-0 rounded-lg bg-emerald-500 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-emerald-400"
-                              >
-                                ⚡ Audit Tugas
-                              </button>
-                            )}
-                          </div>
-
-                          <div>
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-amber-300">
-                              🎯 Target KPI Harian:
-                            </p>
-                            <ul className="mt-1 list-disc pl-4 text-xs text-slate-300 space-y-0.5">
-                              {item.dailyKpi.map((k, idx) => (
-                                <li key={idx}>{k}</li>
-                              ))}
-                            </ul>
-                          </div>
-
-                          <div>
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-cyan-300">
-                              📌 Kewajiban Operasional:
-                            </p>
-                            <ul className="mt-1 list-disc pl-4 text-xs text-slate-300 space-y-0.5">
-                              {item.obligations.map((o, idx) => (
-                                <li key={idx}>{o}</li>
-                              ))}
-                            </ul>
-                          </div>
-
-                          <div>
-                            <p className="text-[11px] font-bold uppercase tracking-wider text-emerald-300">
-                              🛡️ Hak &amp; Fasilitas Kerja:
-                            </p>
-                            <ul className="mt-1 list-disc pl-4 text-xs text-slate-400 space-y-0.5">
-                              {item.rights.map((r, idx) => (
-                                <li key={idx}>{r}</li>
-                              ))}
-                            </ul>
-                          </div>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {juknisTab === "timeline" && (
-                  <div className="space-y-2.5">
-                    {DAILY_AGENDA_TIMELINE.map((slot, idx) => {
-                      const isCurrent = activeState === slot.modeKey;
-                      return (
-                        <div
-                          key={idx}
-                          className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 ${
-                            isCurrent
-                              ? "border-amber-400/60 bg-amber-500/10"
-                              : "border-slate-800 bg-slate-900/60"
-                          }`}
-                        >
-                          <div className="space-y-0.5">
-                            <div className="flex items-center gap-2">
-                              <span className="rounded-lg bg-slate-800 px-2.5 py-0.5 text-xs font-bold text-amber-300">
-                                {slot.timeRange}
-                              </span>
-                              <span className="text-xs font-bold text-white">
-                                {slot.title}
-                              </span>
-                            </div>
-                            <p className="text-xs text-slate-400">
-                              📍 {slot.location} — {slot.ruleNote}
-                            </p>
-                          </div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              setShowJuknisModal(false);
-                              setMode(slot.modeKey);
-                              if (slot.modeKey === "musholla") enterZoneDirectly("musholla");
-                              else if (slot.modeKey === "pantry") enterZoneDirectly("pantry");
-                              else if (slot.modeKey === "lounge") enterZoneDirectly("lounge");
-                              else if (slot.modeKey === "fun") enterZoneDirectly("fun");
-                              else if (slot.modeKey === "briefing") enterZoneDirectly("kau");
-                              else resetWholeBuilding();
-                            }}
-                            className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-amber-400/50"
-                          >
-                            Simulasikan Zona →
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-
-                {juknisTab === "sop" && (
-                  <div className="space-y-3">
-                    {KAU_TOWER_SOP_RULES.map((rule, idx) => (
+              {juknisTab === "timeline" && (
+                <div className="space-y-2.5">
+                  {DAILY_AGENDA_TIMELINE.map((slot, idx) => {
+                    const isCurrent = activeState === slot.modeKey;
+                    return (
                       <div
                         key={idx}
-                        className="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 text-xs leading-relaxed text-slate-200"
+                        className={`flex flex-wrap items-center justify-between gap-3 rounded-2xl border p-3.5 ${
+                          isCurrent
+                            ? "border-amber-400/60 bg-amber-500/10"
+                            : "border-slate-800 bg-slate-900/60"
+                        }`}
                       >
-                        {rule}
+                        <div className="space-y-0.5">
+                          <div className="flex items-center gap-2">
+                            <span className="rounded-lg bg-slate-800 px-2.5 py-0.5 text-xs font-bold text-amber-300">
+                              {slot.timeRange}
+                            </span>
+                            <span className="text-xs font-bold text-white">
+                              {slot.title}
+                            </span>
+                          </div>
+                          <p className="text-xs text-slate-400">
+                            📍 {slot.location} — {slot.ruleNote}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            setShowJuknisModal(false);
+                            setMode(slot.modeKey);
+                            if (slot.modeKey === "musholla") enterZoneDirectly("musholla");
+                            else if (slot.modeKey === "pantry") enterZoneDirectly("pantry");
+                            else if (slot.modeKey === "lounge") enterZoneDirectly("lounge");
+                            else if (slot.modeKey === "fun") enterZoneDirectly("fun");
+                            else if (slot.modeKey === "briefing") enterZoneDirectly("kau");
+                            else resetWholeBuilding();
+                          }}
+                          className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-1.5 text-[11px] font-semibold text-slate-200 hover:border-amber-400/50"
+                        >
+                          Simulasikan Zona →
+                        </button>
                       </div>
-                    ))}
-                  </div>
-                )}
-              </div>
+                    );
+                  })}
+                </div>
+              )}
+
+              {juknisTab === "sop" && (
+                <div className="space-y-3">
+                  {KAU_TOWER_SOP_RULES.map((rule, idx) => (
+                    <div
+                      key={idx}
+                      className="rounded-2xl border border-slate-800 bg-slate-900/75 p-4 text-xs leading-relaxed text-slate-200"
+                    >
+                      {rule}
+                    </div>
+                  ))}
+                </div>
+              )}
             </div>
           </div>
-        )}
-      </main>
+        </div>
+      )}
+    </main>
   );
 }
-
-

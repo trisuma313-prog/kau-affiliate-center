@@ -3,6 +3,7 @@
 import Link from "next/link";
 import { useEffect, useState } from "react";
 import { supabase } from "../../src/lib/supabase";
+import { ADMIN_WA_INTL, RAW_ADMIN_WA_LOCAL, buildWhatsAppUrl } from "../../src/lib/whatsappContact";
 
 const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.trim().toLowerCase();
 
@@ -107,7 +108,7 @@ export default function SewaPlatformPage() {
     }
   }
 
-  const ADMIN_WA = "6281234567890";
+  const ADMIN_WA = process.env.NEXT_PUBLIC_ADMIN_WA || ADMIN_WA_INTL;
 
   async function loadAdminControls() {
     const { data: codesData } = await supabase
@@ -229,7 +230,7 @@ export default function SewaPlatformPage() {
     setMessage(
       "Workspace berhasil dibuat! Mengarahkan ke WhatsApp untuk aktivasi paket..."
     );
-    window.open(`https://wa.me/${ADMIN_WA}?text=${waText}`, "_blank");
+    window.open(buildWhatsAppUrl(`Halo MAS KU (${RAW_ADMIN_WA_LOCAL}), saya ingin mengaktifkan sewa KAU Center & KAU Tower 3D:\n• Nama: ${ownerName.trim()}\n• Nama Kantor/Brand: ${brandName.trim()} (${slug})\n• Paket: ${selectedPlan.name} (${hargaText})\nMohon info rekening/QRIS aktivasi. Terima kasih!`, ADMIN_WA), "_blank");
   }
 
   return (

@@ -1,9 +1,10 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useMemo, useState } from "react";
 import ControlNav from "../../src/components/ControlNav";
 import AuthGuard from "../../src/components/AuthGuard";
 import { supabase } from "../../src/lib/supabase";
+import { ADMIN_WA_INTL, buildWhatsAppUrl } from "../../src/lib/whatsappContact";
 
 interface ReportProduct {
   id: number;

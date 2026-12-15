@@ -1614,7 +1614,7 @@ export default function AiStudioPage() {
                     : "text-amber-300 hover:bg-slate-900"
                 }`}
               >
-                ➕ Tambah Produk
+                + Tambah Produk Baru
               </button>
             </div>
           </div>
@@ -2473,17 +2473,6 @@ export default function AiStudioPage() {
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex flex-wrap items-center gap-2">
               <button
-                type="button"
-                onClick={() => setWorkMode("add")}
-                className={`rounded-xl px-4 py-2 text-xs font-bold transition ${
-                  false
-                    ? "bg-amber-400 text-slate-950 shadow"
-                    : "border border-amber-400/50 bg-amber-500/15 text-amber-300 hover:bg-amber-500/25"
-                }`}
-              >
-                ➕ Tambah Produk Baru
-              </button>
-                      <button
                         type="button"
                         onClick={() => setMediaMode("image")}
                         className={`rounded-xl px-3.5 py-1.5 text-xs font-semibold transition ${
@@ -2778,6 +2767,7 @@ export default function AiStudioPage() {
     </AuthGuard>
   );
 }
+
 
 
 

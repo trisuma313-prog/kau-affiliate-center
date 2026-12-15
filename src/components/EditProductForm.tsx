@@ -47,6 +47,54 @@ export default function EditProductForm() {
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const [name, setName] = useState("");
+  const [categoryOptions, setCategoryOptions] = useState<string[]>([
+    "Fashion & Aksesoris",
+    "Elektronik & Gadget",
+    "Rumah Tangga",
+    "Kecantikan & Perawatan",
+    "Otomotif",
+    "Edukasi & Digital",
+    "Makanan & Minuman",
+    "Umum",
+  ]);
+  const [customCategoryMode, setCustomCategoryMode] = useState(false);
+
+  useEffect(() => {
+    supabase
+      .from("categories")
+      .select("name")
+      .order("sort_order", { ascending: true })
+      .then(({ data }) => {
+        if (data && data.length > 0) {
+          const dbNames = data
+            .map((d: { name?: string }) => (d.name || "").trim())
+            .filter(Boolean);
+          setCategoryOptions((prev) => Array.from(new Set([...dbNames, ...prev])));
+        }
+      });
+  }, []);
+
+  function autoDetectCategoryText(productName: string): string {
+    const text = productName.trim().toLowerCase();
+    if (!text) return "Umum";
+    const map: { kw: string[]; target: string }[] = [
+      { kw: ["jas hujan", "baju", "kaos", "kemeja", "celana", "gamis", "hijab", "sepatu", "sandal", "tas", "dompet", "jaket", "hoodie"], target: "Fashion" },
+      { kw: ["powerbank", "charger", "kabel", "headset", "tws", "speaker", "lampu", "kipas", "hp", "holder", "tripod", "kamera", "smartwatch"], target: "Elektronik" },
+      { kw: ["pel", "rak", "sapu", "dapur", "wajan", "panci", "botol", "tumbler", "sprei", "bantal", "selimut", "gorden", "handuk", "toples"], target: "Rumah Tangga" },
+      { kw: ["serum", "sunscreen", "facial", "moisturizer", "toner", "lipstik", "parfum", "shampoo", "lotion", "skincare", "sabun"], target: "Kecantikan" },
+      { kw: ["helm", "motor", "mobil", "oli", "spion", "karburator", "ban", "anti embun", "pengkilap"], target: "Otomotif" },
+      { kw: ["e-book", "ebook", "printable", "buku", "paud", "tk", "anak", "mainan", "edukasi"], target: "Edukasi" },
+      { kw: ["kopi", "teh", "madu", "susu", "snack", "keripik", "bumbu", "makanan", "minuman"], target: "Makanan" },
+    ];
+    for (const item of map) {
+      if (item.kw.some((k) => text.includes(k))) {
+        const hit = categoryOptions.find((c) => c.toLowerCase().includes(item.target.toLowerCase()));
+        if (hit) return hit;
+      }
+    }
+    return categoryOptions.find((c) => c.toLowerCase().includes("umum")) || categoryOptions[0] || "Umum";
+  }
+
   const [category, setCategory] = useState("");
   const [marketplace, setMarketplace] = useState("Shopee");
   const [priceInput, setPriceInput] = useState("");

@@ -450,15 +450,15 @@ export default function NewProductPage() {
 
               <div className="space-y-1.5">
                 <label className={labelClass}>Marketplace / Platform</label>
-                <select
+                <select style={{ colorScheme: "dark" }}
                   value={marketplace}
                   onChange={(e) => setMarketplace(e.target.value)}
                   className={inputClass}
                 >
-                  <option value="Shopee">Shopee</option>
-                  <option value="TikTok Shop">TikTok Shop</option>
-                  <option value="Tokopedia">Tokopedia</option>
-                  <option value="Lainnya">Lainnya</option>
+                  <option className="bg-slate-900 text-slate-100" value="Shopee">Shopee</option>
+                  <option className="bg-slate-900 text-slate-100" value="TikTok Shop">TikTok Shop</option>
+                  <option className="bg-slate-900 text-slate-100" value="Tokopedia">Tokopedia</option>
+                  <option className="bg-slate-900 text-slate-100" value="Lainnya">Lainnya</option>
                 </select>
               </div>
             </div>
@@ -632,14 +632,14 @@ export default function NewProductPage() {
 
               <div className="space-y-1.5">
                 <label className={labelClass}>Potensi Laris / Permintaan</label>
-                <select
+                <select style={{ colorScheme: "dark" }}
                   value={demandLevel}
                   onChange={(e) => setDemandLevel(e.target.value)}
                   className={inputClass}
                 >
-                  <option value="high">Tinggi (Produk Laris / Viral)</option>
-                  <option value="medium">Sedang (Kebutuhan Harian Stabil)</option>
-                  <option value="low">Riset Awal (Perlu Uji Pasar)</option>
+                  <option className="bg-slate-900 text-slate-100" value="high">Tinggi (Produk Laris / Viral)</option>
+                  <option className="bg-slate-900 text-slate-100" value="medium">Sedang (Kebutuhan Harian Stabil)</option>
+                  <option className="bg-slate-900 text-slate-100" value="low">Riset Awal (Perlu Uji Pasar)</option>
                 </select>
               </div>
             </div>
@@ -657,13 +657,13 @@ export default function NewProductPage() {
 
             <div className="space-y-1.5">
               <label className={labelClass}>Status Produk</label>
-              <select
+              <select style={{ colorScheme: "dark" }}
                 value={status}
                 onChange={(e) => setStatus(e.target.value)}
                 className="w-full sm:w-56 rounded-xl px-3.5 py-2.5 bg-slate-950/90 border border-slate-800 text-sm text-slate-100 focus:outline-none focus:border-amber-500/70 transition-colors"
               >
-                <option value="active">active (Tampil di Etalase)</option>
-                <option value="inactive">inactive (Disembunyikan)</option>
+                <option className="bg-slate-900 text-slate-100" value="active">active (Tampil di Etalase)</option>
+                <option className="bg-slate-900 text-slate-100" value="inactive">inactive (Disembunyikan)</option>
               </select>
             </div>
 

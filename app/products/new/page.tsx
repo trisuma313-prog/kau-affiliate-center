@@ -45,6 +45,8 @@ export default function NewProductPage() {
 
   const [name, setName] = useState("");
   const [categoryManuallySet, setCategoryManuallySet] = useState(false);
+  const [catDropdownOpen, setCatDropdownOpen] = useState(false);
+  const [mpDropdownOpen, setMpDropdownOpen] = useState(false);
 
   function detectCategoryIdFromName(productName: string, list: Category[]): string {
     const text = productName.trim().toLowerCase();
@@ -421,44 +423,103 @@ export default function NewProductPage() {
               />
             </div>
 
-            <div className="grid sm:grid-cols-2 gap-4">
-              <div className="space-y-1.5">
+                        <div className="grid sm:grid-cols-2 gap-4">
+              <div className="relative space-y-1.5">
                 <label className={labelClass}>Kategori</label>
-                <select
-                  value={categoryId}
-                  onChange={(e) => {
-                    setCategoryManuallySet(true);
-                    setCategoryId(e.target.value);
+                <button
+                  type="button"
+                  onClick={() => {
+                    setCatDropdownOpen((v) => !v);
+                    setMpDropdownOpen(false);
                   }}
-                  style={{ colorScheme: "dark" }}
-                  className={`${inputClass} bg-slate-900 text-slate-100`}
+                  className={`${inputClass} flex items-center justify-between text-left`}
                 >
-                  <option value="" className="bg-slate-900 text-slate-100">
-                    {categories.length > 0 ? "Otomatis / Pilih Kategori..." : "Memuat kategori..."}
-                  </option>
-                  {categories.map((c) => (
-                    <option key={c.id} value={String(c.id)} className="bg-slate-900 text-slate-100">
-                      {c.name}
-                    </option>
-                  ))}
-                </select>
+                  <span className="truncate font-medium">
+                    {categories.find((c) => String(c.id) === String(categoryId))?.name ||
+                      (categories.length > 0 ? "Otomatis / Pilih Kategori..." : "Memuat kategori...")}
+                  </span>
+                  <span className="ml-2 text-xs text-slate-400">{catDropdownOpen ? "▲" : "▼"}</span>
+                </button>
+
+                {catDropdownOpen && (
+                  <div className="absolute left-0 right-0 z-50 mt-1 max-h-64 overflow-y-auto rounded-xl border border-slate-300 bg-white py-1 shadow-2xl">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setCategoryManuallySet(false);
+                        setCategoryId("");
+                        setCatDropdownOpen(false);
+                      }}
+                      className="flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm font-medium text-slate-700 hover:bg-amber-50"
+                    >
+                      <span>Otomatis / Pilih Kategori...</span>
+                      {!categoryId && <span className="text-amber-600 font-bold">✓</span>}
+                    </button>
+                    {categories.map((c) => {
+                      const active = String(c.id) === String(categoryId);
+                      return (
+                        <button
+                          key={c.id}
+                          type="button"
+                          onClick={() => {
+                            setCategoryManuallySet(true);
+                            setCategoryId(String(c.id));
+                            setCatDropdownOpen(false);
+                          }}
+                          className={`flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm font-semibold transition ${
+                            active
+                              ? "bg-amber-400 text-slate-950"
+                              : "text-slate-900 hover:bg-slate-100"
+                          }`}
+                        >
+                          <span>{c.name}</span>
+                          {active && <span>✓</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
 
-              <div className="space-y-1.5">
+              <div className="relative space-y-1.5">
                 <label className={labelClass}>Marketplace / Platform</label>
-                <select
-                  value={marketplace}
-                  onChange={(e) => setMarketplace(e.target.value)}
-                  style={{ colorScheme: "dark" }}
-                  className={`${inputClass} bg-slate-900 text-slate-100`}
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMpDropdownOpen((v) => !v);
+                    setCatDropdownOpen(false);
+                  }}
+                  className={`${inputClass} flex items-center justify-between text-left`}
                 >
-                  <option value="Shopee" className="bg-slate-900 text-slate-100">Shopee</option>
-                  <option value="TikTok Shop" className="bg-slate-900 text-slate-100">TikTok Shop</option>
-                  <option value="Tokopedia" className="bg-slate-900 text-slate-100">Tokopedia</option>
-                  <option value="Lazada" className="bg-slate-900 text-slate-100">Lazada</option>
-                  <option value="Lynk.id" className="bg-slate-900 text-slate-100">Lynk.id</option>
-                  <option value="Lainnya" className="bg-slate-900 text-slate-100">Lainnya</option>
-                </select>
+                  <span className="truncate font-medium">{marketplace || "Shopee"}</span>
+                  <span className="ml-2 text-xs text-slate-400">{mpDropdownOpen ? "▲" : "▼"}</span>
+                </button>
+
+                {mpDropdownOpen && (
+                  <div className="absolute left-0 right-0 z-50 mt-1 max-h-64 overflow-y-auto rounded-xl border border-slate-300 bg-white py-1 shadow-2xl">
+                    {["Shopee", "TikTok Shop", "Tokopedia", "Lazada", "Lynk.id", "Lainnya"].map((mp) => {
+                      const active = marketplace === mp;
+                      return (
+                        <button
+                          key={mp}
+                          type="button"
+                          onClick={() => {
+                            setMarketplace(mp);
+                            setMpDropdownOpen(false);
+                          }}
+                          className={`flex w-full items-center justify-between px-3.5 py-2.5 text-left text-sm font-semibold transition ${
+                            active
+                              ? "bg-amber-400 text-slate-950"
+                              : "text-slate-900 hover:bg-slate-100"
+                          }`}
+                        >
+                          <span>{mp}</span>
+                          {active && <span>✓</span>}
+                        </button>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
 

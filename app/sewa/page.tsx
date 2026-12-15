@@ -51,6 +51,29 @@ export default function SewaPlatformPage() {
   const [newLabel, setNewLabel] = useState("Akses VIP Keluarga");
   const [newMaxUses, setNewMaxUses] = useState("5");
   const [adminMsg, setAdminMsg] = useState<string | null>(null);
+  const [newPasswordInput, setNewPasswordInput] = useState("");
+  const [changingPass, setChangingPass] = useState(false);
+  const [passMsg, setPassMsg] = useState<{ ok: boolean; text: string } | null>(null);
+
+  async function handleChangePassword(e: React.FormEvent) {
+    e.preventDefault();
+    if (newPasswordInput.trim().length < 6) {
+      setPassMsg({ ok: false, text: "Password baru minimal 6 karakter." });
+      return;
+    }
+    setChangingPass(true);
+    setPassMsg(null);
+    const { error } = await supabase.auth.updateUser({
+      password: newPasswordInput.trim(),
+    });
+    setChangingPass(false);
+    if (error) {
+      setPassMsg({ ok: false, text: `Gagal mengubah password: ${error.message}` });
+      return;
+    }
+    setNewPasswordInput("");
+    setPassMsg({ ok: true, text: "Password berhasil diubah! Gunakan password baru ini saat login berikutnya." });
+  }
   const [guestVipCode, setGuestVipCode] = useState("");
   const [guestRedeeming, setGuestRedeeming] = useState(false);
   const [guestVipMsg, setGuestVipMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -227,6 +250,37 @@ export default function SewaPlatformPage() {
       </div>
 
       <div className="mx-auto max-w-5xl space-y-8">
+        <section className="rounded-3xl border border-slate-800 bg-slate-900/90 p-5 shadow-lg space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-white">
+              🔑 Ubah Password Akun Login
+            </h2>
+            <span className="text-[11px] text-slate-400">Minimal 6 karakter</span>
+          </div>
+          <form onSubmit={handleChangePassword} className="flex flex-wrap gap-2">
+            <input
+              type="password"
+              minLength={6}
+              required
+              value={newPasswordInput}
+              onChange={(e) => setNewPasswordInput(e.target.value)}
+              placeholder="Ketik password baru Anda..."
+              className="min-w-[220px] flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs text-white focus:border-amber-400 focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={changingPass || newPasswordInput.trim().length < 6}
+              className="rounded-xl bg-amber-400 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300 disabled:opacity-50"
+            >
+              {changingPass ? "Menyimpan..." : "Simpan Password Baru"}
+            </button>
+          </form>
+          {passMsg && (
+            <p className={`text-xs font-medium ${passMsg.ok ? "text-emerald-300" : "text-rose-300"}`}>
+              {passMsg.text}
+            </p>
+          )}
+        </section>
         {isOwnerAdmin && (
           <section className="rounded-3xl border border-emerald-500/40 bg-slate-900/95 p-6 shadow-2xl space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">

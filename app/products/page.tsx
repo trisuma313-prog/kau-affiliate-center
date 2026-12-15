@@ -107,6 +107,7 @@ export default function ProductsPage() {
       void supabase.removeChannel(channel);
     };
   }, []);
+
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -118,6 +119,7 @@ export default function ProductsPage() {
   const [sort, setSort] = useState("newest");
   const [source, setSource] = useState("wa");
   const [deletingId, setDeletingId] = useState<number | null>(null);
+  const [selectedIds, setSelectedIds] = useState<number[]>([]);
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -147,13 +149,68 @@ export default function ProductsPage() {
     setTimeout(() => setNotice(null), 2600);
   }
 
+  function toggleSelectProduct(id: number) {
+    setSelectedIds((prev) =>
+      prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
+    );
+  }
+
+  function toggleSelectAllVisible() {
+    const visibleIds = visible.map((p) => p.id);
+    const allSelected =
+      visibleIds.length > 0 && visibleIds.every((id) => selectedIds.includes(id));
+    if (allSelected) {
+      setSelectedIds((prev) => prev.filter((id) => !visibleIds.includes(id)));
+    } else {
+      setSelectedIds((prev) => Array.from(new Set([...prev, ...visibleIds])));
+    }
+  }
+
+  async function copyMultiSelected(mode: "package" | "links") {
+    const chosen = products.filter((p) => selectedIds.includes(p.id));
+    if (chosen.length === 0) return;
+
+    const origin =
+      typeof window !== "undefined"
+        ? window.location.origin
+        : "https://kau-affiliate-center.vercel.app";
+    const srcParam = encodeURIComponent(source || "wa");
+
+    const lines = chosen.map((p, idx) => {
+      const trackedUrl = `${origin}/go/${p.id}?src=${srcParam}`;
+      if (mode === "links") {
+        return `${idx + 1}. ${p.name}\n${trackedUrl}`;
+      }
+      const desc = p.description?.trim() ? `\n   ${p.description.trim()}` : "";
+      return `${idx + 1}. *${p.name}* (${p.marketplace || "Shopee"})${desc}\n   👉 ${trackedUrl}`;
+    });
+
+    const header =
+      mode === "package"
+        ? `🔥 *Rekomendasi Produk Pilihan Hari Ini (${chosen.length} Item):*\n\n`
+        : "";
+    const finalText = header + lines.join("\n\n");
+
+    try {
+      await navigator.clipboard.writeText(finalText);
+      flash(
+        `${chosen.length} produk terpilih berhasil disalin! Tinggal tempel ke WhatsApp / Sosmed.`
+      );
+    } catch {
+      window.prompt("Salin daftar produk terpilih:", finalText);
+    }
+  }
+
   async function copyTrackedPreviewLink(p: Product) {
     const rawLink = (p.affiliate_url || "").trim();
     if (!rawLink) {
       flash("Link affiliate belum diisi. Klik Edit untuk menambahkannya.");
       return;
     }
-    const origin = typeof window !== "undefined" ? window.location.origin : "https://kau-affiliate-center.vercel.app";
+    const origin =
+      typeof window !== "undefined"
+        ? window.location.origin
+        : "https://kau-affiliate-center.vercel.app";
     const srcParam = encodeURIComponent(source || "wa");
     const trackedUrl = `${origin}/go/${p.id}?src=${srcParam}`;
     try {
@@ -185,7 +242,12 @@ export default function ProductsPage() {
       return;
     }
     const descLine = p.description?.trim() ? `\n${p.description.trim()}` : "";
-    const origin = typeof window !== "undefined" ? window.location.origin : "https://kau-affiliate-center.vercel.app"; const trackedUrl = `${origin}/go/${p.id}?src=${encodeURIComponent(source || "wa")}`; const text = `Rekomendasi ${p.marketplace || "Shopee"}: ${p.name}${descLine}\n\nLihat foto & harga promonya:\n${trackedUrl}`;
+    const origin =
+      typeof window !== "undefined"
+        ? window.location.origin
+        : "https://kau-affiliate-center.vercel.app";
+    const trackedUrl = `${origin}/go/${p.id}?src=${encodeURIComponent(source || "wa")}`;
+    const text = `Rekomendasi ${p.marketplace || "Shopee"}: ${p.name}${descLine}\n\nLihat foto & harga promonya:\n${trackedUrl}`;
     try {
       await navigator.clipboard.writeText(text);
       flash(`Paket siap sebar "${p.name}" tersalin! Klik pembeli otomatis terhitung.`);
@@ -211,6 +273,7 @@ export default function ProductsPage() {
       );
       return;
     }
+    setSelectedIds((prev) => prev.filter((id) => id !== p.id));
     flash("Produk dihapus.");
     load();
   }
@@ -273,7 +336,7 @@ export default function ProductsPage() {
     <AuthGuard>
       <div className="min-h-screen bg-[#05070f] text-slate-100">
         <ControlNav />
-        <main className="mx-auto max-w-5xl space-y-7 px-4 py-8 sm:px-6">
+        <main className="mx-auto max-w-5xl space-y-7 px-4 py-8 pb-24 sm:px-6">
           <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800/80 pb-6">
             <div className="space-y-2">
               <span className="inline-flex items-center rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
@@ -283,8 +346,7 @@ export default function ProductsPage() {
                 Daftar Produk
               </h1>
               <p className="max-w-xl text-sm leading-relaxed text-slate-400">
-                Kelola produk Shopee, Tokopedia, maupun marketplace lain—link asli
-                langsung siap tempel di Status WhatsApp.
+                Kelola produk Shopee, Tokopedia, maupun marketplace lain—centang beberapa produk sekaligus untuk menyalin paket link pantau siap tempel.
               </p>
             </div>
             <Link
@@ -397,127 +459,202 @@ export default function ProductsPage() {
               </p>
             </div>
           ) : (
-            <div className="space-y-3">
-              {visible.map((p) => {
-                const demand = p.demand_level ?? "";
-                const active = (p.status ?? "active") === "active";
-                const noLink = !p.affiliate_url?.trim();
-                return (
-                  <article
-                    key={p.id}
-                    className="rounded-3xl border border-slate-800/80 bg-gradient-to-b from-slate-900/70 to-slate-950/80 p-4 transition hover:border-amber-400/20 sm:p-5"
-                  >
-                    <div className="flex gap-4">
-                      <Thumb url={p.image_url} name={p.name} />
+            <>
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-900/60 px-4 py-2.5 text-xs">
+                <button
+                  type="button"
+                  onClick={toggleSelectAllVisible}
+                  className="inline-flex items-center gap-2 font-semibold text-amber-300 hover:text-amber-200"
+                >
+                  <input
+                    type="checkbox"
+                    readOnly
+                    checked={
+                      visible.length > 0 &&
+                      visible.every((p) => selectedIds.includes(p.id))
+                    }
+                    className="h-4 w-4 rounded border-slate-600 accent-amber-400"
+                  />
+                  <span>Pilih Semua yang Tampil ({visible.length} produk)</span>
+                </button>
+                {selectedIds.length > 0 && (
+                  <div className="flex items-center gap-2">
+                    <span className="font-bold text-emerald-300">
+                      {selectedIds.length} produk dipilih
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedIds([])}
+                      className="rounded-lg border border-slate-700 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800"
+                    >
+                      Batal
+                    </button>
+                  </div>
+                )}
+              </div>
 
-                      <div className="min-w-0 flex-1 space-y-2">
-                        <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
-                          {p.category && (
-                            <span className="rounded-full bg-slate-800 px-2.5 py-1 text-slate-200">
-                              {p.category}
-                            </span>
-                          )}
-                          {p.marketplace && (
-                            <span className="rounded-full bg-slate-800/60 px-2.5 py-1 text-slate-400">
-                              {p.marketplace}
-                            </span>
-                          )}
-                          {DEMAND_LABEL[demand] && (
-                            <span
-                              className={`rounded-full border px-2.5 py-1 ${
-                                DEMAND_STYLE[demand] ?? ""
-                              }`}
-                            >
-                              {DEMAND_LABEL[demand]}
-                            </span>
-                          )}
-                          <span
-                            className={`rounded-full px-2.5 py-1 ${
-                              active
-                                ? "bg-emerald-500/10 text-emerald-300"
-                                : "bg-rose-500/10 text-rose-300"
-                            }`}
-                          >
-                            {active ? "Aktif" : "Nonaktif"}
-                          </span>
-                          <span className="font-semibold text-amber-400">
-                            {(p.click_count ?? 0).toLocaleString("id-ID")} klik
-                          </span>
+              <div className="space-y-3">
+                {visible.map((p) => {
+                  const demand = p.demand_level ?? "";
+                  const active = (p.status ?? "active") === "active";
+                  const noLink = !p.affiliate_url?.trim();
+                  const isChecked = selectedIds.includes(p.id);
+                  return (
+                    <article
+                      key={p.id}
+                      className={`rounded-3xl border bg-gradient-to-b from-slate-900/70 to-slate-950/80 p-4 transition sm:p-5 ${
+                        isChecked
+                          ? "border-amber-400/60 shadow-lg shadow-amber-500/10"
+                          : "border-slate-800/80 hover:border-amber-400/20"
+                      }`}
+                    >
+                      <div className="flex gap-3 sm:gap-4">
+                        <div className="pt-1">
+                          <input
+                            type="checkbox"
+                            checked={isChecked}
+                            onChange={() => toggleSelectProduct(p.id)}
+                            aria-label={`Pilih ${p.name}`}
+                            className="h-5 w-5 cursor-pointer rounded border-slate-600 accent-amber-400"
+                          />
                         </div>
 
-                        <h2 className="break-words text-base font-semibold text-white sm:text-lg">
-                          {p.name}
-                        </h2>
+                        <Thumb url={p.image_url} name={p.name} />
 
-                        {p.description && (
-                          <p className="line-clamp-2 break-words text-sm text-slate-400">
-                            {p.description}
-                          </p>
-                        )}
+                        <div className="min-w-0 flex-1 space-y-2">
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                            {p.category && (
+                              <span className="rounded-full bg-slate-800 px-2.5 py-1 text-slate-200">
+                                {p.category}
+                              </span>
+                            )}
+                            {p.marketplace && (
+                              <span className="rounded-full bg-slate-800/60 px-2.5 py-1 text-slate-400">
+                                {p.marketplace}
+                              </span>
+                            )}
+                            {DEMAND_LABEL[demand] && (
+                              <span
+                                className={`rounded-full border px-2.5 py-1 ${
+                                  DEMAND_STYLE[demand] ?? ""
+                                }`}
+                              >
+                                {DEMAND_LABEL[demand]}
+                              </span>
+                            )}
+                            <span
+                              className={`rounded-full px-2.5 py-1 ${
+                                active
+                                  ? "bg-emerald-500/10 text-emerald-300"
+                                  : "bg-rose-500/10 text-rose-300"
+                              }`}
+                            >
+                              {active ? "Aktif" : "Nonaktif"}
+                            </span>
+                            <span className="font-semibold text-amber-400">
+                              {(p.click_count ?? 0).toLocaleString("id-ID")} klik
+                            </span>
+                          </div>
 
-                        {p.commission_note && (
-                          <p className="text-xs text-amber-300/90">
-                            💰 {p.commission_note}
-                          </p>
-                        )}
-                        {noLink && (
-                          <p className="text-xs text-rose-300">
-                            ⚠️ Link affiliate belum diisi. Klik Edit untuk menambahkannya.
-                          </p>
-                        )}
+                          <h2 className="break-words text-base font-semibold text-white sm:text-lg">
+                            {p.name}
+                          </h2>
+
+                          {p.description && (
+                            <p className="line-clamp-2 break-words text-sm text-slate-400">
+                              {p.description}
+                            </p>
+                          )}
+
+                          {p.commission_note && (
+                            <p className="text-xs text-amber-300/90">
+                              💰 {p.commission_note}
+                            </p>
+                          )}
+                          {noLink && (
+                            <p className="text-xs text-rose-300">
+                              ⚠️ Link affiliate belum diisi. Klik Edit untuk menambahkannya.
+                            </p>
+                          )}
+                        </div>
                       </div>
-                    </div>
 
-                    <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-800/70 pt-4">
-                      <button
-                        type="button"
-                        onClick={() => copyDirectLink(p)}
-                        className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:from-amber-300 hover:to-amber-400"
-                      >
-                        Salin link ({p.marketplace || "Shopee"})
-                      </button>
-                      <Link
-                        href={`/products/edit/${p.id}`}
-                        className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-2 text-xs font-medium text-slate-200 transition hover:border-amber-400/40 hover:bg-slate-900"
-                      >
-                        Edit
-                      </Link>
-                      <button
-                        type="button"
-                        onClick={() => void copyReadyPackage(p)}
-                        className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
-                      >
-                        ⚡ Salin Paket WA/Sosmed
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => void copyTrackedPreviewLink(p)}
-                        className="rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/25"
-                      >
-                        🔗 Link Pantau + Gambar
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => handleDelete(p)}
-                        disabled={deletingId === p.id}
-                        className="ml-auto rounded-xl border border-slate-800 px-4 py-2 text-xs font-medium text-rose-300 transition hover:border-rose-500/30 hover:bg-rose-500/10 disabled:opacity-50"
-                      >
-                        {deletingId === p.id ? "Menghapus..." : "Hapus"}
-                      </button>
-                    </div>
-                  </article>
-                );
-              })}
-            </div>
+                      <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-800/70 pt-4">
+                        <button
+                          type="button"
+                          onClick={() => copyDirectLink(p)}
+                          className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:from-amber-300 hover:to-amber-400"
+                        >
+                          Salin link ({p.marketplace || "Shopee"})
+                        </button>
+                        <Link
+                          href={`/products/edit/${p.id}`}
+                          className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-2 text-xs font-medium text-slate-200 transition hover:border-amber-400/40 hover:bg-slate-900"
+                        >
+                          Edit
+                        </Link>
+                        <button
+                          type="button"
+                          onClick={() => void copyReadyPackage(p)}
+                          className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
+                        >
+                          ⚡ Salin Paket WA/Sosmed
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void copyTrackedPreviewLink(p)}
+                          className="rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/25"
+                        >
+                          🔗 Link Pantau + Gambar
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => handleDelete(p)}
+                          disabled={deletingId === p.id}
+                          className="ml-auto rounded-xl border border-slate-800 px-4 py-2 text-xs font-medium text-rose-300 transition hover:border-rose-500/30 hover:bg-rose-500/10 disabled:opacity-50"
+                        >
+                          {deletingId === p.id ? "Menghapus..." : "Hapus"}
+                        </button>
+                      </div>
+                    </article>
+                  );
+                })}
+              </div>
+            </>
           )}
         </main>
+
+        {selectedIds.length > 0 && (
+          <div className="fixed bottom-4 left-1/2 z-40 w-[94%] max-w-2xl -translate-x-1/2 rounded-2xl border border-amber-400/50 bg-slate-950/95 p-3.5 shadow-2xl shadow-black/80 backdrop-blur">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="text-xs">
+                <p className="font-bold text-amber-300">
+                  ✅ {selectedIds.length} Produk Dipilih
+                </p>
+                <p className="text-[11px] text-slate-400">
+                  Link pantau otomatis terhitung saat diklik pembeli
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => void copyMultiSelected("package")}
+                  className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:from-amber-300 hover:to-amber-400"
+                >
+                  ⚡ Salin Paket ({selectedIds.length} Produk)
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void copyMultiSelected("links")}
+                  className="rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-500/25"
+                >
+                  🔗 Salin Link Saja
+                </button>
+              </div>
+            </div>
+          </div>
+        )}
       </div>
     </AuthGuard>
   );
 }
-
-
-
-
-
-

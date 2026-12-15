@@ -15,6 +15,30 @@ export default function LoginPage() {
   const [errorMsg, setErrorMsg] = useState("");
   const [infoMsg, setInfoMsg] = useState("");
 
+  async function handleForgotPassword() {
+    const cleanEmail = email.trim();
+    if (!cleanEmail) {
+      setErrorMsg("Masukkan alamat email Anda di kolom Email terlebih dahulu, lalu klik Lupa Password.");
+      return;
+    }
+    setLoading(true);
+    setErrorMsg("");
+    setInfoMsg("");
+    const redirectTo =
+      typeof window !== "undefined" ? `${window.location.origin}/sewa` : undefined;
+    const { error } = await supabase.auth.resetPasswordForEmail(cleanEmail, {
+      redirectTo,
+    });
+    setLoading(false);
+    if (error) {
+      setErrorMsg(`Gagal mengirim email reset password: ${error.message}`);
+      return;
+    }
+    setInfoMsg(
+      `Tautan reset password telah dikirim ke ${cleanEmail}. Silakan cek kotak masuk / folder Spam email Anda.`
+    );
+  }
+
   useEffect(() => {
     let mounted = true;
     supabase.auth.getSession().then(({ data }) => {

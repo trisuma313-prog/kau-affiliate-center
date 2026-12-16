@@ -2458,6 +2458,12 @@ export default function WebGL3DOfficePage() {
               📜 Buku Juknis &amp; SOP
             </button>
             <a
+              href="/autopilot"
+              className="rounded-xl border border-amber-400/50 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/25"
+            >
+              ⚡ Auto-Pilot Studio
+            </a>
+            <a
               href="/products"
               className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-1.5 text-xs font-medium text-slate-200 transition hover:border-amber-400/50"
             >
@@ -3197,3 +3203,4 @@ export default function WebGL3DOfficePage() {
     </main>
   );
 }
+

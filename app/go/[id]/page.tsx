@@ -13,6 +13,7 @@ interface GoProductRecord {
   description: string | null;
   image_url: string | null;
   price: number | null;
+  click_count?: number | null;
   status?: string | null;
   source_links?: Record<string, unknown> | null;
   affiliate_url?: string | null;
@@ -118,21 +119,20 @@ export async function generateMetadata({
   const title = `${product.name}${priceTag} (${store})`;
   const description =
     product.description?.trim() ||
-    `Cek detail, ulasan pembeli, dan harga terbaru ${product.name} langsung di halaman resmi ${store}.`;
+    `Cek detail, ulasan pembeli, dan harga promo ${product.name} langsung di halaman resmi ${store}.`;
 
-  // Mengarah ke app/go/og/[id]/route.ts yang sudah ada di repo MAS KU
-  const ogImageUrl = `${baseUrl}/go/og/${product.id}`;
-  const ogImages = product.image_url?.trim()
-    ? [
-        {
-          url: ogImageUrl,
-          secureUrl: ogImageUrl,
-          width: 800,
-          height: 800,
-          alt: product.name,
-        },
-      ]
-    : undefined;
+  // Selalu sertakan ogImageUrl (route /go/og/[id] otomatis merender foto produk atau banner kartu promo)
+  const ogImageUrl = `${baseUrl}/go/og/${product.id}?v=${product.click_count ?? 1}`;
+  const ogImages = [
+    {
+      url: ogImageUrl,
+      secureUrl: ogImageUrl,
+      width: 1200,
+      height: 630,
+      type: "image/png",
+      alt: product.name,
+    },
+  ];
 
   return {
     title,
@@ -146,10 +146,10 @@ export async function generateMetadata({
       images: ogImages,
     },
     twitter: {
-      card: ogImages ? "summary_large_image" : "summary",
+      card: "summary_large_image",
       title,
       description,
-      images: ogImages?.map((img) => img.url),
+      images: [ogImageUrl],
     },
   };
 }
@@ -192,26 +192,28 @@ export default async function GoProductPage({
   const userAgent = headersList.get("user-agent") || "";
   const botRequest = isPreviewBot(userAgent);
 
-  // Catat klik hanya untuk pengunjung manusia (abaikan bot preview WA/FB/TG)
+  // Catat klik manusia di tabel clicks DAN sinkronkan counter click_count di tabel products
   if (!botRequest) {
     const supabase = getSupabaseServerClient();
     if (supabase) {
-      const { error: clickError } = await supabase.from("clicks").insert({
-        product_id: productId,
-        source: src,
-      });
-      if (clickError) {
-        console.error("[KAU-Pantau] Gagal mencatat klik:", clickError.message);
-      }
+      const nextCount = (Number(product.click_count) || 0) + 1;
+      await Promise.all([
+        supabase.from("clicks").insert({
+          product_id: productId,
+          source: src,
+        }),
+        supabase
+          .from("products")
+          .update({ click_count: nextCount })
+          .eq("id", productId),
+      ]);
     }
   }
 
   const store = (product.marketplace || "Shopee").trim();
-  const hasPreviewImage = Boolean(product.image_url?.trim());
 
   return (
     <main className="flex min-h-screen items-center justify-center bg-[#05070f] px-4 py-10 text-slate-100">
-      {/* Redirect otomatis HANYA untuk manusia, bukan crawler WhatsApp/Facebook */}
       {!botRequest && (
         <>
           <meta httpEquiv="refresh" content={`1;url=${destinationUrl}`} />
@@ -219,7 +221,7 @@ export default async function GoProductPage({
             dangerouslySetInnerHTML={{
               __html: `setTimeout(function(){ window.location.replace(${JSON.stringify(
                 destinationUrl
-              )}); }, 400);`,
+              )}); }, 450);`,
             }}
           />
         </>
@@ -227,19 +229,17 @@ export default async function GoProductPage({
 
       <div className="w-full max-w-md space-y-5 rounded-3xl border border-slate-800 bg-slate-900/80 p-6 text-center shadow-2xl">
         <span className="inline-flex items-center rounded-full border border-orange-500/30 bg-orange-500/15 px-3 py-1 text-xs font-semibold text-orange-300">
-          Halaman Resmi {store}
+          Tautan Resmi {store} • Terverifikasi
         </span>
 
-        {hasPreviewImage && (
-          <div className="mx-auto aspect-square w-48 overflow-hidden rounded-2xl border border-slate-800 bg-slate-950">
-            {/* eslint-disable-next-line @next/next/no-img-element */}
-            <img
-              src={`/go/og/${product.id}`}
-              alt={product.name}
-              className="h-full w-full object-cover"
-            />
-          </div>
-        )}
+        <div className="mx-auto aspect-[1200/630] w-full overflow-hidden rounded-2xl border border-slate-800 bg-slate-950">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={`/go/og/${product.id}`}
+            alt={product.name}
+            className="h-full w-full object-cover"
+          />
+        </div>
 
         <div className="space-y-1.5">
           <h1 className="text-lg font-bold text-white">{product.name}</h1>

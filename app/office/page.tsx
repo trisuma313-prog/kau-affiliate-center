@@ -6,6 +6,7 @@ import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
 import { RoomEnvironment } from "three/examples/jsm/environments/RoomEnvironment.js";
 import { GLTFLoader } from "three/examples/jsm/loaders/GLTFLoader.js";
 import { supabase } from "../../src/lib/supabase";
+import { loadOfficeBriefings, saveOfficeBriefing, exportBriefingsMarkdown } from "../../src/lib/office-history";
 import {
   KAU_TOWER_SOP_RULES,
   DAILY_AGENDA_TIMELINE,
@@ -745,6 +746,42 @@ export default function WebGL3DOfficePage() {
   const [juknisTab, setJuknisTab] = useState<"roles" | "timeline" | "sop">("roles");
 
   const activeBriefings = briefingsByTrack[missionTrack];
+
+  useEffect(() => {
+    let cancelled = false;
+    async function hydrateHistory() {
+      const rows = await loadOfficeBriefings(missionTrack);
+      if (cancelled || rows.length === 0) return;
+      const mapped: BriefingEntry[] = rows.map((r, idx) => ({
+        id: r.id || `db-${missionTrack}-${idx}`,
+        command: r.command,
+        trackLabel:
+          missionTrack === "fbpro"
+            ? "FB Pro Murni"
+            : missionTrack === "affiliate"
+            ? "Jual Produk"
+            : "Semua Jalur",
+        time: r.created_at
+          ? new Date(r.created_at).toLocaleTimeString("id-ID", {
+              hour: "2-digit",
+              minute: "2-digit",
+            }) + " WIB"
+          : "Tersimpan",
+        responses: Array.isArray(r.responses)
+          ? (r.responses as BriefingEntry["responses"])
+          : [],
+      }));
+      setBriefingsByTrack((prev) =>
+        prev[missionTrack].length > 0
+          ? prev
+          : { ...prev, [missionTrack]: mapped }
+      );
+    }
+    void hydrateHistory();
+    return () => {
+      cancelled = true;
+    };
+  }, [missionTrack]);
   const isTrackLoading = loadingByTrack[missionTrack];
 
   const isDay = sceneLight === "daylight";
@@ -2368,7 +2405,7 @@ export default function WebGL3DOfficePage() {
         ],
       }));
     } finally {
-      setLoadingByTrack((prev) => ({ ...prev, [track]: false }));
+    setLoadingByTrack((prev) => ({ ...prev, [track]: false }));
     }
   }
 
@@ -3203,4 +3240,8 @@ export default function WebGL3DOfficePage() {
     </main>
   );
 }
+
+
+
+
 

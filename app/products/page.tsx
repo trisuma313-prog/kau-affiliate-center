@@ -1,5 +1,6 @@
 "use client";
 
+import { MobileSelect } from "@/src/components/MobileSelect";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../../src/lib/supabase";
@@ -381,38 +382,45 @@ export default function ProductsPage() {
               placeholder="Cari produk..."
               className={fieldClass}
             />
-            <select
+            <MobileSelect
               value={marketplaceFilter}
-              onChange={(e) => setMarketplaceFilter(e.target.value)}
-              className={fieldClass}
-            >
-              <option value="all">Semua Marketplace</option>
-              {availableMarketplaces.map((mp) => (
-                <option key={mp} value={mp}>
-                  {mp}
-                </option>
-              ))}
-            </select>
-            <select
+              onChange={setMarketplaceFilter}
+              placeholder="Pilih Marketplace"
+              options={[
+                { value: "all", label: "Semua Marketplace" },
+                ...Array.from(new Set(["Shopee", "Tokopedia", "TikTok Shop", "Lazada", ...products.map((p) => p.marketplace || "").filter(Boolean)])).map((mp) => ({ value: mp, label: mp })),
+              ]}
+            />
+            <MobileSelect
               value={demandFilter}
-              onChange={(e) => setDemandFilter(e.target.value)}
-              className={fieldClass}
-            >
-              <option value="all">Semua Tingkat Laris</option>
-              <option value="high">Laris Tinggi</option>
-              <option value="medium">Permintaan Sedang</option>
-              <option value="low">Riset Awal</option>
-            </select>
-            <select
+              onChange={setDemandFilter}
+              placeholder="Pilih Tingkat Laris"
+              options={[
+                { value: "all", label: "Semua Tingkat Laris" },
+                { value: "tinggi", label: "Laris Tinggi" },
+                { value: "sedang", label: "Laris Sedang" },
+                { value: "rendah", label: "Laris Rendah" },
+              ]}
+            />
+            <MobileSelect
               value={sort}
-              onChange={(e) => setSort(e.target.value)}
-              className={fieldClass}
-            >
-              <option value="newest">Urutan: Terbaru</option>
-              <option value="clicks">Urutan: Klik Terbanyak</option>
-              <option value="demand">Urutan: Tingkat Laris</option>
-              <option value="name">Urutan: Nama A-Z</option>
-            </select>
+              onChange={setSort}
+              placeholder="Urutkan Produk"
+              options={[
+                { value: "newest", label: "Urutan: Terbaru" },
+                { value: "clicks", label: "Urutan: Klik Terbanyak" },
+                { value: "name", label: "Urutan: Nama A–Z" },
+              ]}
+            />
+            <MobileSelect
+              value={source}
+              onChange={setSource}
+              placeholder="Link untuk Platform"
+              options={SOURCES.map((s) => ({
+                value: s.key,
+                label: `Link untuk: ${s.label}`,
+              }))}
+            />
             <select
               value={source}
               onChange={(e) => setSource(e.target.value)}

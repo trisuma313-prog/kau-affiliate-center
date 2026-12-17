@@ -457,26 +457,6 @@ export default function ProductsPage() {
               <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-900/60 px-4 py-2.5 text-xs">
                 <button
                   type="button"
-                  onClick={() => {
-                    // kau-queue-wa: kirim 1 per 1 ke WA dengan jeda 5 detik antar produk
-                    const chosen = products.filter((p) => selectedIds.includes(p.id));
-                    if (chosen.length === 0) return;
-                    chosen.forEach((p, idx) => {
-                      window.setTimeout(() => {
-                        const base = window.location.origin;
-                        const link = `${base}/go/${p.id}?src=wa`;
-                        const txt = `🔥 *${p.name}*\n\nLihat foto & harga promonya:\n${link}`;
-                        window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank", "noopener,noreferrer");
-                      }, idx * 5000);
-                    });
-                    flash(`Antrean WA dimulai (${chosen.length} produk, jeda 5 detik).`);
-                  }}
-                  className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow hover:bg-emerald-500"
-                >
-                  🚀 Antrean WA ({selectedIds.length})
-                </button>
-                <button
-                  type="button"
                   onClick={toggleSelectAllVisible}
                   className="inline-flex items-center gap-2 font-semibold text-amber-300 hover:text-amber-200"
                 >
@@ -496,26 +476,6 @@ export default function ProductsPage() {
                     <span className="font-bold text-emerald-300">
                       {selectedIds.length} produk dipilih
                     </span>
-                    <button
-                  type="button"
-                  onClick={() => {
-                    // kau-queue-wa: kirim 1 per 1 ke WA dengan jeda 5 detik antar produk
-                    const chosen = products.filter((p) => selectedIds.includes(p.id));
-                    if (chosen.length === 0) return;
-                    chosen.forEach((p, idx) => {
-                      window.setTimeout(() => {
-                        const base = window.location.origin;
-                        const link = `${base}/go/${p.id}?src=wa`;
-                        const txt = `🔥 *${p.name}*\n\nLihat foto & harga promonya:\n${link}`;
-                        window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank", "noopener,noreferrer");
-                      }, idx * 5000);
-                    });
-                    flash(`Antrean WA dimulai (${chosen.length} produk, jeda 5 detik).`);
-                  }}
-                  className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow hover:bg-emerald-500"
-                >
-                  🚀 Antrean WA ({selectedIds.length})
-                </button>
                 <button
                       type="button"
                       onClick={() => setSelectedIds([])}
@@ -618,26 +578,6 @@ export default function ProductsPage() {
                       </div>
 
                       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-800/70 pt-4">
-                        <button
-                  type="button"
-                  onClick={() => {
-                    // kau-queue-wa: kirim 1 per 1 ke WA dengan jeda 5 detik antar produk
-                    const chosen = products.filter((p) => selectedIds.includes(p.id));
-                    if (chosen.length === 0) return;
-                    chosen.forEach((p, idx) => {
-                      window.setTimeout(() => {
-                        const base = window.location.origin;
-                        const link = `${base}/go/${p.id}?src=wa`;
-                        const txt = `🔥 *${p.name}*\n\nLihat foto & harga promonya:\n${link}`;
-                        window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank", "noopener,noreferrer");
-                      }, idx * 5000);
-                    });
-                    flash(`Antrean WA dimulai (${chosen.length} produk, jeda 5 detik).`);
-                  }}
-                  className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow hover:bg-emerald-500"
-                >
-                  🚀 Antrean WA ({selectedIds.length})
-                </button>
                 <button
                           type="button"
                           onClick={() => copyDirectLink(p)}
@@ -651,26 +591,6 @@ export default function ProductsPage() {
                         >
                           Edit
                         </Link>
-                        <button
-                  type="button"
-                  onClick={() => {
-                    // kau-queue-wa: kirim 1 per 1 ke WA dengan jeda 5 detik antar produk
-                    const chosen = products.filter((p) => selectedIds.includes(p.id));
-                    if (chosen.length === 0) return;
-                    chosen.forEach((p, idx) => {
-                      window.setTimeout(() => {
-                        const base = window.location.origin;
-                        const link = `${base}/go/${p.id}?src=wa`;
-                        const txt = `🔥 *${p.name}*\n\nLihat foto & harga promonya:\n${link}`;
-                        window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank", "noopener,noreferrer");
-                      }, idx * 5000);
-                    });
-                    flash(`Antrean WA dimulai (${chosen.length} produk, jeda 5 detik).`);
-                  }}
-                  className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow hover:bg-emerald-500"
-                >
-                  🚀 Antrean WA ({selectedIds.length})
-                </button>
                 <button
                           type="button"
                           onClick={() => void copyReadyPackage(p)}
@@ -678,26 +598,6 @@ export default function ProductsPage() {
                         >
                           ⚡ Salin Paket WA/Sosmed
                         </button>
-                        <button
-                  type="button"
-                  onClick={() => {
-                    // kau-queue-wa: kirim 1 per 1 ke WA dengan jeda 5 detik antar produk
-                    const chosen = products.filter((p) => selectedIds.includes(p.id));
-                    if (chosen.length === 0) return;
-                    chosen.forEach((p, idx) => {
-                      window.setTimeout(() => {
-                        const base = window.location.origin;
-                        const link = `${base}/go/${p.id}?src=wa`;
-                        const txt = `🔥 *${p.name}*\n\nLihat foto & harga promonya:\n${link}`;
-                        window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank", "noopener,noreferrer");
-                      }, idx * 5000);
-                    });
-                    flash(`Antrean WA dimulai (${chosen.length} produk, jeda 5 detik).`);
-                  }}
-                  className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow hover:bg-emerald-500"
-                >
-                  🚀 Antrean WA ({selectedIds.length})
-                </button>
                 <button
                           type="button"
                           onClick={() => void copyTrackedPreviewLink(p)}
@@ -705,26 +605,6 @@ export default function ProductsPage() {
                         >
                           🔗 Link Pantau + Gambar
                         </button>
-                        <button
-                  type="button"
-                  onClick={() => {
-                    // kau-queue-wa: kirim 1 per 1 ke WA dengan jeda 5 detik antar produk
-                    const chosen = products.filter((p) => selectedIds.includes(p.id));
-                    if (chosen.length === 0) return;
-                    chosen.forEach((p, idx) => {
-                      window.setTimeout(() => {
-                        const base = window.location.origin;
-                        const link = `${base}/go/${p.id}?src=wa`;
-                        const txt = `🔥 *${p.name}*\n\nLihat foto & harga promonya:\n${link}`;
-                        window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank", "noopener,noreferrer");
-                      }, idx * 5000);
-                    });
-                    flash(`Antrean WA dimulai (${chosen.length} produk, jeda 5 detik).`);
-                  }}
-                  className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow hover:bg-emerald-500"
-                >
-                  🚀 Antrean WA ({selectedIds.length})
-                </button>
                 <button
                           type="button"
                           onClick={() => handleDelete(p)}
@@ -756,50 +636,10 @@ export default function ProductsPage() {
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => {
-                    // kau-queue-wa: kirim 1 per 1 ke WA dengan jeda 5 detik antar produk
-                    const chosen = products.filter((p) => selectedIds.includes(p.id));
-                    if (chosen.length === 0) return;
-                    chosen.forEach((p, idx) => {
-                      window.setTimeout(() => {
-                        const base = window.location.origin;
-                        const link = `${base}/go/${p.id}?src=wa`;
-                        const txt = `🔥 *${p.name}*\n\nLihat foto & harga promonya:\n${link}`;
-                        window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank", "noopener,noreferrer");
-                      }, idx * 5000);
-                    });
-                    flash(`Antrean WA dimulai (${chosen.length} produk, jeda 5 detik).`);
-                  }}
-                  className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow hover:bg-emerald-500"
-                >
-                  🚀 Antrean WA ({selectedIds.length})
-                </button>
-                <button
-                  type="button"
                   onClick={() => void copyMultiSelected("package")}
                   className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:from-amber-300 hover:to-amber-400"
                 >
                   ⚡ Salin Paket ({selectedIds.length} Produk)
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    // kau-queue-wa: kirim 1 per 1 ke WA dengan jeda 5 detik antar produk
-                    const chosen = products.filter((p) => selectedIds.includes(p.id));
-                    if (chosen.length === 0) return;
-                    chosen.forEach((p, idx) => {
-                      window.setTimeout(() => {
-                        const base = window.location.origin;
-                        const link = `${base}/go/${p.id}?src=wa`;
-                        const txt = `🔥 *${p.name}*\n\nLihat foto & harga promonya:\n${link}`;
-                        window.open(`https://wa.me/?text=${encodeURIComponent(txt)}`, "_blank", "noopener,noreferrer");
-                      }, idx * 5000);
-                    });
-                    flash(`Antrean WA dimulai (${chosen.length} produk, jeda 5 detik).`);
-                  }}
-                  className="rounded-xl bg-emerald-600 px-3.5 py-2 text-xs font-bold text-white shadow hover:bg-emerald-500"
-                >
-                  🚀 Antrean WA ({selectedIds.length})
                 </button>
                 <button
                   type="button"

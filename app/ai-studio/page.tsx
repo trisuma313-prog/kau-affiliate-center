@@ -1,4 +1,5 @@
-﻿"use client";
+"use client";
+import { MobileSelect } from "@/src/components/MobileSelect";
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
 import ControlNav from "../../src/components/ControlNav";
@@ -1133,19 +1134,12 @@ export default function AiStudioPage() {
               {multiGeneratedText && (
                 <div className="space-y-3 border-t border-slate-800 pt-4">
                   <div className="flex flex-col gap-2 sm:flex-row">
-                    <select
+                    <MobileSelect
                       value={multiShareAction}
-                      onChange={(e) =>
-                        setMultiShareAction(e.target.value as MultiShareAction)
-                      }
-                      className={fieldClass}
-                    >
-                      {MULTI_SHARE_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(v) => setMultiShareAction(v as MultiShareAction)}
+                      placeholder="Pilih Tujuan Sebar"
+                      options={MULTI_SHARE_OPTIONS}
+                    />
                     <button
                       type="button"
                       onClick={() => void executeMultiShare()}
@@ -1472,19 +1466,12 @@ export default function AiStudioPage() {
                   </label>
 
                   <div className="flex flex-wrap items-center gap-2">
-                    <select
+                    <MobileSelect
                       value={singleShareAction}
-                      onChange={(e) =>
-                        setSingleShareAction(e.target.value as SingleShareAction)
-                      }
-                      className="rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-slate-100"
-                    >
-                      {SINGLE_SHARE_OPTIONS.map((opt) => (
-                        <option key={opt.value} value={opt.value}>
-                          {opt.label}
-                        </option>
-                      ))}
-                    </select>
+                      onChange={(v) => setSingleShareAction(v as SingleShareAction)}
+                      placeholder="Pilih Sosmed"
+                      options={SINGLE_SHARE_OPTIONS}
+                    />
                     <button
                       type="button"
                       onClick={() => void executeSingleShare()}

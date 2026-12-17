@@ -1,4 +1,5 @@
-﻿"use client";
+"use client";
+import { MobileSelect } from "@/src/components/MobileSelect";
 
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
@@ -785,16 +786,16 @@ export default function NewProductPage() {
                   </div>
                   <div className="space-y-1.5">
                     <label className={labelClass}>Potensi Laris</label>
-                    <select
-                      style={{ colorScheme: "dark" }}
+                    <MobileSelect
                       value={demandLevel}
-                      onChange={(e) => setDemandLevel(e.target.value)}
-                      className={inputClass}
-                    >
-                      <option value="high">Laris Tinggi</option>
-                      <option value="medium">Sedang</option>
-                      <option value="low">Riset Awal</option>
-                    </select>
+                      onChange={setDemandLevel}
+                      placeholder="Pilih Tingkat Laris"
+                      options={[
+                        { value: "high", label: "Laris Tinggi" },
+                        { value: "medium", label: "Sedang" },
+                        { value: "low", label: "Riset Awal" },
+                      ]}
+                    />
                   </div>
                 </div>
               </div>

@@ -301,38 +301,12 @@ button:active:not(:disabled),
 a[class*="rounded-xl"]:active {
   transform: scale(0.97);
 }
-/* kau-fix-select-contrast: pastikan dropdown native Android/HP selalu terbaca jelas */
+
+/* kau-select-final: dropdown selalu terbaca jelas di HP & Laptop */
+select,
 select option,
 select optgroup {
-  background-color: #ffffff !important;
-  color: #0f172a !important;
-}
-html.dark select option,
-html.dark select optgroup {
-  background-color: #0f172a !important;
-  color: #f8fafc !important;
-}
-/* kau-select-text-fix */
-select { color: #0f172a; background-color: #ffffff; }
-html.dark select { color: #f8fafc; background-color: #0f172a; }
-
-/* kau-mobile-color-scheme: paksa dialog dropdown native Android pakai teks gelap di atas putih */
-:root,
-html:not(.dark),
-select {
   color-scheme: light !important;
-}
-html.dark,
-html.dark select {
-  color-scheme: dark !important;
-}
-select,
-select option {
-  color: #0f172a !important;
   background-color: #ffffff !important;
-}
-html.dark select,
-html.dark select option {
-  color: #f8fafc !important;
-  background-color: #0f172a !important;
+  color: #0f172a !important;
 }

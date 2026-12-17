@@ -1403,47 +1403,27 @@ export default function AiStudioPage() {
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
                     <label className={labelClass}>Gaya Copywriting</label>
-                    <div className="grid grid-cols-2 gap-1.5">
-                      {[
-                        { id: "problem-solution", label: "Masalah & Solusi" },
-                        { id: "promo-urgency", label: "Promo & Harga" },
-                        { id: "honest-review", label: "Catatan Singkat" },
-                        { id: "short-video", label: "Video / TikTok" },
-                      ].map((item) => (
-                        <button
-                          key={item.id}
-                          type="button"
-                          onClick={() => setAngle(item.id as PromoAngle)}
-                          className={`rounded-xl px-3 py-2 text-left text-xs font-semibold transition ${
-                            angle === item.id
-                              ? "bg-amber-400 text-slate-950"
-                              : "border border-slate-800 bg-slate-950 text-slate-300 hover:bg-slate-900"
-                          }`}
-                        >
-                          {item.label}
-                        </button>
-                      ))}
-                    </div>
+                    <MobileSelect
+                      value={angle}
+                      onChange={(v) => setAngle(v as PromoAngle)}
+                      placeholder="Pilih Gaya Copywriting"
+                      options={[
+                        { value: "problem-solution", label: "Masalah & Solusi" },
+                        { value: "promo-urgency", label: "Promo & Harga" },
+                        { value: "honest-review", label: "Catatan Singkat" },
+                        { value: "short-video", label: "Video / TikTok" },
+                      ]}
+                    />
                   </div>
 
                   <div className="space-y-1.5">
                     <label className={labelClass}>Kanal Pelacakan &amp; Catatan</label>
-                    <div className="flex flex-wrap gap-1.5">
-                      {CHANNELS.map((c) => (
-                        <button
-                          key={c.key}
-                          type="button"
-                          onClick={() => setChannel(c.key)}
-                          className={`rounded-xl px-2.5 py-1.5 text-xs font-semibold transition ${
-                            channel === c.key
-                              ? "bg-amber-400 text-slate-950"
-                              : "border border-slate-800 bg-slate-950 text-slate-300 hover:bg-slate-900"
-                          }`}
-                        >
-                          {c.label}
-                        </button>
-                      ))}
-                    </div>
+                    <MobileSelect
+                      value={channel}
+                      onChange={setChannel}
+                      placeholder="Pilih Kanal Pelacakan"
+                      options={CHANNELS.map((c) => ({ value: c.key, label: c.label }))}
+                    />
                     <input
                       type="text"
                       value={customNote}

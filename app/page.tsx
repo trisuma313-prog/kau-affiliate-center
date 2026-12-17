@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { supabasePublic as supabase } from "../src/lib/supabase";
+import MorningGreetingBanner from "../src/components/MorningGreetingBanner";
 
 type PublicProduct = {
   id: number;
@@ -204,6 +205,7 @@ export default function HomePage() {
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#05070f] text-slate-100">
+      <MorningGreetingBanner />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-gradient-to-b from-amber-500/10 via-transparent to-transparent" />
       <div className="relative mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-6">
         <nav className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/20 bg-slate-900/80 px-4 py-3 backdrop-blur">
@@ -326,3 +328,4 @@ export default function HomePage() {
     </main>
   );
 }
+

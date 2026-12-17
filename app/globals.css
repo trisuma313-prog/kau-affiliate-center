@@ -302,11 +302,15 @@ a[class*="rounded-xl"]:active {
   transform: scale(0.97);
 }
 
-/* kau-select-final: dropdown selalu terbaca jelas di HP & Laptop */
-select,
+/* kau-select-dark-always: paksa kolom dropdown & pilihan selalu gelap + teks putih di HP & Laptop */
+select {
+  color-scheme: dark !important;
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+  border-color: #334155 !important;
+}
 select option,
 select optgroup {
-  color-scheme: light !important;
-  background-color: #ffffff !important;
-  color: #0f172a !important;
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
 }

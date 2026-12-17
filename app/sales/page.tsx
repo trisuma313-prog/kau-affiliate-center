@@ -1,4 +1,5 @@
-﻿"use client";
+"use client";
+import { MobileSelect } from "@/src/components/MobileSelect";
 
 import { useEffect, useMemo, useState, type FormEvent } from "react";
 import ControlNav from "../../src/components/ControlNav";
@@ -335,25 +336,13 @@ export default function SalesPage() {
 
               <div className="space-y-1.5">
                 <label className={labelClass}>Sumber Link</label>
-                <div className="flex flex-wrap gap-2 pt-1">
-                  {SOURCES.map((s) => {
-                    const active = source === s.key;
-                    return (
-                      <button
-                        key={s.key}
-                        type="button"
-                        onClick={() => setSource(s.key)}
-                        className={`rounded-xl border px-3 py-1.5 text-xs font-semibold transition ${
-                          active
-                            ? "border-amber-400 bg-amber-400 text-slate-950 shadow-sm"
-                            : "border-slate-700 bg-slate-900/90 text-slate-100 hover:border-amber-400/50"
-                        }`}
-                      >
-                        {s.label}
-                      </button>
-                    );
-                  })}
-                </div>
+                <MobileSelect
+              value={source}
+              onChange={setSource}
+              placeholder="Pilih Sumber Link"
+              className="mt-1.5"
+              options={SOURCES.map((s) => ({ value: s.key, label: s.label }))}
+            />
               </div>
             </div>
 
@@ -498,5 +487,4 @@ export default function SalesPage() {
     </AuthGuard>
   );
 }
-
 

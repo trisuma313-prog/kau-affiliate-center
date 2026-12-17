@@ -421,17 +421,6 @@ export default function ProductsPage() {
                 label: `Link untuk: ${s.label}`,
               }))}
             />
-            <select
-              value={source}
-              onChange={(e) => setSource(e.target.value)}
-              className={fieldClass}
-            >
-              {SOURCES.map((s) => (
-                <option key={s.key || "none"} value={s.key}>
-                  Link untuk: {s.label}
-                </option>
-              ))}
-            </select>
           </div>
 
           {errorMsg && (

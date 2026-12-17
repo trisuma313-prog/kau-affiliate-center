@@ -1,4 +1,5 @@
-﻿"use client";
+"use client";
+import { MobileSelect } from "@/src/components/MobileSelect";
 
 import { useEffect, useMemo, useState } from "react";
 import { supabase } from "../../src/lib/supabase";
@@ -564,33 +565,34 @@ export default function KauAutoPilotStudioPage() {
               <label className="block text-[11px] font-bold uppercase tracking-wider text-amber-300">
                 1. Akun Promosi Aktif
               </label>
-              <select
+              <MobileSelect
                 value={selectedAccount?.id || ""}
-                onChange={(e) => setSelectedAccountId(e.target.value)}
-                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-semibold text-white focus:border-amber-400 focus:outline-none"
-              >
-                {accounts.map((acc) => (
-                  <option key={acc.id} value={acc.id}>
-                    [{acc.platform}] {acc.handle} ({NICHE_LABELS[acc.niche].label})
-                  </option>
-                ))}
-              </select>
+                onChange={setSelectedAccountId}
+                placeholder="Pilih Akun Autopilot"
+                className="mt-1.5"
+                options={accounts.map((acc) => ({
+                  value: acc.id,
+                  label: `[${acc.platform}] ${acc.handle} (${NICHE_LABELS[acc.niche].label})`,
+                }))}
+              />
             </div>
 
             <div>
               <label className="block text-[11px] font-bold uppercase tracking-wider text-cyan-300">
                 2. Strategi Distribusi Anti-Spam
               </label>
-              <select
+              <MobileSelect
                 value={globalMode}
-                onChange={(e) => setGlobalMode(e.target.value as PostMode)}
-                className="mt-1.5 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs font-semibold text-white focus:border-amber-400 focus:outline-none"
-              >
-                <option value="random">🎲 Random Otomatis (Paling Aman)</option>
-                <option value="quote">💬 Quote Post Viral (Senjata Utama)</option>
-                <option value="reply_hijack">🎯 Reply-Hijack Utas Ramai</option>
-                <option value="utas_wa">📱 Utas Mandiri / Status WA</option>
-              </select>
+                onChange={(v) => setGlobalMode(v as PostMode)}
+                placeholder="Pilih Strategi Distribusi"
+                className="mt-1.5"
+                options={[
+                  { value: "random", label: "🎲 Random Otomatis (Paling Aman)" },
+                  { value: "quote", label: "💬 Quote Post Viral (Senjata Utama)" },
+                  { value: "reply_hijack", label: "🎯 Reply-Hijack Utas Ramai" },
+                  { value: "utas_wa", label: "📱 Utas Mandiri / Status WA" },
+                ]}
+              />
             </div>
 
             <div>
@@ -740,37 +742,29 @@ export default function KauAutoPilotStudioPage() {
                       </div>
 
                       <div className="flex flex-wrap items-center gap-2 text-xs">
-                        <select
+                        <MobileSelect
                           value={q.niche}
-                          onChange={(e) =>
-                            updateProductField(
-                              prod.id,
-                              "niche",
-                              e.target.value as NicheType
-                            )
+                          onChange={(v) =>
+                            updateProductField(prod.id, "niche", v as NicheType)
                           }
-                          className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] text-slate-200"
-                        >
-                          {Object.entries(NICHE_LABELS).map(([k, val]) => (
-                            <option key={k} value={k}>
-                              {val.icon} {val.label}
-                            </option>
-                          ))}
-                        </select>
+                          placeholder="Pilih Niche"
+                          className="py-1.5 text-[11px]"
+                          options={Object.entries(NICHE_LABELS).map(([k, val]) => ({
+                            value: k,
+                            label: `${val.icon} ${val.label}`,
+                          }))}
+                        />
 
-                        <select
+                        <MobileSelect
                           value={q.slotWib}
-                          onChange={(e) =>
-                            updateProductField(prod.id, "slotWib", e.target.value)
-                          }
-                          className="rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-[11px] text-cyan-200"
-                        >
-                          {PRIME_TIME_SLOTS.map((s) => (
-                            <option key={s} value={s}>
-                              🕒 {s}
-                            </option>
-                          ))}
-                        </select>
+                          onChange={(v) => updateProductField(prod.id, "slotWib", v)}
+                          placeholder="Pilih Jam Tayang"
+                          className="py-1.5 text-[11px]"
+                          options={PRIME_TIME_SLOTS.map((s) => ({
+                            value: s,
+                            label: `🕒 ${s}`,
+                          }))}
+                        />
 
                         <button
                           type="button"
@@ -910,19 +904,19 @@ export default function KauAutoPilotStudioPage() {
 
               <div>
                 <label className="block text-xs text-slate-400">Platform</label>
-                <select
+                <MobileSelect
                   value={newPlatform}
-                  onChange={(e) =>
-                    setNewPlatform(
-                      e.target.value as "Threads" | "WhatsApp" | "Facebook Pro"
-                    )
+                  onChange={(v) =>
+                    setNewPlatform(v as "Threads" | "WhatsApp" | "Facebook Pro")
                   }
-                  className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
-                >
-                  <option value="Threads">Threads</option>
-                  <option value="WhatsApp">WhatsApp / Status WA</option>
-                  <option value="Facebook Pro">Facebook Pro</option>
-                </select>
+                  placeholder="Pilih Platform"
+                  className="mt-1"
+                  options={[
+                    { value: "Threads", label: "Threads" },
+                    { value: "WhatsApp", label: "WhatsApp / Status WA" },
+                    { value: "Facebook Pro", label: "Facebook Pro" },
+                  ]}
+                />
               </div>
 
               <div>
@@ -942,17 +936,16 @@ export default function KauAutoPilotStudioPage() {
                 <label className="block text-xs text-slate-400">
                   Kunci Niche Spesifik
                 </label>
-                <select
+                <MobileSelect
                   value={newNiche}
-                  onChange={(e) => setNewNiche(e.target.value as NicheType)}
-                  className="mt-1 w-full rounded-xl border border-slate-700 bg-slate-950 px-3 py-2 text-xs text-white"
-                >
-                  {Object.entries(NICHE_LABELS).map(([k, val]) => (
-                    <option key={k} value={k}>
-                      {val.icon} {val.label}
-                    </option>
-                  ))}
-                </select>
+                  onChange={(v) => setNewNiche(v as NicheType)}
+                  placeholder="Pilih Niche Akun"
+                  className="mt-1"
+                  options={Object.entries(NICHE_LABELS).map(([k, val]) => ({
+                    value: k,
+                    label: `${val.icon} ${val.label}`,
+                  }))}
+                />
               </div>
 
               <div>

@@ -1,5 +1,8 @@
-﻿"use client";
+"use client";
+import { MobileSelect } from "@/src/components/MobileSelect";
 
+
+import AgentBusInbox from "../../src/components/AgentBusInbox";
 import { useEffect, useMemo, useRef, useState } from "react";
 import * as THREE from "three";
 import { OrbitControls } from "three/examples/jsm/controls/OrbitControls.js";
@@ -2462,10 +2465,10 @@ export default function WebGL3DOfficePage() {
               {isDay ? "☀️ Gedung Cerah" : "🌙 Gedung Malam"}
             </button>
 
-            <select
+            <MobileSelect
               value={mode}
-              onChange={(e) => {
-                const nextMode = e.target.value as OfficeActivityMode;
+              onChange={(v) => {
+                const nextMode = v as OfficeActivityMode;
                 setMode(nextMode);
                 if (nextMode === "pantry") enterZoneDirectly("pantry");
                 else if (nextMode === "musholla") enterZoneDirectly("musholla");
@@ -2474,18 +2477,17 @@ export default function WebGL3DOfficePage() {
                 else if (nextMode === "briefing") enterZoneDirectly("kau");
                 else resetWholeBuilding();
               }}
-              className="rounded-xl border border-amber-400/40 bg-slate-900 px-3 py-1.5 text-xs font-semibold text-amber-200 focus:border-amber-400 focus:outline-none"
-              title="Pilih Jadwal atau Simulasi Aktivitas Kantor"
-            >
-              <option value="auto">🕒 Jadwal Otomatis WIB</option>
-              <option value="briefing">🤝 Morning Briefing Tim</option>
-              <option value="work">💼 Jam Kerja Fokus (Meja)</option>
-              <option value="ishoma">🕌🍽️ Ishoma (Musholla &amp; Pantry)</option>
-              <option value="pantry">🍽️ Break Makan / Kopi (Pantry)</option>
-              <option value="musholla">🕌 Ibadah di Musholla</option>
-              <option value="lounge">☕ Coffee Break (Sky Lounge)</option>
-              <option value="fun">🎱 Jam Hiburan &amp; Biliar</option>
-            </select>
+              placeholder="Pilih Jadwal / Aktivitas Kantor"
+              className="py-1.5 text-xs"
+              options={[
+                { value: "auto", label: "🕒 Jadwal Otomatis WIB" },
+                { value: "briefing", label: "🤝 Morning Briefing Tim" },
+                { value: "pantry", label: "☕ Istirahat Pantry" },
+                { value: "musholla", label: "🕌 Waktu Sholat Musholla" },
+                { value: "lounge", label: "🛋️ Santai di Lounge" },
+                { value: "fun", label: "🎉 Hiburan / Fun Zone" },
+              ]}
+            />
 
             <button
               type="button"
@@ -2924,6 +2926,7 @@ export default function WebGL3DOfficePage() {
                     ? "🛍️"
                     : "🌐"}
                 </span>
+            <AgentBusInbox />
                 <p className="mt-2 text-xs font-semibold text-slate-200">
                   {missionTrack === "fbpro"
                     ? "Ruang Chat Khusus Animasi & Monetisasi FB Pro"
@@ -3240,6 +3243,7 @@ export default function WebGL3DOfficePage() {
     </main>
   );
 }
+
 
 
 

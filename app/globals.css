@@ -301,3 +301,17 @@ button:active:not(:disabled),
 a[class*="rounded-xl"]:active {
   transform: scale(0.97);
 }
+/* kau-fix-select-contrast: pastikan dropdown native Android/HP selalu terbaca jelas */
+select option,
+select optgroup {
+  background-color: #ffffff !important;
+  color: #0f172a !important;
+}
+html.dark select option,
+html.dark select optgroup {
+  background-color: #0f172a !important;
+  color: #f8fafc !important;
+}
+/* kau-select-text-fix */
+select { color: #0f172a; background-color: #ffffff; }
+html.dark select { color: #f8fafc; background-color: #0f172a; }

@@ -1,4 +1,5 @@
 "use client";
+import VideoAdGenerator from "../../src/components/VideoAdGenerator";
 import { MobileSelect } from "@/src/components/MobileSelect";
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
@@ -1743,7 +1744,9 @@ export default function AiStudioPage() {
               </section>
             </>
           )}
-        </main>
+        
+      <VideoAdGenerator />
+      </main>
       </div>
     </AuthGuard>
   );

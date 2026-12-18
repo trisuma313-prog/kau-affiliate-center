@@ -916,11 +916,34 @@ export default function AiStudioPage() {
         break;
       case "native":
         if (navigator.share) {
-          await navigator.share({
+          const imgUrl = (typeof formImageUrl === "string" && formImageUrl.trim())
+            ? formImageUrl.trim()
+            : (multiSelectedProducts?.[0]?.image_url || "");
+          let sharePayload: ShareData = {
             title: formName || "Produk Pilihan",
             text: generated.waStatusCopy,
             url: activeLink,
-          });
+          };
+
+          if (imgUrl && typeof navigator.canShare === "function") {
+            try {
+              const resp = await fetch(imgUrl, { mode: "cors" });
+              if (resp.ok) {
+                const blob = await resp.blob();
+                const ext = blob.type.includes("png") ? "png" : "jpg";
+                const imgFile = new File([blob], `produk-kau.${ext}`, {
+                  type: blob.type || "image/jpeg",
+                });
+                if (navigator.canShare({ files: [imgFile] })) {
+                  sharePayload = { ...sharePayload, files: [imgFile] };
+                }
+              }
+            } catch {
+              // Fallback otomatis ke teks saja jika CORS / jaringan menolak fetch gambar
+            }
+          }
+
+          await navigator.share(sharePayload);
         } else {
           await copyText("share", generated.waStatusCopy);
         }

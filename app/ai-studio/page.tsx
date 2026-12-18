@@ -262,7 +262,10 @@ function composeCopy(params: {
       priceLine,
       extra || null,
       ``,
-      `Harga dan promo bisa berubah sewaktu-waktu. Link resmi ${store}:`,
+      "Harga dan promo bisa berubah sewaktu-waktu.",
+"Ada voucher promo di akunmu, segera klik dan dapatkan promonya!",
+"Ada voucher promo di akunmu, segera klik dan dapatkan promonya!",
+`Link resmi ${store}:`,
       cleanLink,
       note,
     ]
@@ -292,7 +295,8 @@ function composeCopy(params: {
       priceLine,
       extra ? `Catatan: ${extra}` : null,
       ``,
-      `Link resmi ${store}:`,
+      "Ada voucher promo di akunmu, segera klik dan dapatkan promonya!",
+`Link resmi ${store}:`,
       cleanLink,
       note,
     ]
@@ -307,7 +311,8 @@ function composeCopy(params: {
       priceLine,
       extra || null,
       ``,
-      `Link resmi ${store}:`,
+      "Ada voucher promo di akunmu, segera klik dan dapatkan promonya!",
+`Link resmi ${store}:`,
       cleanLink,
       note,
     ]
@@ -738,7 +743,8 @@ export default function AiStudioPage() {
       stripDecorators(hook),
       numericPrice > 0 ? `Harga sekitar Rp ${numericPrice.toLocaleString("id-ID")}` : null,
       customNote.trim() ? stripDecorators(customNote) : null,
-      `Link resmi ${stripDecorators(formMarketplace || "Shopee")}: ${activeLink}`,
+      "Ada voucher promo di akunmu, segera klik dan dapatkan promonya!",
+`Link resmi ${stripDecorators(formMarketplace || "Shopee")}: ${activeLink}`,
       disclosure ? "Tautan afiliasi" : null,
     ]
       .filter((line): line is string => Boolean(line))

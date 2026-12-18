@@ -9,19 +9,13 @@ const TAB_ORDER = [
   "/ranking",
   "/ai-studio",
   "/laporan-wa",
-  "/office",
 ];
 
 function shouldIgnoreSwipe(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return true;
-  if (
-    target.closest(
-      "input, textarea, select, button, a, canvas, [data-no-swipe], .overflow-x-auto"
-    )
-  ) {
-    return true;
-  }
-  return false;
+  return Boolean(
+    target.closest("input, textarea, select, canvas, [data-no-swipe], .overflow-x-auto")
+  );
 }
 
 export default function SwipeTabNavigator() {
@@ -33,7 +27,7 @@ export default function SwipeTabNavigator() {
 
   useEffect(() => {
     const onTouchStart = (e: TouchEvent) => {
-      if (e.touches.length !== 1 || shouldIgnoreSwipe(e.target)) {
+      if (pathname?.startsWith("/office") || e.touches.length !== 1 || shouldIgnoreSwipe(e.target)) {
         ignoring.current = true;
         return;
       }
@@ -43,16 +37,15 @@ export default function SwipeTabNavigator() {
     };
 
     const onTouchEnd = (e: TouchEvent) => {
-      if (ignoring.current || e.changedTouches.length !== 1) return;
-      if (pathname?.startsWith("/office")) return;
+      if (ignoring.current || pathname?.startsWith("/office") || e.changedTouches.length !== 1) return;
       const currentIdx = TAB_ORDER.findIndex((p) => pathname?.startsWith(p));
       if (currentIdx === -1) return;
 
       const dx = e.changedTouches[0].clientX - startX.current;
       const dy = e.changedTouches[0].clientY - startY.current;
 
-      // Minimal geser 75px dan harus dominan horizontal
-      if (Math.abs(dx) < 75 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+      // Minimal geser 55px & dominan mendatar
+      if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
 
       if (dx < 0 && currentIdx < TAB_ORDER.length - 1) {
         router.push(TAB_ORDER[currentIdx + 1]);
@@ -61,11 +54,11 @@ export default function SwipeTabNavigator() {
       }
     };
 
-    window.addEventListener("touchstart", onTouchStart, { passive: true });
-    window.addEventListener("touchend", onTouchEnd, { passive: true });
+    document.addEventListener("touchstart", onTouchStart, { passive: true });
+    document.addEventListener("touchend", onTouchEnd, { passive: true });
     return () => {
-      window.removeEventListener("touchstart", onTouchStart);
-      window.removeEventListener("touchend", onTouchEnd);
+      document.removeEventListener("touchstart", onTouchStart);
+      document.removeEventListener("touchend", onTouchEnd);
     };
   }, [pathname, router]);
 

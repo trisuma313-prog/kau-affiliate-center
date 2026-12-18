@@ -2579,7 +2579,7 @@ export default function WebGL3DOfficePage() {
               </span>
             </div>
 
-            <div className="absolute right-3.5 top-3.5 z-20 rounded-2xl border border-slate-800/90 bg-slate-950/85 px-3 py-1.5 text-right text-[11px] backdrop-blur">
+            <div className="hidden sm:block absolute right-3.5 top-3.5 z-20 rounded-2xl border border-slate-800/90 bg-slate-950/85 px-3 py-1.5 text-right text-[11px] backdrop-blur">
               <p className="font-semibold text-white">{activeZoneLabel}</p>
               <p className="text-slate-400">Seret 360° • Scroll Zoom</p>
             </div>

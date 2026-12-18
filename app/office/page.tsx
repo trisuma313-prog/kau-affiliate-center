@@ -2963,6 +2963,21 @@ export default function WebGL3DOfficePage() {
                   </div>
 
                   <div className="space-y-2">
+                    <div className="mb-2 flex justify-end">
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const combined = b.responses
+                            .map((res) => `=== ${res.name} ===\n${res.text}`)
+                            .join("\n\n");
+                          void handleCopyText(`all-${b.id}`, combined);
+                        }}
+                        className="rounded-lg border border-cyan-500/40 bg-cyan-500/10 px-2.5 py-1 text-[11px] font-semibold text-cyan-200 hover:bg-cyan-500/20"
+                        title="Salin Semua Briefing"
+                      >
+                        {copiedKey === `all-${b.id}` ? "✅ Semua Tersalin" : "📋 Salin Semua"}
+                      </button>
+                    </div>
                     {b.responses.map((r) => {
                       const copyId = `${b.id}-${r.staffId}`;
                       const isCopied = copiedKey === copyId;

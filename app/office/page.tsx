@@ -2514,6 +2514,15 @@ export default function WebGL3DOfficePage() {
             >
               Katalog
             </a>
+            <button
+              type="button"
+              onClick={() => window.location.reload()}
+              title="Muat ulang data Kantor 3D"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-200 backdrop-blur-md transition hover:bg-sky-500/25 active:scale-95"
+            >
+              <span>🔄</span>
+              <span>Refresh</span>
+            </button>
           </div>
         </div>
       </header>

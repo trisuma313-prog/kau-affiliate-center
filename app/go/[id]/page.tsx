@@ -106,6 +106,14 @@ export default async function GoProductPage({
     .from("products")
     .update({ click_count: Number(product.click_count || 0) + 1 })
     .eq("id", productId);
+  try {
+    await supabase.from("clicks").insert({
+      product_id: productId,
+      source: "wa",
+    });
+  } catch {
+    // Abaikan jika tabel clicks belum ada / skema berbeda
+  }
 
   return (
     <GoRedirectClient

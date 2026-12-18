@@ -565,20 +565,20 @@ export default function ProductsPage() {
                             if (rate > 0) {
                               const est = price > 0 ? ` (~Rp ${Math.round((price * rate) / 100).toLocaleString("id-ID")}/item)` : "";
                               return (
-                                <p className="text-xs font-medium text-amber-600 dark:text-amber-300/90">
+                                <p className="text-xs font-semibold text-amber-700">
                                   💰 Komisi {rate}%{est}
                                 </p>
                               );
                             }
                             if (p.commission_note) {
                               return (
-                                <p className="text-xs font-medium text-amber-600 dark:text-amber-300/90">
+                                <p className="text-xs font-semibold text-amber-700">
                                   💰 {p.commission_note}
                                 </p>
                               );
                             }
                             return (
-                              <p className="text-xs text-slate-500 dark:text-slate-400">
+                              <p className="text-xs text-slate-600">
                                 ⚠️ Komisi % belum diisi (klik Edit)
                               </p>
                             );

@@ -12,9 +12,9 @@ const TAB_ORDER = [
 ];
 
 function shouldIgnoreSwipe(target: EventTarget | null): boolean {
-  if (!(target instanceof HTMLElement)) return true;
+  if (!(target instanceof HTMLElement)) return false;
   return Boolean(
-    target.closest("input, textarea, select, canvas, [data-no-swipe], .overflow-x-auto")
+    target.closest("input, textarea, select, canvas, [data-no-swipe]")
   );
 }
 
@@ -44,8 +44,7 @@ export default function SwipeTabNavigator() {
       const dx = e.changedTouches[0].clientX - startX.current;
       const dy = e.changedTouches[0].clientY - startY.current;
 
-      // Minimal geser 55px & dominan mendatar
-      if (Math.abs(dx) < 55 || Math.abs(dx) < Math.abs(dy) * 1.2) return;
+      if (Math.abs(dx) < 45 || Math.abs(dx) < Math.abs(dy) * 1.1) return;
 
       if (dx < 0 && currentIdx < TAB_ORDER.length - 1) {
         router.push(TAB_ORDER[currentIdx + 1]);
@@ -54,11 +53,11 @@ export default function SwipeTabNavigator() {
       }
     };
 
-    document.addEventListener("touchstart", onTouchStart, { passive: true });
-    document.addEventListener("touchend", onTouchEnd, { passive: true });
+    window.addEventListener("touchstart", onTouchStart, { passive: true });
+    window.addEventListener("touchend", onTouchEnd, { passive: true });
     return () => {
-      document.removeEventListener("touchstart", onTouchStart);
-      document.removeEventListener("touchend", onTouchEnd);
+      window.removeEventListener("touchstart", onTouchStart);
+      window.removeEventListener("touchend", onTouchEnd);
     };
   }, [pathname, router]);
 

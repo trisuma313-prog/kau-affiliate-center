@@ -89,7 +89,7 @@ export default async function GoProductPage({
 
   const { data: product } = await supabase
     .from("products")
-    .select("id, name, marketplace, image_url, price, affiliate_url, click_count")
+    .select("id, name, marketplace, image_url, video_url, price, affiliate_url, click_count")
     .eq("id", productId)
     .maybeSingle();
 
@@ -112,6 +112,7 @@ export default async function GoProductPage({
       productName={String(product.name || "Produk Pilihan")}
       marketplace={String(product.marketplace || "Shopee")}
       imageUrl={product.image_url ? String(product.image_url) : null}
+      videoUrl={product.video_url ? String(product.video_url) : null}
       price={typeof product.price === "number" ? product.price : null}
       targetUrl={String(product.affiliate_url)}
       redirectDelayMs={1000}

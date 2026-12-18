@@ -6,6 +6,7 @@ interface GoRedirectClientProps {
   productName: string;
   marketplace: string;
   imageUrl: string | null;
+  videoUrl: string | null;
   price: number | null;
   targetUrl: string;
   redirectDelayMs?: number;
@@ -15,16 +16,20 @@ export default function GoRedirectClient({
   productName,
   marketplace,
   imageUrl,
+  videoUrl,
   price,
   targetUrl,
   redirectDelayMs = 1000,
 }: GoRedirectClientProps) {
+  const hasVideo = Boolean(videoUrl && videoUrl.trim().length > 0);
   const [progress, setProgress] = useState(10);
 
   useEffect(() => {
+    // Jika produk punya video, JANGAN auto-redirect 1 detik agar pengunjung bisa menonton
+    if (hasVideo) return;
+
     const t1 = setTimeout(() => setProgress(100), 50);
     const t2 = setTimeout(() => {
-      // Gunakan href (bukan replace) agar tombol Back di HP kembali ke katalog
       window.location.href = targetUrl;
     }, redirectDelayMs);
 
@@ -32,12 +37,12 @@ export default function GoRedirectClient({
       clearTimeout(t1);
       clearTimeout(t2);
     };
-  }, [targetUrl, redirectDelayMs]);
+  }, [hasVideo, targetUrl, redirectDelayMs]);
 
   return (
     <div
       style={{ backgroundColor: "#020617", color: "#f8fafc" }}
-      className="flex min-h-screen flex-col items-center justify-center p-5"
+      className="flex min-h-screen flex-col items-center justify-center p-4"
     >
       <div
         style={{ backgroundColor: "#0f172a", borderColor: "#1e293b", color: "#f8fafc" }}
@@ -51,22 +56,39 @@ export default function GoRedirectClient({
           }}
           className="mb-3 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-wider"
         >
-          <span>✅ Link Resmi {marketplace}</span>
+          <span>{hasVideo ? `🎬 Video Produk • ${marketplace}` : `✅ Link Resmi ${marketplace}`}</span>
         </div>
 
-        <div className="mx-auto mb-4 aspect-square w-44 overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900 shadow-inner">
-          {imageUrl ? (
-            <img
-              src={imageUrl}
-              alt={productName}
-              className="h-full w-full object-cover"
+        {hasVideo ? (
+          <div className="mx-auto mb-4 overflow-hidden rounded-2xl border border-slate-700/80 bg-black shadow-inner">
+            <video
+              src={videoUrl!}
+              poster={imageUrl || undefined}
+              controls
+              playsInline
+              autoPlay
+              muted
+              className="max-h-[52vh] w-full object-contain"
+              onEnded={() => {
+                window.location.href = targetUrl;
+              }}
             />
-          ) : (
-            <div className="flex h-full w-full items-center justify-center text-4xl">
-              🛍️
-            </div>
-          )}
-        </div>
+          </div>
+        ) : (
+          <div className="mx-auto mb-4 aspect-square w-44 overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900 shadow-inner">
+            {imageUrl ? (
+              <img
+                src={imageUrl}
+                alt={productName}
+                className="h-full w-full object-cover"
+              />
+            ) : (
+              <div className="flex h-full w-full items-center justify-center text-4xl">
+                🛍️
+              </div>
+            )}
+          </div>
+        )}
 
         <h1
           style={{ color: "#ffffff" }}
@@ -76,38 +98,41 @@ export default function GoRedirectClient({
         </h1>
 
         {price && price > 0 ? (
-          <p
-            style={{ color: "#34d399" }}
-            className="mt-1.5 text-sm font-bold"
-          >
+          <p style={{ color: "#34d399" }} className="mt-1.5 text-sm font-bold">
             Kisaran Rp {Number(price).toLocaleString("id-ID")}
           </p>
         ) : null}
 
-        <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
-          <div
-            style={{
-              width: `${progress}%`,
-              transition: `width ${redirectDelayMs}ms linear`,
-              backgroundColor: "#f59e0b",
-            }}
-            className="h-full rounded-full"
-          />
-        </div>
-
-        <p
-          style={{ color: "#cbd5e1" }}
-          className="mt-2.5 text-xs"
-        >
-          Mengalihkan ke {marketplace} &amp; mengecek voucher promo...
-        </p>
+        {hasVideo ? (
+          <p style={{ color: "#cbd5e1" }} className="mt-2.5 text-xs">
+            Tonton singkat video produknya, atau langsung lewati ke {marketplace}.
+          </p>
+        ) : (
+          <>
+            <div className="mt-4 h-1.5 w-full overflow-hidden rounded-full bg-slate-800">
+              <div
+                style={{
+                  width: `${progress}%`,
+                  transition: `width ${redirectDelayMs}ms linear`,
+                  backgroundColor: "#f59e0b",
+                }}
+                className="h-full rounded-full"
+              />
+            </div>
+            <p style={{ color: "#cbd5e1" }} className="mt-2.5 text-xs">
+              Mengalihkan ke {marketplace} &amp; mengecek voucher promo...
+            </p>
+          </>
+        )}
 
         <a
           href={targetUrl}
           style={{ backgroundColor: "#f59e0b", color: "#0f172a" }}
           className="mt-4 inline-flex w-full items-center justify-center rounded-xl px-4 py-2.5 text-sm font-bold shadow-md active:scale-95"
         >
-          Lanjut ke {marketplace} Sekarang →
+          {hasVideo
+            ? `Lewati & Masuk ke ${marketplace} →`
+            : `Lanjut ke ${marketplace} Sekarang →`}
         </a>
 
         <button

@@ -314,3 +314,53 @@ select optgroup {
   background-color: #ffffff !important;
   color: #0f172a !important;
 }
+
+
+/* === kau-premium-motion === */
+@keyframes kauFadeUp {
+  0% {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+main {
+  animation: kauFadeUp 0.28s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+button,
+a {
+  transition: transform 0.14s ease, opacity 0.14s ease, background-color 0.18s ease, border-color 0.18s ease;
+}
+
+button:active,
+a:active {
+  transform: scale(0.97);
+}
+
+table,
+td,
+th,
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+html {
+  scroll-behavior: smooth;
+  -webkit-tap-highlight-color: transparent;
+}
+
+/* Menghormati pengguna yang mengaktifkan pengurangan gerakan di HP */
+@media (prefers-reduced-motion: reduce) {
+  main {
+    animation: none;
+  }
+  button:active,
+  a:active {
+    transform: none;
+  }
+}

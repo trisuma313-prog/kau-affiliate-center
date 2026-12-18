@@ -215,8 +215,8 @@ html[data-kau-theme="dark"] .kau-logout-btn {
 
 [class*="bg-amber-400"],
 [class*="bg-amber-400"] *,
-[class*="bg-amber-500"],
-[class*="bg-amber-500"] * {
+[class*="bg-amber-500"]:not([class*="bg-amber-500/"]),
+[class*="bg-amber-500"]:not([class*="bg-amber-500/"]) * {
   color: #0f172a !important;
 }
 /* =========================================================

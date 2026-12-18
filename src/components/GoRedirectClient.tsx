@@ -24,7 +24,8 @@ export default function GoRedirectClient({
   useEffect(() => {
     const t1 = setTimeout(() => setProgress(100), 50);
     const t2 = setTimeout(() => {
-      window.location.replace(targetUrl);
+      // Gunakan href (bukan replace) agar tombol Back di HP kembali ke katalog
+      window.location.href = targetUrl;
     }, redirectDelayMs);
 
     return () => {
@@ -39,10 +40,17 @@ export default function GoRedirectClient({
       className="flex min-h-screen flex-col items-center justify-center p-5"
     >
       <div
-        style={{ backgroundColor: "#0f172a", borderColor: "#1e293b" }}
+        style={{ backgroundColor: "#0f172a", borderColor: "#1e293b", color: "#f8fafc" }}
         className="w-full max-w-sm overflow-hidden rounded-3xl border p-5 text-center shadow-2xl"
       >
-        <div className="mb-3 inline-flex items-center gap-1.5 rounded-full border border-amber-400/30 bg-amber-500/15 px-3 py-1 text-[11px] font-bold uppercase tracking-wider text-amber-300">
+        <div
+          style={{
+            backgroundColor: "rgba(245, 158, 11, 0.16)",
+            borderColor: "rgba(251, 191, 36, 0.35)",
+            color: "#fcd34d",
+          }}
+          className="mb-3 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-wider"
+        >
           <span>✅ Link Resmi {marketplace}</span>
         </div>
 
@@ -60,12 +68,18 @@ export default function GoRedirectClient({
           )}
         </div>
 
-        <h1 className="line-clamp-2 text-base font-bold leading-snug text-white">
+        <h1
+          style={{ color: "#ffffff" }}
+          className="line-clamp-2 text-base font-bold leading-snug"
+        >
           {productName}
         </h1>
 
         {price && price > 0 ? (
-          <p className="mt-1.5 text-sm font-bold text-emerald-400">
+          <p
+            style={{ color: "#34d399" }}
+            className="mt-1.5 text-sm font-bold"
+          >
             Kisaran Rp {Number(price).toLocaleString("id-ID")}
           </p>
         ) : null}
@@ -81,8 +95,11 @@ export default function GoRedirectClient({
           />
         </div>
 
-        <p className="mt-2.5 text-xs text-slate-300">
-          Mengalihkan ke {marketplace} & mengecek voucher promo...
+        <p
+          style={{ color: "#cbd5e1" }}
+          className="mt-2.5 text-xs"
+        >
+          Mengalihkan ke {marketplace} &amp; mengecek voucher promo...
         </p>
 
         <a
@@ -92,6 +109,15 @@ export default function GoRedirectClient({
         >
           Lanjut ke {marketplace} Sekarang →
         </a>
+
+        <button
+          type="button"
+          onClick={() => window.history.back()}
+          style={{ color: "#94a3b8", borderColor: "#334155" }}
+          className="mt-2.5 inline-flex w-full items-center justify-center rounded-xl border px-4 py-2 text-xs font-semibold hover:bg-slate-800/60 active:scale-95"
+        >
+          ← Kembali ke Katalog
+        </button>
       </div>
     </div>
   );

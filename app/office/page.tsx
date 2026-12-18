@@ -2518,7 +2518,7 @@ export default function WebGL3DOfficePage() {
               type="button"
               onClick={() => window.location.reload()}
               title="Muat ulang data Kantor 3D"
-              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/40 bg-sky-500/15 px-3 py-1.5 text-xs font-semibold text-sky-200 backdrop-blur-md transition hover:bg-sky-500/25 active:scale-95"
+              className="inline-flex items-center gap-1.5 rounded-xl border border-sky-500/50 bg-sky-500/15 px-3 py-1.5 text-xs font-bold text-sky-700 backdrop-blur-md transition hover:bg-sky-500/25 active:scale-95"
             >
               <span>🔄</span>
               <span>Refresh</span>
@@ -2826,7 +2826,7 @@ export default function WebGL3DOfficePage() {
                         "fbpro"
                       )
                     }
-                    className="rounded-full border border-fuchsia-500/35 bg-fuchsia-500/10 px-3 py-1 text-[11px] text-fuchsia-200 transition hover:bg-fuchsia-500/20 disabled:opacity-50"
+                    className="rounded-full border border-fuchsia-500/35 bg-fuchsia-500/10 px-3 py-1 text-[11px] text-fuchsia-800 font-semibold transition hover:bg-fuchsia-500/20 disabled:opacity-50"
                   >
                     🎬 Buat Naskah &amp; Prompt Animasi
                   </button>
@@ -2839,7 +2839,7 @@ export default function WebGL3DOfficePage() {
                         "fbpro"
                       )
                     }
-                    className="rounded-full border border-fuchsia-500/35 bg-fuchsia-500/10 px-3 py-1 text-[11px] text-fuchsia-200 transition hover:bg-fuchsia-500/20 disabled:opacity-50"
+                    className="rounded-full border border-fuchsia-500/35 bg-fuchsia-500/10 px-3 py-1 text-[11px] text-fuchsia-800 font-semibold transition hover:bg-fuchsia-500/20 disabled:opacity-50"
                   >
                     📅 Rencana Target 8/8 &amp; 14/14
                   </button>

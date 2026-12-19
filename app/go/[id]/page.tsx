@@ -27,7 +27,7 @@ function buildHookDescription(rawDesc?: string | null, store = "Shopee"): string
   const cleaned = (rawDesc || "").replace(/\s+/g, " ").trim();
   if (cleaned.length >= 20) {
     const short = cleaned.length > 105 ? `${cleaned.slice(0, 102).trim()}...` : cleaned;
-    return `${short} — Klik untuk cek harga promo & stok resmi ${store}!`;
+    return `${short} â€” Klik untuk cek harga promo & stok resmi ${store}!`;
   }
   return `Stok terbatas & ada promo aktif! Klik link ini untuk lihat detail, ulasan asli, dan checkout resmi di ${store}.`;
 }
@@ -39,9 +39,11 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const productId = parseProductId(id);
-  const baseUrl = (
-    process.env.NEXT_PUBLIC_SITE_URL || "https://kau-affiliate-center.vercel.app"
-  ).replace(/\/$/, "");
+  const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || "";
+  const matchedUrl = rawSiteUrl.match(/https?:\/\/[a-zA-Z0-9.-]+/);
+  const baseUrl = matchedUrl
+    ? matchedUrl[0].replace(/\/$/, "")
+    : "https://kau-affiliate-center.vercel.app";
 
   if (!Number.isFinite(productId) || productId <= 0) {
     return { title: "Rekomendasi Produk Pilihan" };

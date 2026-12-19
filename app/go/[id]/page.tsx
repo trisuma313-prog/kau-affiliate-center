@@ -23,6 +23,15 @@ function getSupabaseServerClient() {
   });
 }
 
+function buildHookDescription(rawDesc?: string | null, store = "Shopee"): string {
+  const cleaned = (rawDesc || "").replace(/\s+/g, " ").trim();
+  if (cleaned.length >= 20) {
+    const short = cleaned.length > 105 ? `${cleaned.slice(0, 102).trim()}...` : cleaned;
+    return `${short} — Klik untuk cek harga promo & stok resmi ${store}!`;
+  }
+  return `Stok terbatas & ada promo aktif! Klik link ini untuk lihat detail, ulasan asli, dan checkout resmi di ${store}.`;
+}
+
 export async function generateMetadata({
   params,
 }: {
@@ -30,8 +39,9 @@ export async function generateMetadata({
 }): Promise<Metadata> {
   const { id } = await params;
   const productId = parseProductId(id);
-  const baseUrl =
-    process.env.NEXT_PUBLIC_SITE_URL || "https://kau-affiliate-center.vercel.app";
+  const baseUrl = (
+    process.env.NEXT_PUBLIC_SITE_URL || "https://kau-affiliate-center.vercel.app"
+  ).replace(/\/$/, "");
 
   if (!Number.isFinite(productId) || productId <= 0) {
     return { title: "Rekomendasi Produk Pilihan" };
@@ -41,16 +51,21 @@ export async function generateMetadata({
   const { data: product } = supabase
     ? await supabase
         .from("products")
-        .select("id, name, marketplace, description")
+        .select("id, name, marketplace, description, video_url, image_url")
         .eq("id", productId)
         .maybeSingle()
     : { data: null };
 
+  const store = String(product?.marketplace || "Shopee");
   const title = product?.name
-    ? `${product.name} — Resmi ${product.marketplace || "Shopee"}`
-    : "Cek Promo & Voucher Resmi Shopee";
-  const description =
-    "Ada voucher promo di akunmu! Klik link ini untuk melihat harga spesial dan klaim promonya.";
+    ? `${product.name} - Resmi ${store}`
+    : `Cek Promo & Voucher Resmi ${store}`;
+  const description = buildHookDescription(product?.description, store);
+  const ogImageUrl = `${baseUrl}/go/og/${productId}`;
+  const videoUrl =
+    typeof product?.video_url === "string" && product.video_url.startsWith("http")
+      ? product.video_url
+      : null;
 
   return {
     title,
@@ -58,14 +73,33 @@ export async function generateMetadata({
     openGraph: {
       title,
       description,
-      images: [`${baseUrl}/go/og/${productId}`],
+      url: `${baseUrl}/go/${productId}`,
+      siteName: "KAU Affiliate Center",
       type: "website",
+      images: [
+        {
+          url: ogImageUrl,
+          width: 1200,
+          height: 630,
+          alt: title,
+        },
+      ],
+      ...(videoUrl
+        ? {
+            videos: [
+              {
+                url: videoUrl,
+                type: "video/mp4",
+              },
+            ],
+          }
+        : {}),
     },
     twitter: {
       card: "summary_large_image",
       title,
       description,
-      images: [`${baseUrl}/go/og/${productId}`],
+      images: [ogImageUrl],
     },
   };
 }

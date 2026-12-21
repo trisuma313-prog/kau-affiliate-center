@@ -89,7 +89,7 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
         <div>
           <h2 className="text-2xl font-bold">🛍️ Katalog Rekomendasi Affiliate</h2>
           <p className="text-sm text-slate-400 mt-0.5">
-            Salin link asli Shopee/Marketplace untuk status WhatsApp agar gambar pratinjau produk otomatis tampil.
+            Salin link /go/ (Open Graph + lacak klik) untuk Status WA HP & chat agar pratinjau produk tampil rapi.
           </p>
         </div>
 
@@ -150,6 +150,7 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
           {filteredProducts.map((product) => {
             const available = hasUrl(product.affiliate_url);
             const directUrl = directAffiliateLink(product);
+            const trackUrl = `https://kau-affiliate-center.vercel.app/go/${product.id}`;
             const img = safeImage(product.image_url);
             const isLinkCopied =
               copiedState?.id === product.id && copiedState.type === "link";
@@ -212,11 +213,11 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
                       <button
                         type="button"
                         onClick={() =>
-                          copyText(product.id, "link", directUrl)
+                          copyText(product.id, "link", trackUrl)
                         }
                         className="bg-slate-700 hover:bg-slate-600 transition-colors py-2.5 px-3 rounded-lg text-xs font-semibold shrink-0"
                       >
-                        {isLinkCopied ? "✅ Link Asli" : "📋 Link Asli"}
+                        {isLinkCopied ? "✅ Link WA" : "📋 Link WA"}
                       </button>
 
                       <button
@@ -225,7 +226,7 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
                           copyText(
                             product.id,
                             "caption",
-                            buildPromoCaption(product, directUrl)
+                            buildPromoCaption(product, trackUrl)
                           )
                         }
                         className="bg-indigo-600 hover:bg-indigo-500 transition-colors py-2.5 px-3 rounded-lg text-xs font-semibold shrink-0"
@@ -247,3 +248,5 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
     </section>
   );
 }
+
+

@@ -1,5 +1,4 @@
 ﻿"use client";
-import VideoAdGenerator from "../../src/components/VideoAdGenerator";
 import { MobileSelect } from "@/src/components/MobileSelect";
 
 import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
@@ -418,6 +417,7 @@ export default function AiStudioPage() {
 
   // Media & Video Shopee
   const [mediaMode, setMediaMode] = useState<"image" | "video">("image");
+  const [videoPromptTab, setVideoPromptTab] = useState<"gemini" | "figur" | "polos">("gemini");
   const [videoKeyword, setVideoKeyword] = useState("");
   const [videoRefUrl, setVideoRefUrl] = useState("");
   const [videoRefreshKey, setVideoRefreshKey] = useState(1);
@@ -852,12 +852,32 @@ export default function AiStudioPage() {
       `[NASKAH VOICE-OVER (Bahasa Indonesia, ramah & natural)]`,
       `"${stripDecorators(hook)} Kenalin nih, ${pName}. ${descVo} Harganya cuma ${pPrice} di ${pStore}. Cek link-nya sekarang sebelum promonya habis!"`,
     ].join("\n");
+    const videoFigurPrompt = [
+      `Gunakan foto produk berfigur ini sebagai start frame (9:16) dan animasikan menjadi video iklan 10 detik yang hidup dan sinematik untuk "${pName}".`,
+      `Pertahankan wajah, pakaian, dan detail asli produk tetap konsisten.`,
+      `Aksi: Detik 0-3 kamera slow zoom-in lembut, figur tersenyum natural dan sedikit menggerakkan produk ke arah kamera.`,
+      `Detik 3-7 fokus halus memperlihatkan detail produk (${descScene}).`,
+      `Detik 7-10 figur mengangguk yakin dengan ekspresi ramah mengajak checkout. Pencahayaan cerah natural, gerakan realistis tanpa distorsi tangan atau wajah.`,
+      ``,
+      `[NASKAH VOICE-OVER 10 DETIK]`,
+      `"${pName}! Asli ini ${descScene} Harganya cuma ${pPrice}. Langsung klik keranjang kuning di bawah sebelum promonya habis!"`,
+    ].join("\n");
+
+    const videoPolosPrompt = [
+      `Buat storyboard 3 panel (9:16) untuk iklan produk "${pName}" (${pPrice}) di ${pStore} menggunakan foto produk polos terlampir:`,
+      `• Panel 1: Close-up produk dengan pencahayaan studio hangat & teks hook "${hookShort}".`,
+      `• Panel 2: Produk dipegang/dipakai dengan suasana rapi & natural, sorot keunggulan: ${descScene}.`,
+      `• Panel 3: Produk di tengah frame dengan badge "${pPrice}" & ajakan "Cek keranjang kuning / link di bio!".`,
+      `Setelah storyboard jadi, animasikan di Google Flow / Veo / Kling selama 10 detik dengan transisi halus.`,
+    ].join("\n");
 
     return {
   hook,
   caption,
   waStatusCopy,
   videoPrompt,
+  videoFigurPrompt,
+  videoPolosPrompt,
   activeImageUrl,
   activeVideoLink,
   fullPackage: `[HOOK]\n${hook}\n\n[CAPTION]\n${caption}\n\n[STATUS WA]\n${waStatusCopy}\n\n[PROMPT VIDEO GEMINI]\n${videoPrompt}`,
@@ -1626,21 +1646,67 @@ export default function AiStudioPage() {
                     </pre>
                   </div>
                 </div>
-                <div className="space-y-2 rounded-2xl border border-indigo-500/30 bg-indigo-950/25 p-3.5">
+                <div className="space-y-2.5 rounded-2xl border border-indigo-500/30 bg-indigo-950/25 p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
-                    <span className="text-[11px] font-bold uppercase text-indigo-700 dark:text-indigo-300">
-                      🎬 Prompt Video &amp; Storyboard Gemini (Tempel Bareng Foto Shopee)
-                    </span>
+                    <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-indigo-500/20 bg-slate-950/80 p-1">
+                      <button
+                        type="button"
+                        onClick={() => setVideoPromptTab("gemini")}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                          videoPromptTab === "gemini"
+                            ? "bg-indigo-500 text-white"
+                            : "text-slate-300 hover:text-white"
+                        }`}
+                      >
+                        🎬 Prompt Gemini
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setVideoPromptTab("figur")}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                          videoPromptTab === "figur"
+                            ? "bg-amber-400 text-slate-950"
+                            : "text-slate-300 hover:text-white"
+                        }`}
+                      >
+                        ⚡ Video Figur 10d
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => setVideoPromptTab("polos")}
+                        className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                          videoPromptTab === "polos"
+                            ? "bg-emerald-400 text-slate-950"
+                            : "text-slate-300 hover:text-white"
+                        }`}
+                      >
+                        🧩 Foto Polos
+                      </button>
+                    </div>
+
                     <button
                       type="button"
-                      onClick={() => void copyText("videoPrompt", generated.videoPrompt)}
+                      onClick={() => {
+                        const text =
+                          videoPromptTab === "gemini"
+                            ? generated.videoPrompt
+                            : videoPromptTab === "figur"
+                            ? generated.videoFigurPrompt
+                            : generated.videoPolosPrompt;
+                        void copyText("videoPrompt", text);
+                      }}
                       className={copyBtn}
                     >
-                      {copiedKey === "videoPrompt" ? "✓ Tersalin" : "Salin Prompt Video"}
+                      {copiedKey === "videoPrompt" ? "✓ Tersalin" : "Salin Prompt"}
                     </button>
                   </div>
-                  <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-200">
-                    {generated.videoPrompt}
+
+                  <pre className="max-h-56 overflow-y-auto whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-200">
+                    {videoPromptTab === "gemini"
+                      ? generated.videoPrompt
+                      : videoPromptTab === "figur"
+                      ? generated.videoFigurPrompt
+                      : generated.videoPolosPrompt}
                   </pre>
                 </div>
               </section>
@@ -1851,8 +1917,6 @@ export default function AiStudioPage() {
               </section>
             </>
           )}
-        
-      <VideoAdGenerator />
       </main>
       </div>
     </AuthGuard>

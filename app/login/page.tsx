@@ -113,7 +113,7 @@ export default function LoginPage() {
             <span className="flex h-4 w-4 items-center justify-center rounded bg-amber-500/20 text-[10px] font-extrabold">
               K
             </span>
-            KAU Affiliate Center &amp; Tower 3D
+            KAU Affiliate Center
           </span>
           <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
             {authMode === "login" ? "Masuk Ruang Kerja" : "Daftar Akun Baru"}
@@ -250,3 +250,4 @@ export default function LoginPage() {
     </main>
   );
 }
+

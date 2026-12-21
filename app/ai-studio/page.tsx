@@ -817,16 +817,41 @@ export default function AiStudioPage() {
       `https://www.youtube.com/results?search_query=${encodeURIComponent(
         `${formName || "produk"} review demo`
       )}`;
+      const pName = formName.trim() || "Produk Pilihan";
+    const pCat = (formCategory || "produk harian").trim();
+    const pStore = (formMarketplace || "Shopee").trim();
+    const pDesc =
+      (formDescription || "").trim() ||
+      `Solusi praktis di kategori ${pCat} untuk dipakai sehari-hari.`;
+    const pPrice =
+      numericPrice > 0
+        ? `Rp ${numericPrice.toLocaleString("id-ID")}`
+        : "cek promo terbaru";
+
+    const videoPrompt = [
+      `/video /commercialproduct /cinematiclighting /9x16`,
+      `Buat video promosi vertikal (9:16, durasi 15 detik) menggunakan foto produk terlampir tanpa mengubah bentuk, warna, atau label asli produk "${pName}".`,
+      ``,
+      `[STORYBOARD 4 SCENE]`,
+      `• Scene 1 (0–3 dtk) — HOOK: Close-up produk dengan efek zoom-in halus dan cahaya hangat. Teks layar: "${stripDecorators(hook).slice(0, 65)}".`,
+      `• Scene 2 (3–7 dtk) — DETAIL: Kamera pan pelan menyorot tekstur dan keunggulan utama produk. Teks layar: "${pName}".`,
+      `• Scene 3 (7–12 dtk) — MANFAAT: Transisi bersih menampilkan suasana pemakaian sehari-hari yang rapi & aesthetic. Teks layar: "${pDesc.slice(0, 75)}".`,
+      `• Scene 4 (12–15 dtk) — CTA: Produk di tengah frame dengan badge harga "${pPrice}". Teks layar: "Cek promo resmi di ${pStore} — klik link di bio/caption!".`,
+      ``,
+      `[NASKAH VOICE-OVER (Bahasa Indonesia, ramah & natural)]`,
+      `"${stripDecorators(hook)} Kenalin nih, ${pName}. ${pDesc.slice(0, 120)} Harganya cuma ${pPrice} di ${pStore}. Cek link-nya sekarang sebelum promonya habis!"`,
+    ].join("\n");
 
     return {
-      hook,
-      caption,
-      waStatusCopy,
-      activeImageUrl,
-      activeVideoLink,
-      fullPackage: `[HOOK]\n${hook}\n\n[CAPTION]\n${caption}\n\n[STATUS WA]\n${waStatusCopy}`,
-      isAiPowered: Boolean(activeAi),
-    };
+  hook,
+  caption,
+  waStatusCopy,
+  videoPrompt,
+  activeImageUrl,
+  activeVideoLink,
+  fullPackage: `[HOOK]\n${hook}\n\n[CAPTION]\n${caption}\n\n[STATUS WA]\n${waStatusCopy}\n\n[PROMPT VIDEO GEMINI]\n${videoPrompt}`,
+  isAiPowered: Boolean(activeAi),
+};
   }, [
     aiResult,
     editorMode,
@@ -1589,6 +1614,23 @@ export default function AiStudioPage() {
                       {generated.caption}
                     </pre>
                   </div>
+                </div>
+                <div className="space-y-2 rounded-2xl border border-indigo-500/30 bg-indigo-950/25 p-3.5">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-[11px] font-bold uppercase text-indigo-300">
+                      🎬 Prompt Video &amp; Storyboard Gemini (Tempel Bareng Foto Shopee)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => void copyText("videoPrompt", generated.videoPrompt)}
+                      className={copyBtn}
+                    >
+                      {copiedKey === "videoPrompt" ? "✓ Tersalin" : "Salin Prompt Video"}
+                    </button>
+                  </div>
+                  <pre className="whitespace-pre-wrap font-sans text-xs leading-relaxed text-slate-200">
+                    {generated.videoPrompt}
+                  </pre>
                 </div>
               </section>
 

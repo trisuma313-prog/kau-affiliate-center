@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 import VideoAdGenerator from "../../src/components/VideoAdGenerator";
 import { MobileSelect } from "@/src/components/MobileSelect";
 
@@ -45,6 +45,10 @@ interface StudioProduct {
   image_url: string | null;
   price: number | null;
   affiliate_url: string | null;
+  ai_hook: string | null;
+  ai_description: string | null;
+  ai_caption: string | null;
+  ai_updated_at: string | null;
 }
 
 interface AiCopyResult {
@@ -460,7 +464,7 @@ export default function AiStudioPage() {
     supabase
       .from("products")
       .select(
-        "id, name, category, marketplace, description, image_url, price, affiliate_url"
+        "id, name, category, marketplace, description, image_url, price, affiliate_url, ai_hook, ai_description, ai_caption, ai_updated_at"
       )
       .order("id", { ascending: false })
       .then(({ data, error }) => {
@@ -637,6 +641,7 @@ export default function AiStudioPage() {
         return;
       }
 
+      const existing = products.find((item) => item.id === targetId);
       const updated: StudioProduct = {
         id: targetId,
         name: cleanName,
@@ -646,6 +651,10 @@ export default function AiStudioPage() {
         image_url: formImageUrl.trim() || null,
         price: numericPrice > 0 ? numericPrice : null,
         description: autoDesc,
+        ai_hook: existing?.ai_hook ?? null,
+        ai_description: existing?.ai_description ?? null,
+        ai_caption: existing?.ai_caption ?? null,
+        ai_updated_at: existing?.ai_updated_at ?? null,
       };
       setProducts((prev) =>
         prev.map((item) => (item.id === targetId ? updated : item))
@@ -707,6 +716,51 @@ export default function AiStudioPage() {
           caption: json.caption,
           visualPrompt: json.visualPrompt || "",
         });
+
+        // AUTO-SAVE hasil racikan Gemini ke Supabase
+        if (editorMode === "edit" && selectedId) {
+          const targetId = Number(selectedId);
+          const nowIso = new Date().toISOString();
+          const { error: saveAiErr } = await supabase
+            .from("products")
+            .update({
+              description: autoDesc,
+              ai_hook: json.hook,
+              ai_description: autoDesc,
+              ai_caption: json.caption,
+              ai_updated_at: nowIso,
+            })
+            .eq("id", targetId);
+
+          if (!saveAiErr) {
+            setProducts((prev) =>
+              prev.map((item) =>
+                item.id === targetId
+                  ? {
+                      ...item,
+                      description: autoDesc,
+                      ai_hook: json.hook,
+                      ai_description: autoDesc,
+                      ai_caption: json.caption,
+                      ai_updated_at: nowIso,
+                    }
+                  : item
+              )
+            );
+            setStudioNotice(
+              "✨ Racikan Gemini (Hook, Deskripsi & Caption) otomatis TERSIMPAN ke produk!"
+            );
+          } else {
+            setStudioNotice(
+              "✨ Berhasil diracik, tapi gagal auto-save ke Supabase: " +
+                saveAiErr.message
+            );
+          }
+        } else {
+          setStudioNotice(
+            "✨ Berhasil diracik Gemini! Klik 'Simpan Produk Baru' untuk menyimpan ke katalog."
+          );
+        }
         setStudioNotice("✨ Deskripsi & copywriting promosi berhasil diracik Gemini AI!");
       }
     } catch {

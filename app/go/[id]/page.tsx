@@ -88,6 +88,8 @@ export async function generateMetadata({
       images: [
         {
           url: ogImageUrl,
+          secureUrl: ogImageUrl,
+          type: "image/png",
           width: 1200,
           height: 630,
           alt: title,
@@ -174,3 +176,4 @@ export default async function GoProductPage({
     />
   );
 }
+

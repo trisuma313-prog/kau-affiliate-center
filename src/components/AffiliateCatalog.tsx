@@ -93,15 +93,24 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
           </p>
         </div>
 
-        <Link
-          href="/products"
-          className="bg-orange-500 hover:bg-orange-600 transition-colors px-4 py-2.5 rounded-lg font-semibold text-sm"
-        >
-          + Kelola Produk
-        </Link>
+        <div className="flex items-center gap-2 print:hidden">
+          <button
+            type="button"
+            onClick={() => window.print()}
+            className="bg-slate-700 hover:bg-slate-600 transition-colors px-4 py-2.5 rounded-lg font-semibold text-sm"
+          >
+            🖨️ Cetak / PDF
+          </button>
+          <Link
+            href="/products"
+            className="bg-orange-500 hover:bg-orange-600 transition-colors px-4 py-2.5 rounded-lg font-semibold text-sm"
+          >
+            + Kelola Produk
+          </Link>
+        </div>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-3 mb-6">
+      <div className="flex flex-col md:flex-row gap-3 mb-6 print:hidden">
         <input
           type="text"
           value={search}
@@ -198,7 +207,7 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-2 pt-1">
+                <div className="flex flex-wrap items-center gap-2 pt-1 print:hidden">
                   {available ? (
                     <>
                       <a
@@ -248,5 +257,6 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
     </section>
   );
 }
+
 
 

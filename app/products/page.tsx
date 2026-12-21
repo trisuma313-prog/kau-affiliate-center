@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { MobileSelect } from "@/src/components/MobileSelect";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -22,6 +22,10 @@ type Product = {
   commission_rate?: number | null;
   affiliate_url: string | null;
   created_at: string | null;
+  ai_hook?: string | null;
+  ai_description?: string | null;
+  ai_caption?: string | null;
+  ai_updated_at?: string | null;
 };
 
 const SOURCES = [
@@ -130,7 +134,7 @@ export default function ProductsPage() {
     const { data, error } = await supabase
       .from("products")
       .select(
-        "id, name, category, marketplace, demand_level, status, click_count, description, image_url, commission_note, price, commission_rate, affiliate_url, created_at"
+        "id, name, category, marketplace, demand_level, status, click_count, description, image_url, commission_note, price, commission_rate, affiliate_url, created_at, ai_hook, ai_description, ai_caption, ai_updated_at"
       )
       .order("created_at", { ascending: false });
 
@@ -250,14 +254,17 @@ export default function ProductsPage() {
         ? window.location.origin
         : "https://kau-affiliate-center.vercel.app";
     const trackedUrl = `${origin}/go/${p.id}?src=${encodeURIComponent(source || "wa")}`;
-    const text = `Rekomendasi ${p.marketplace || "Shopee"}: ${p.name}${descLine}\n\nLihat foto & harga promonya:\n${trackedUrl}`;
-    try {
-      await navigator.clipboard.writeText(text);
-      flash(`Paket siap sebar "${p.name}" tersalin! Klik pembeli otomatis terhitung.`);
-    } catch {
-      window.prompt("Salin paket promosi ini:", text);
-    }
-  }
+
+    let text = "";
+    if (p.ai_caption?.trim()) {
+      const hookPrefix = p.ai_hook?.trim() ? `${p.ai_hook.trim()}\n\n` : "";
+      text = `${hookPrefix}${p.ai_caption.trim()}\n\nLihat foto & harga promonya:\n${trackedUrl}`;
+    } else {
+      const descLine = (p.ai_description || p.description)?.trim()
+        ? `\n${(p.ai_description || p.description || "").trim()}`
+        : "";
+      text = `Rekomendasi ${p.marketplace || "Shopee"}: ${p.name}${descLine}\n\nLihat foto & harga promonya:\n${trackedUrl}`;
+    }  }
 
   async function handleDelete(p: Product) {
     const ok = window.confirm(
@@ -515,7 +522,11 @@ export default function ProductsPage() {
                         <Thumb url={p.image_url} name={p.name} />
 
                         <div className="min-w-0 flex-1 space-y-2">
-                          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">{p.ai_hook && (
+                              <span className="rounded-full border border-indigo-400/30 bg-indigo-500/15 px-2.5 py-1 font-medium text-indigo-300">
+                                ✨ AI Ready
+                              </span>
+                            )}
                             {p.category && (
                               <span className="rounded-full bg-slate-800 px-2.5 py-1 text-slate-200">
                                 {p.category}

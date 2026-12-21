@@ -1,4 +1,5 @@
-import type { Metadata } from "next";
+﻿import type { Metadata } from "next";
+import { headers } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 import GoRedirectClient from "../../../src/components/GoRedirectClient";
 
@@ -23,11 +24,17 @@ function getSupabaseServerClient() {
   });
 }
 
+function isPreviewBot(userAgent: string): boolean {
+  return /whatsapp|facebookexternalhit|facebot|twitterbot|telegrambot|slackbot|linkedinbot|discordbot|pinterest|googlebot|bingbot/i.test(
+    userAgent
+  );
+}
+
 function buildHookDescription(rawDesc?: string | null, store = "Shopee"): string {
   const cleaned = (rawDesc || "").replace(/\s+/g, " ").trim();
   if (cleaned.length >= 20) {
     const short = cleaned.length > 105 ? `${cleaned.slice(0, 102).trim()}...` : cleaned;
-    return `${short} â€” Klik untuk cek harga promo & stok resmi ${store}!`;
+    return `${short} - Klik untuk cek harga promo & stok resmi ${store}!`;
   }
   return `Stok terbatas & ada promo aktif! Klik link ini untuk lihat detail, ulasan asli, dan checkout resmi di ${store}.`;
 }
@@ -137,18 +144,22 @@ export default async function GoProductPage({
     );
   }
 
-  // Catat +1 klik ke Supabase sebelum mengalihkan ke Shopee
-  await supabase
-    .from("products")
-    .update({ click_count: Number(product.click_count || 0) + 1 })
-    .eq("id", productId);
-  try {
-    await supabase.from("clicks").insert({
-      product_id: productId,
-      source: "wa",
-    });
-  } catch {
-    // Abaikan jika tabel clicks belum ada / skema berbeda
+  // Kecualikan bot/crawler preview (WhatsApp, FB, Telegram, dll.) dari hitungan klik
+  const reqHeaders = await headers();
+  const userAgent = reqHeaders.get("user-agent") || "";
+  if (!isPreviewBot(userAgent)) {
+    await supabase
+      .from("products")
+      .update({ click_count: Number(product.click_count || 0) + 1 })
+      .eq("id", productId);
+    try {
+      await supabase.from("clicks").insert({
+        product_id: productId,
+        source: "wa",
+      });
+    } catch {
+      // Abaikan jika tabel clicks belum ada / skema berbeda
+    }
   }
 
   return (

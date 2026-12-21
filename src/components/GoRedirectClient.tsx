@@ -1,4 +1,4 @@
-"use client";
+﻿"use client";
 
 import { useEffect, useState } from "react";
 
@@ -56,7 +56,11 @@ export default function GoRedirectClient({
           }}
           className="mb-3 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-wider"
         >
-          <span>{hasVideo ? `🎬 Video Produk • ${marketplace}` : `✅ Link Resmi ${marketplace}`}</span>
+          <span>
+            {hasVideo
+              ? `🎬 Video Produk • Resmi ${marketplace}`
+              : `✅ Resmi ${marketplace} • Tautan Afiliasi`}
+          </span>
         </div>
 
         {hasVideo ? (
@@ -143,6 +147,10 @@ export default function GoRedirectClient({
         >
           ← Kembali ke Katalog
         </button>
+
+        <p style={{ color: "#64748b" }} className="mt-3 text-[10px]">
+          Anda akan diarahkan ke halaman resmi {marketplace}. Tautan afiliasi.
+        </p>
       </div>
     </div>
   );

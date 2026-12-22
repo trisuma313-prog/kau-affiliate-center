@@ -34,16 +34,17 @@ function buildPromoText(p: any, source = 'tg') {
 }
 
 async function getUserSettingsByChatId(chatId: string | number) {
-  const { data } = await supabase
+  const { data, error } = await supabase
     .from('user_settings')
-    .select('user_id, distribution_mode')
+    .select('user_id, distribution_mode, telegram_chat_id')
     .eq('telegram_chat_id', String(chatId))
     .maybeSingle();
-  return data || null;
+
+  return { data, error };
 }
 
 async function kirimDaftarProduk(chatId: number) {
-  const settings = await getUserSettingsByChatId(chatId);
+  const { data: settings } = await getUserSettingsByChatId(chatId);
   let query = supabase
     .from('products')
     .select('id, name, marketplace, price, ai_hook, ai_caption')
@@ -90,14 +91,19 @@ async function kirimPromosiProduk(chatId: number, productId: string) {
 }
 
 async function kirimRekap(chatId: number) {
-  const settings = await getUserSettingsByChatId(chatId);
-  if (!settings?.user_id) {
+  const { data: settings, error } = await getUserSettingsByChatId(chatId);
+if (error) {
+  return tg('sendMessage', {
+    chat_id: chatId,
+    text: `❌ Error baca user_settings:\n${error.message}`,
+  });
+}
+if (!settings?.user_id) {
     return tg('sendMessage', {
       chat_id: chatId,
-      text: 'ℹ️ Akun Telegram ini belum terhubung ke user_settings di Supabase.',
+      text: `ℹ️ Tidak ketemu baris dengan telegram_chat_id = ${chatId} di user_settings.`,
     });
   }
-
   const startOfMonth = new Date();
   startOfMonth.setDate(1);
   startOfMonth.setHours(0, 0, 0, 0);
@@ -146,7 +152,7 @@ async function kirimRekap(chatId: number) {
 }
 
 async function kirimMenuMode(chatId: number) {
-  const settings = await getUserSettingsByChatId(chatId);
+  const { data: settings } = await getUserSettingsByChatId(chatId);
   const current = settings?.distribution_mode || 'round_robin';
   await tg('sendMessage', {
     chat_id: chatId,
@@ -251,7 +257,7 @@ export async function POST(req: Request) {
         await kirimPromosiProduk(chatId, id);
       }
     } else if (text.startsWith('/tesauto')) {
-      const settings = await getUserSettingsByChatId(chatId);
+      const { data: settings } = await getUserSettingsByChatId(chatId);
       let q = supabase
         .from('products')
         .select('id, name, marketplace, price, description, ai_hook, ai_description, ai_caption')

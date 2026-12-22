@@ -33,23 +33,23 @@ function buildPromoText(p: any, source = 'tg') {
   return `Rekomendasi ${toko}: ${nama}${harga}${desc ? `\n\n${desc}` : ''}\n\nLihat foto & harga promonya:\n${link}`;
 }
 
-async function getUserIdByChatId(chatId: string | number) {
+async function getUserSettingsByChatId(chatId: string | number) {
   const { data } = await supabase
     .from('user_settings')
-    .select('user_id')
+    .select('user_id, distribution_mode')
     .eq('telegram_chat_id', String(chatId))
     .maybeSingle();
-  return data?.user_id || null;
+  return data || null;
 }
 
 async function kirimDaftarProduk(chatId: number) {
-  const userId = await getUserIdByChatId(chatId);
+  const settings = await getUserSettingsByChatId(chatId);
   let query = supabase
     .from('products')
     .select('id, name, marketplace, price, ai_hook, ai_caption')
     .order('id', { ascending: false })
     .limit(5);
-  if (userId) query = query.eq('user_id', userId);
+  if (settings?.user_id) query = query.eq('user_id', settings.user_id);
 
   const { data } = await query;
   if (!data || data.length === 0) {
@@ -89,6 +89,80 @@ async function kirimPromosiProduk(chatId: number, productId: string) {
   });
 }
 
+async function kirimRekap(chatId: number) {
+  const settings = await getUserSettingsByChatId(chatId);
+  if (!settings?.user_id) {
+    return tg('sendMessage', {
+      chat_id: chatId,
+      text: 'ℹ️ Akun Telegram ini belum terhubung ke user_settings di Supabase.',
+    });
+  }
+
+  const startOfMonth = new Date();
+  startOfMonth.setDate(1);
+  startOfMonth.setHours(0, 0, 0, 0);
+
+  const { data: allProducts } = await supabase
+    .from('products')
+    .select('id, name, last_shared_at, share_count')
+    .eq('user_id', settings.user_id)
+    .order('last_shared_at', { ascending: true, nullsFirst: true });
+
+  const list = allProducts || [];
+  const total = list.length;
+  const sharedThisMonth = list.filter(
+    (p) => p.last_shared_at && new Date(p.last_shared_at) >= startOfMonth
+  );
+  const notSharedThisMonth = list.filter(
+    (p) => !p.last_shared_at || new Date(p.last_shared_at) < startOfMonth
+  );
+
+  const nextList = notSharedThisMonth
+    .slice(0, 5)
+    .map((p, idx) => `${idx + 1}. ${(p.name || `Produk ${p.id}`).slice(0, 38)}`)
+    .join('\n');
+
+  const modeLabel =
+    (settings.distribution_mode || 'round_robin') === 'round_robin'
+      ? '🔄 Rotasi Merata'
+      : '🎲 Acak';
+
+  const estimasiHari = Math.ceil(notSharedThisMonth.length / 2);
+
+  await tg('sendMessage', {
+    chat_id: chatId,
+    text:
+      `📊 Rekap Penyebaran Bulan Ini\n` +
+      `Mode aktif: ${modeLabel}\n\n` +
+      `• Total produk: ${total}\n` +
+      `• Sudah disebar: ${sharedThisMonth.length} produk ✅\n` +
+      `• Belum disebar: ${notSharedThisMonth.length} produk ⏳\n` +
+      `• Estimasi rata semua (2×/hari): ${estimasiHari} hari lagi\n` +
+      (nextList ? `\nAntrean berikutnya:\n${nextList}` : `\n🎉 Semua produk bulan ini sudah rata disebar!`),
+    reply_markup: {
+      inline_keyboard: [[{ text: '⚙️ Ubah Mode Distribusi', callback_data: 'menu_mode' }]],
+    },
+  });
+}
+
+async function kirimMenuMode(chatId: number) {
+  const settings = await getUserSettingsByChatId(chatId);
+  const current = settings?.distribution_mode || 'round_robin';
+  await tg('sendMessage', {
+    chat_id: chatId,
+    text: `⚙️ Pilih Mode Distribusi Produk:\nMode saat ini: *${current === 'round_robin' ? '🔄 Rotasi Merata' : '🎲 Acak'}*`,
+    parse_mode: 'Markdown',
+    reply_markup: {
+      inline_keyboard: [
+        [
+          { text: '🔄 Rotasi Merata', callback_data: 'setmode_round_robin' },
+          { text: '🎲 Acak', callback_data: 'setmode_random' },
+        ],
+      ],
+    },
+  });
+}
+
 export async function POST(req: Request) {
   try {
     const update = await req.json();
@@ -100,6 +174,21 @@ export async function POST(req: Request) {
         await tg('sendMessage', { chat_id: chatId, text: '✅ Bot Online 24 Jam di Vercel (Webhook Multi-User Aktif)' });
       } else if (q.data === 'produk') {
         await kirimDaftarProduk(chatId);
+      } else if (q.data === 'rekap') {
+        await kirimRekap(chatId);
+      } else if (q.data === 'menu_mode') {
+        await kirimMenuMode(chatId);
+      } else if (q.data === 'setmode_round_robin' || q.data === 'setmode_random') {
+        const newMode = q.data === 'setmode_round_robin' ? 'round_robin' : 'random';
+        await supabase
+          .from('user_settings')
+          .update({ distribution_mode: newMode })
+          .eq('telegram_chat_id', String(chatId));
+        await tg('sendMessage', {
+          chat_id: chatId,
+          text: `✅ Mode distribusi diubah ke: *${newMode === 'round_robin' ? '🔄 Rotasi Merata' : '🎲 Acak'}*`,
+          parse_mode: 'Markdown',
+        });
       } else if (q.data === 'bantuan_go') {
         await tg('sendMessage', { chat_id: chatId, text: 'ℹ️ Ketik /go <id_produk>\nContoh: /go 12' });
       } else if (q.data?.startsWith('promosi_')) {
@@ -119,12 +208,18 @@ export async function POST(req: Request) {
       const name = msg.from?.first_name || 'Kak';
       await tg('sendMessage', {
         chat_id: chatId,
-        text: `Assalamu'alaikum ${name}! 👋\n\nKAU Affiliate Center Bot (Mode Vercel 24 Jam).\n• /produk — 5 produk & teks promosi\n• /myid — Lihat Chat ID kamu\n• /go <id> — Buat cepat link /go/<id>\n• /tesauto — Tes kirim promo otomatis`,
+        text: `Assalamu'alaikum ${name}! 👋\n\nKAU Affiliate Center Bot (Mode Vercel 24 Jam).\n• /produk — 5 produk & teks promosi\n• /rekap — Cek progres sebar bulan ini\n• /mode — Pilih Rotasi Merata / Acak\n• /myid — Lihat Chat ID kamu\n• /go <id> — Buat cepat link /go/<id>\n• /tesauto — Tes kirim promo otomatis`,
         reply_markup: {
           inline_keyboard: [
             [{ text: '🛒 Buka Katalog Resmi', url: BASE_URL }],
-            [{ text: '🔥 5 Produk Pilihan', callback_data: 'produk' }, { text: '📊 Cek Status Bot', callback_data: 'status' }],
-            [{ text: '🔗 Cara Buat Link /go', callback_data: 'bantuan_go' }],
+            [
+              { text: '🔥 5 Produk Pilihan', callback_data: 'produk' },
+              { text: '📊 Rekap Sebar', callback_data: 'rekap' },
+            ],
+            [
+              { text: '⚙️ Mode Distribusi', callback_data: 'menu_mode' },
+              { text: '📡 Cek Status', callback_data: 'status' },
+            ],
           ],
         },
       });
@@ -142,6 +237,10 @@ export async function POST(req: Request) {
       });
     } else if (text.startsWith('/produk')) {
       await kirimDaftarProduk(chatId);
+    } else if (text.startsWith('/rekap')) {
+      await kirimRekap(chatId);
+    } else if (text.startsWith('/mode')) {
+      await kirimMenuMode(chatId);
     } else if (text.startsWith('/status')) {
       await tg('sendMessage', { chat_id: chatId, text: '✅ Bot Online 24 Jam di Vercel (Webhook Multi-User Aktif)' });
     } else if (text.startsWith('/go')) {
@@ -152,16 +251,20 @@ export async function POST(req: Request) {
         await kirimPromosiProduk(chatId, id);
       }
     } else if (text.startsWith('/tesauto')) {
-      const userId = await getUserIdByChatId(chatId);
-      let q = supabase.from('products').select('id, name, marketplace, price, description, ai_hook, ai_description, ai_caption').order('id', { ascending: false }).limit(5);
-      if (userId) q = q.eq('user_id', userId);
+      const settings = await getUserSettingsByChatId(chatId);
+      let q = supabase
+        .from('products')
+        .select('id, name, marketplace, price, description, ai_hook, ai_description, ai_caption')
+        .order('last_shared_at', { ascending: true, nullsFirst: true })
+        .limit(1);
+      if (settings?.user_id) q = q.eq('user_id', settings.user_id);
       const { data } = await q;
       if (data && data.length > 0) {
-        const chosen = data[Math.floor(Math.random() * data.length)];
+        const chosen = data[0];
         const link = `${BASE_URL}/go/${encodeURIComponent(chosen.id)}?src=wa`;
         await tg('sendMessage', {
           chat_id: chatId,
-          text: `⏰ Tes Promosi Otomatis\n\n${buildPromoText(chosen, 'wa')}`,
+          text: `⏰ Tes Promosi Otomatis (Antrean Berikutnya)\n\n${buildPromoText(chosen, 'wa')}`,
           disable_web_page_preview: false,
           reply_markup: { inline_keyboard: [[{ text: '🚀 Buka Link Produk', url: link }]] },
         });

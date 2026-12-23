@@ -90,32 +90,63 @@ async function kirimPromosiProduk(chatId: number, productId: string) {
   });
 }
 
-async function kirimRekap(chatId: number) {
+async function kirimRekap(chatId: number, filterRoom = '') {
   const { data: settings, error } = await getUserSettingsByChatId(chatId);
-if (error) {
-  return tg('sendMessage', {
-    chat_id: chatId,
-    text: `❌ Error baca user_settings:\n${error.message}`,
-  });
-}
-if (!settings?.user_id) {
+  if (error) {
+    return tg('sendMessage', {
+      chat_id: chatId,
+      text: `❌ Error baca user_settings:\n${error.message}`,
+    });
+  }
+  if (!settings?.user_id) {
     return tg('sendMessage', {
       chat_id: chatId,
       text: `ℹ️ Tidak ketemu baris dengan telegram_chat_id = ${chatId} di user_settings.`,
     });
   }
+
+  const normalizedRoom = filterRoom.trim().toLowerCase();
+  const isFiltered =
+    normalizedRoom !== '' && normalizedRoom !== 'all' && normalizedRoom !== 'semua';
+
   const startOfMonth = new Date();
   startOfMonth.setDate(1);
   startOfMonth.setHours(0, 0, 0, 0);
 
-  const { data: allProducts } = await supabase
+  let query = supabase
     .from('products')
-    .select('id, name, last_shared_at, share_count')
+    .select('id, name, marketplace, last_shared_at, share_count, click_count')
     .eq('user_id', settings.user_id)
     .order('last_shared_at', { ascending: true, nullsFirst: true });
 
+  if (isFiltered) {
+    query = query.ilike('marketplace', `%${normalizedRoom}%`);
+  }
+
+  const { data: allProducts } = await query;
+
   const list = allProducts || [];
   const total = list.length;
+  const labelRoom = isFiltered ? `Room: ${normalizedRoom.toUpperCase()}` : 'Semua Room';
+
+  if (total === 0) {
+    return tg('sendMessage', {
+      chat_id: chatId,
+      text: `📊 Rekap Penyebaran (${labelRoom})\n\nℹ️ Belum ada produk pada filter ini.`,
+      reply_markup: {
+        inline_keyboard: [
+          [
+            { text: '📦 Semua', callback_data: 'rekap' },
+            { text: '🟠 Shopee', callback_data: 'rekap_shopee' },
+            { text: '⚫ TikTok', callback_data: 'rekap_tiktok' },
+            { text: '🟣 Lynk', callback_data: 'rekap_lynk' },
+          ],
+          [{ text: '⚙️ Ubah Mode Distribusi', callback_data: 'menu_mode' }],
+        ],
+      },
+    });
+  }
+
   const sharedThisMonth = list.filter(
     (p) => p.last_shared_at && new Date(p.last_shared_at) >= startOfMonth
   );
@@ -123,9 +154,14 @@ if (!settings?.user_id) {
     (p) => !p.last_shared_at || new Date(p.last_shared_at) < startOfMonth
   );
 
+  const totalClicks = list.reduce((sum, p) => sum + Number(p.click_count || 0), 0);
+
   const nextList = notSharedThisMonth
     .slice(0, 5)
-    .map((p, idx) => `${idx + 1}. ${(p.name || `Produk ${p.id}`).slice(0, 38)}`)
+    .map(
+      (p, idx) =>
+        `${idx + 1}. ${(p.name || `Produk ${p.id}`).slice(0, 36)} (${p.marketplace || 'Shopee'})`
+    )
     .join('\n');
 
   const modeLabel =
@@ -139,14 +175,27 @@ if (!settings?.user_id) {
     chat_id: chatId,
     text:
       `📊 Rekap Penyebaran Bulan Ini\n` +
+      `🏷️ ${labelRoom}\n` +
       `Mode aktif: ${modeLabel}\n\n` +
       `• Total produk: ${total}\n` +
       `• Sudah disebar: ${sharedThisMonth.length} produk ✅\n` +
       `• Belum disebar: ${notSharedThisMonth.length} produk ⏳\n` +
+      `• Total klik: ${totalClicks}\n` +
       `• Estimasi rata semua (2×/hari): ${estimasiHari} hari lagi\n` +
-      (nextList ? `\nAntrean berikutnya:\n${nextList}` : `\n🎉 Semua produk bulan ini sudah rata disebar!`),
+      (nextList
+        ? `\nAntrean berikutnya:\n${nextList}`
+        : `\n🎉 Semua produk bulan ini sudah rata disebar!`) +
+      `\n\n💡 Tip: ketik /rekap shopee, /rekap tiktok, atau /rekap lynk`,
     reply_markup: {
-      inline_keyboard: [[{ text: '⚙️ Ubah Mode Distribusi', callback_data: 'menu_mode' }]],
+      inline_keyboard: [
+        [
+          { text: '📦 Semua', callback_data: 'rekap' },
+          { text: '🟠 Shopee', callback_data: 'rekap_shopee' },
+          { text: '⚫ TikTok', callback_data: 'rekap_tiktok' },
+          { text: '🟣 Lynk', callback_data: 'rekap_lynk' },
+        ],
+        [{ text: '⚙️ Ubah Mode Distribusi', callback_data: 'menu_mode' }],
+      ],
     },
   });
 }
@@ -182,6 +231,9 @@ export async function POST(req: Request) {
         await kirimDaftarProduk(chatId);
       } else if (q.data === 'rekap') {
         await kirimRekap(chatId);
+      } else if (q.data?.startsWith('rekap_')) {
+        const room = q.data.replace('rekap_', '');
+        await kirimRekap(chatId, room);
       } else if (q.data === 'menu_mode') {
         await kirimMenuMode(chatId);
       } else if (q.data === 'setmode_round_robin' || q.data === 'setmode_random') {
@@ -214,7 +266,7 @@ export async function POST(req: Request) {
       const name = msg.from?.first_name || 'Kak';
       await tg('sendMessage', {
         chat_id: chatId,
-        text: `Assalamu'alaikum ${name}! 👋\n\nKAU Affiliate Center Bot (Mode Vercel 24 Jam).\n• /produk — 5 produk & teks promosi\n• /rekap — Cek progres sebar bulan ini\n• /mode — Pilih Rotasi Merata / Acak\n• /myid — Lihat Chat ID kamu\n• /go <id> — Buat cepat link /go/<id>\n• /tesauto — Tes kirim promo otomatis`,
+        text: `Assalamu'alaikum ${name}! 👋\n\nKAU Affiliate Center Bot (Mode Vercel 24 Jam).\n• /produk — 5 produk & teks promosi\n• /rekap [room] — Cek progres sebar (mis: /rekap shopee)\n• /mode — Pilih Rotasi Merata / Acak\n• /myid — Lihat Chat ID kamu\n• /go <id> — Buat cepat link /go/<id>\n• /tesauto — Tes kirim promo otomatis`,
         reply_markup: {
           inline_keyboard: [
             [{ text: '🛒 Buka Katalog Resmi', url: BASE_URL }],
@@ -244,7 +296,9 @@ export async function POST(req: Request) {
     } else if (text.startsWith('/produk')) {
       await kirimDaftarProduk(chatId);
     } else if (text.startsWith('/rekap')) {
-      await kirimRekap(chatId);
+      const parts = text.split(/\s+/);
+      const roomArg = parts[1] || '';
+      await kirimRekap(chatId, roomArg);
     } else if (text.startsWith('/mode')) {
       await kirimMenuMode(chatId);
     } else if (text.startsWith('/status')) {

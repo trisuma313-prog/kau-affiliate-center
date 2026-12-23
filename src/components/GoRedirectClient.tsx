@@ -23,19 +23,24 @@ export default function GoRedirectClient({
 }: GoRedirectClientProps) {
   const hasVideo = Boolean(videoUrl && videoUrl.trim().length > 0);
   const [progress, setProgress] = useState(10);
+  const [showManualHint, setShowManualHint] = useState(false);
 
   useEffect(() => {
-    // Jika produk punya video, JANGAN auto-redirect 1 detik agar pengunjung bisa menonton
+    // Jika produk punya video, JANGAN auto-redirect agar pengunjung bisa menonton
     if (hasVideo) return;
 
     const t1 = setTimeout(() => setProgress(100), 50);
     const t2 = setTimeout(() => {
-      window.location.href = targetUrl;
+      window.location.replace(targetUrl);
     }, redirectDelayMs);
+    const t3 = setTimeout(() => {
+      setShowManualHint(true);
+    }, redirectDelayMs + 1500);
 
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
+      clearTimeout(t3);
     };
   }, [hasVideo, targetUrl, redirectDelayMs]);
 
@@ -50,16 +55,16 @@ export default function GoRedirectClient({
       >
         <div
           style={{
-            backgroundColor: "rgba(245, 158, 11, 0.16)",
-            borderColor: "rgba(251, 191, 36, 0.35)",
-            color: "#fcd34d",
+            backgroundColor: "rgba(16, 185, 129, 0.14)",
+            borderColor: "rgba(52, 211, 153, 0.35)",
+            color: "#6ee7b7",
           }}
           className="mb-3 inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-bold uppercase tracking-wider"
         >
           <span>
             {hasVideo
               ? `🎬 Video Produk • Resmi ${marketplace}`
-              : `✅ Resmi ${marketplace} • Tautan Afiliasi`}
+              : `🔒 Terverifikasi • Resmi ${marketplace}`}
           </span>
         </div>
 
@@ -74,13 +79,14 @@ export default function GoRedirectClient({
               muted
               className="max-h-[52vh] w-full object-contain"
               onEnded={() => {
-                window.location.href = targetUrl;
+                window.location.replace(targetUrl);
               }}
             />
           </div>
         ) : (
           <div className="mx-auto mb-4 aspect-square w-44 overflow-hidden rounded-2xl border border-slate-700/80 bg-slate-900 shadow-inner">
             {imageUrl ? (
+              // eslint-disable-next-line @next/next/no-img-element
               <img
                 src={imageUrl}
                 alt={productName}
@@ -124,7 +130,7 @@ export default function GoRedirectClient({
               />
             </div>
             <p style={{ color: "#cbd5e1" }} className="mt-2.5 text-xs">
-              Mengalihkan ke {marketplace} &amp; mengecek voucher promo...
+              Menuju toko resmi {marketplace} &amp; mengecek promo...
             </p>
           </>
         )}
@@ -136,8 +142,14 @@ export default function GoRedirectClient({
         >
           {hasVideo
             ? `Lewati & Masuk ke ${marketplace} →`
-            : `Lanjut ke ${marketplace} Sekarang →`}
+            : `Buka ${marketplace} Sekarang →`}
         </a>
+
+        {showManualHint && !hasVideo && (
+          <p style={{ color: "#fcd34d" }} className="mt-2 text-[11px]">
+            Halaman belum terbuka otomatis? Klik tombol kuning di atas.
+          </p>
+        )}
 
         <button
           type="button"
@@ -149,7 +161,7 @@ export default function GoRedirectClient({
         </button>
 
         <p style={{ color: "#64748b" }} className="mt-3 text-[10px]">
-          Anda akan diarahkan ke halaman resmi {marketplace}. Tautan afiliasi.
+          Koneksi aman ke halaman resmi {marketplace}. Tautan afiliasi.
         </p>
       </div>
     </div>

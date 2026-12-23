@@ -70,7 +70,15 @@ export async function generateMetadata({
     ? `${product.name} - Resmi ${store}`
     : `Cek Promo & Voucher Resmi ${store}`;
   const description = buildHookDescription(product?.description, store);
-  const ogImageUrl = `${baseUrl}/go/og/${productId}`;
+
+  // Gunakan image_url langsung sebagai prioritas agar tidak timeout di scraper WhatsApp,
+  // fallback ke endpoint generator /go/og/[id]
+  const directImageUrl =
+    typeof product?.image_url === "string" && product.image_url.startsWith("https://")
+      ? product.image_url
+      : null;
+  const ogImageUrl = directImageUrl || `${baseUrl}/go/og/${productId}`;
+
   const videoUrl =
     typeof product?.video_url === "string" && product.video_url.startsWith("http")
       ? product.video_url
@@ -83,13 +91,12 @@ export async function generateMetadata({
       title,
       description,
       url: `${baseUrl}/go/${productId}`,
-      siteName: "KAU Affiliate Center",
+      siteName: `Resmi ${store} • KAU Affiliate`,
       type: "website",
       images: [
         {
           url: ogImageUrl,
           secureUrl: ogImageUrl,
-          type: "image/png",
           width: 1200,
           height: 630,
           alt: title,
@@ -117,10 +124,15 @@ export async function generateMetadata({
 
 export default async function GoProductPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ id: string }>;
+  searchParams: Promise<{ src?: string }>;
 }) {
   const { id } = await params;
+  const sp = await searchParams;
+  const clickSource = (sp?.src || "wa").toLowerCase().slice(0, 30);
+
   const productId = parseProductId(id);
   const supabase = getSupabaseServerClient();
 
@@ -157,7 +169,7 @@ export default async function GoProductPage({
     try {
       await supabase.from("clicks").insert({
         product_id: productId,
-        source: "wa",
+        source: clickSource,
       });
     } catch {
       // Abaikan jika tabel clicks belum ada / skema berbeda
@@ -176,4 +188,3 @@ export default async function GoProductPage({
     />
   );
 }
-

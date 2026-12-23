@@ -43,21 +43,23 @@ export default function EditProductForm() {
   const [deleting, setDeleting] = useState(false);
   const [uploadingImg, setUploadingImg] = useState(false);
   const [generatingAi, setGeneratingAi] = useState(false);
+  const [detectingCategoryAi, setDetectingCategoryAi] = useState(false);
+  const [categoryHint, setCategoryHint] = useState<string | null>(null);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [successMsg, setSuccessMsg] = useState<string | null>(null);
 
   const [name, setName] = useState("");
   const [categoryOptions, setCategoryOptions] = useState<string[]>([
-    "Fashion & Aksesoris",
+    "Kesehatan & Kecantikan",
     "Elektronik & Gadget",
-    "Rumah Tangga",
-    "Kecantikan & Perawatan",
-    "Otomotif",
-    "Edukasi & Digital",
+    "Hobi & Otomotif",
+    "Mainan & Edukasi Anak",
+    "Fashion Wanita",
+    "Fashion Pria",
+    "Rumah Tangga & Dapur",
     "Makanan & Minuman",
-    "Umum",
+    "Lainnya",
   ]);
-  const [customCategoryMode, setCustomCategoryMode] = useState(false);
 
   useEffect(() => {
     supabase
@@ -76,7 +78,7 @@ export default function EditProductForm() {
 
   function autoDetectCategoryText(productName: string): string {
     const text = productName.trim().toLowerCase();
-    if (!text) return "Umum";
+    if (!text) return "Lainnya";
     const map: { kw: string[]; target: string }[] = [
       { kw: ["jas hujan", "baju", "kaos", "kemeja", "celana", "gamis", "hijab", "sepatu", "sandal", "tas", "dompet", "jaket", "hoodie"], target: "Fashion" },
       { kw: ["powerbank", "charger", "kabel", "headset", "tws", "speaker", "lampu", "kipas", "hp", "holder", "tripod", "kamera", "smartwatch"], target: "Elektronik" },
@@ -92,7 +94,43 @@ export default function EditProductForm() {
         if (hit) return hit;
       }
     }
-    return categoryOptions.find((c) => c.toLowerCase().includes("umum")) || categoryOptions[0] || "Umum";
+    return categoryOptions.find((c) => c.toLowerCase().includes("umum") || c.toLowerCase().includes("lainnya")) || categoryOptions[0] || "Lainnya";
+  }
+
+  async function handleDetectCategoryWithAi() {
+    const targetName = name.trim();
+    if (targetName.length < 3) {
+      setErrorMsg("Isi nama produk minimal 3 karakter sebelum mendeteksi kategori.");
+      return;
+    }
+
+    setDetectingCategoryAi(true);
+    setErrorMsg(null);
+    setCategoryHint(null);
+
+    try {
+      const res = await fetch("/api/ai/detect-category", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: targetName, description }),
+      });
+      const data = await res.json();
+      if (res.ok && data?.category) {
+        const aiCat = String(data.category).trim();
+        setCategory(aiCat);
+        setCategoryHint(`✨ Terdeteksi otomatis oleh Gemini AI: ${aiCat}`);
+      } else {
+        const fallback = autoDetectCategoryText(targetName);
+        setCategory(fallback);
+        setCategoryHint(`Kategori lokal: ${fallback}`);
+      }
+    } catch {
+      const fallback = autoDetectCategoryText(targetName);
+      setCategory(fallback);
+      setCategoryHint(`Kategori lokal: ${fallback}`);
+    } finally {
+      setDetectingCategoryAi(false);
+    }
   }
 
   const [category, setCategory] = useState("");
@@ -174,34 +212,6 @@ export default function EditProductForm() {
       setErrorMsg(err instanceof Error ? err.message : "Gagal menempel gambar dari clipboard.");
     } finally {
       setUploadingImg(false);
-    }
-  }
-
-  async function handlePasteFromClipboard() {
-    try {
-      if (navigator.clipboard && "read" in navigator.clipboard) {
-        const items = await navigator.clipboard.read();
-        for (const item of items) {
-          const imgType = item.types.find((t) => t.startsWith("image/"));
-          if (imgType) {
-            const blob = await item.getType(imgType);
-            const file = new File([blob], `clipboard-${Date.now()}.png`, { type: imgType });
-            await uploadPastedImageFile(file);
-            return;
-          }
-        }
-      }
-      if (navigator.clipboard && navigator.clipboard.readText) {
-        const txt = (await navigator.clipboard.readText()).trim();
-        if (txt.startsWith("http://") || txt.startsWith("https://") || txt.startsWith("data:image/")) {
-          setImageUrl(txt);
-          setSuccessMsg("Link gambar dari clipboard berhasil ditempel.");
-          return;
-        }
-      }
-      setErrorMsg("Clipboard belum berisi gambar. Salin foto produk dulu lalu klik kotak pratinjau atau tekan Ctrl+V.");
-    } catch {
-      setErrorMsg("Klik kotak pratinjau gambar lalu tekan Ctrl+V untuk menempel gambar.");
     }
   }
 
@@ -372,7 +382,7 @@ export default function EditProductForm() {
             Edit Produk
           </h1>
           <p className="text-sm text-slate-400">
-            Perbarui detail produk, tautan afiliasi asli, dan gambar etalase.
+            Perbarui detail produk, kategori otomatis Gemini AI, tautan afiliasi asli, dan gambar etalase.
           </p>
         </div>
 
@@ -411,13 +421,36 @@ export default function EditProductForm() {
             </div>
 
             <div className="space-y-1.5">
-              <label className={labelClass}>Kategori</label>
+              <div className="flex items-center justify-between gap-2">
+                <label className={labelClass}>Kategori (AI &amp; Editable)</label>
+                <button
+                  type="button"
+                  disabled={detectingCategoryAi || name.trim().length < 3}
+                  onClick={() => void handleDetectCategoryWithAi()}
+                  className="rounded-md border border-indigo-400/40 bg-indigo-500/15 px-2 py-0.5 text-[10px] font-semibold text-indigo-300 hover:bg-indigo-500/25 disabled:opacity-50"
+                >
+                  {detectingCategoryAi ? "🤖..." : "✨ Deteksi AI"}
+                </button>
+              </div>
               <input
                 type="text"
+                list="kau-edit-category-suggestions"
                 value={category}
-                onChange={(e) => setCategory(e.target.value)}
+                onChange={(e) => {
+                  setCategory(e.target.value);
+                  setCategoryHint("Diedit manual");
+                }}
+                placeholder="Klik ✨ Deteksi AI atau ketik manual..."
                 className={fieldClass}
               />
+              <datalist id="kau-edit-category-suggestions">
+                {categoryOptions.map((opt) => (
+                  <option key={opt} value={opt} />
+                ))}
+              </datalist>
+              {categoryHint && (
+                <p className="text-[11px] text-indigo-300">{categoryHint}</p>
+              )}
             </div>
 
             <div className="space-y-1.5">
@@ -463,7 +496,7 @@ export default function EditProductForm() {
                 required
               />
               <p className="text-xs text-slate-400">
-                Link ini disimpan & dibagikan apa adanya tanpa diubah ke /go/ agar gambar pratinjau Shopee muncul di Status WA.
+                Link ini disimpan &amp; dibagikan apa adanya tanpa diubah ke /go/ agar gambar pratinjau Shopee muncul di Status WA.
               </p>
             </div>
           </div>
@@ -523,7 +556,7 @@ export default function EditProductForm() {
               <div className="space-y-1.5 rounded-2xl border border-slate-800 bg-slate-950/60 p-3">
                 <div className="flex items-center justify-between gap-2">
                   <label className={labelClass}>
-                    Prompt Gambar Studio AI (Opsional & Bebas Diedit)
+                    Prompt Gambar Studio AI (Opsional &amp; Bebas Diedit)
                   </label>
                   <button
                     type="button"

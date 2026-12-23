@@ -442,27 +442,30 @@ const text = p.ai_caption?.trim()
     </p>
   </div>
 
-  <div className="flex flex-wrap items-center gap-2">
-    <Link
-      href="/products/bulk"
-      className="rounded-xl border border-indigo-400/40 bg-indigo-500/15 px-4 py-2.5 text-xs font-bold text-indigo-200 transition hover:bg-indigo-500/25"
-    >
-      ⚡ Bulk Import (10 Link)<button
-  type="button"
-  disabled={checkingLinks}
-  onClick={() => void handleCheckAllLinks()}
-  className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-50"
->
-  {checkingLinks ? "⏳ Mengecek Link..." : "🔍 Cek Link Aktif"}
-</button>
-    </Link>
-    <Link
-      href="/products/new"
-      className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:from-amber-300 hover:to-amber-400"
-    >
-      + Tambah 1 Produk
-    </Link>
-  </div>
+ <div className="flex flex-wrap items-center gap-2">
+  <Link
+    href="/products/bulk"
+    className="rounded-xl border border-indigo-500/40 bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-500"
+  >
+    ⚡ Bulk Import (10 Link)
+  </Link>
+
+  <button
+    type="button"
+    disabled={checkingLinks}
+    onClick={() => void handleCheckAllLinks()}
+    className="rounded-xl border border-emerald-500/40 bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-500 disabled:opacity-50"
+  >
+    {checkingLinks ? "⏳ Mengecek Link..." : "🔍 Cek Link Aktif"}
+  </button>
+
+  <Link
+    href="/products/new"
+    className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-sm transition hover:from-amber-300 hover:to-amber-400"
+  >
+    + Tambah 1 Produk
+  </Link>
+</div>
 </div>
 
           <OnboardingChecklist

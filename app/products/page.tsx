@@ -6,6 +6,7 @@ import Link from "next/link";
 import { supabase } from "../../src/lib/supabase";
 import AuthGuard from "../../src/components/AuthGuard";
 import ControlNav from "../../src/components/ControlNav";
+import OnboardingChecklist from "../../src/components/OnboardingChecklist";
 
 type Product = {
   id: number;
@@ -91,34 +92,11 @@ function Thumb({ url, name }: { url: string | null; name: string }) {
 }
 
 export default function ProductsPage() {
-  useEffect(() => {
-    const channel = supabase
-      .channel("kau-products-realtime")
-      .on(
-        "postgres_changes",
-        { event: "*", schema: "public", table: "products" },
-        () => {
-          window.dispatchEvent(new Event("kau-refresh-products"));
-        }
-      )
-      .on(
-        "postgres_changes",
-        { event: "INSERT", schema: "public", table: "clicks" },
-        () => {
-          window.dispatchEvent(new Event("kau-refresh-products"));
-        }
-      )
-      .subscribe();
-
-    return () => {
-      void supabase.removeChannel(channel);
-    };
-  }, []);
-
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
+  const [hasTelegramConnected, setHasTelegramConnected] = useState(false);
 
   const [search, setSearch] = useState("");
   const [marketplaceFilter, setMarketplaceFilter] = useState("all");
@@ -149,6 +127,57 @@ export default function ProductsPage() {
 
   useEffect(() => {
     load();
+  }, [load]);
+
+  // Cek apakah Telegram Chat ID user sudah terhubung untuk OnboardingChecklist
+  useEffect(() => {
+    let mounted = true;
+    supabase.auth.getUser().then(async ({ data }) => {
+      const uid = data.user?.id;
+      if (!uid || !mounted) return;
+      const { data: settings } = await supabase
+        .from("user_settings")
+        .select("telegram_chat_id")
+        .eq("user_id", uid)
+        .maybeSingle();
+      if (mounted) {
+        setHasTelegramConnected(Boolean(settings?.telegram_chat_id));
+      }
+    });
+    return () => {
+      mounted = false;
+    };
+  }, []);
+
+  // Realtime refresh listener
+  useEffect(() => {
+    const handleRefresh = () => {
+      void load();
+    };
+    window.addEventListener("kau-refresh-products", handleRefresh);
+
+    const channel = supabase
+      .channel("kau-products-realtime")
+      .on(
+        "postgres_changes",
+        { event: "*", schema: "public", table: "products" },
+        () => {
+          window.dispatchEvent(new Event("kau-refresh-products"));
+        }
+      )
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "clicks" },
+        () => {
+          window.dispatchEvent(new Event("kau-refresh-products"));
+        }
+      )
+      .subscribe();
+
+    return () => {
+      window.removeEventListener("kau-refresh-products", handleRefresh);
+      void supabase.removeChannel(channel);
+    };
   }, [load]);
 
   function flash(msg: string) {
@@ -248,7 +277,6 @@ export default function ProductsPage() {
       flash("Link affiliate belum diisi. Klik Edit untuk menambahkannya.");
       return;
     }
-    const descLine = p.description?.trim() ? `\n${p.description.trim()}` : "";
     const origin =
       typeof window !== "undefined"
         ? window.location.origin
@@ -264,7 +292,15 @@ export default function ProductsPage() {
         ? `\n${(p.ai_description || p.description || "").trim()}`
         : "";
       text = `Rekomendasi ${p.marketplace || "Shopee"}: ${p.name}${descLine}\n\nLihat foto & harga promonya:\n${trackedUrl}`;
-    }  }
+    }
+
+    try {
+      await navigator.clipboard.writeText(text);
+      flash(`Paket WA/Sosmed "${p.name}" berhasil disalin!`);
+    } catch {
+      window.prompt("Salin paket promosi ini:", text);
+    }
+  }
 
   async function handleDelete(p: Product) {
     const ok = window.confirm(
@@ -361,6 +397,12 @@ export default function ProductsPage() {
             </div>
           </div>
 
+          <OnboardingChecklist
+            productCount={products.length}
+            hasTelegramConnected={hasTelegramConnected}
+            bioUrl="/bio"
+          />
+
           <div className="grid grid-cols-3 gap-3 sm:gap-4">
             {[
               { label: "Total Produk", value: stats.total, color: "text-white" },
@@ -395,7 +437,7 @@ export default function ProductsPage() {
               placeholder="Pilih Marketplace"
               options={[
                 { value: "all", label: "Semua Marketplace" },
-                ...Array.from(new Set(["Shopee", "Tokopedia", "TikTok Shop", "Lazada", ...products.map((p) => p.marketplace || "").filter(Boolean)])).map((mp) => ({ value: mp, label: mp })),
+                ...availableMarketplaces.map((mp) => ({ value: mp, label: mp })),
               ]}
             />
             <MobileSelect
@@ -404,9 +446,9 @@ export default function ProductsPage() {
               placeholder="Pilih Tingkat Laris"
               options={[
                 { value: "all", label: "Semua Tingkat Laris" },
-                { value: "tinggi", label: "Laris Tinggi" },
-                { value: "sedang", label: "Laris Sedang" },
-                { value: "rendah", label: "Laris Rendah" },
+                { value: "high", label: "Laris Tinggi" },
+                { value: "medium", label: "Permintaan Sedang" },
+                { value: "low", label: "Riset Awal" },
               ]}
             />
             <MobileSelect
@@ -482,7 +524,7 @@ export default function ProductsPage() {
                     <span className="font-bold text-emerald-300">
                       {selectedIds.length} produk dipilih
                     </span>
-                <button
+                    <button
                       type="button"
                       onClick={() => setSelectedIds([])}
                       className="rounded-lg border border-slate-700 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800"
@@ -522,7 +564,8 @@ export default function ProductsPage() {
                         <Thumb url={p.image_url} name={p.name} />
 
                         <div className="min-w-0 flex-1 space-y-2">
-                          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">{p.ai_hook && (
+                          <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                            {p.ai_hook && (
                               <span className="rounded-full border border-indigo-400/30 bg-indigo-500/15 px-2.5 py-1 font-medium text-indigo-300">
                                 ✨ AI Ready
                               </span>
@@ -574,22 +617,25 @@ export default function ProductsPage() {
                             const rate = Number(p.commission_rate ?? 0);
                             const price = Number(p.price ?? 0);
                             if (rate > 0) {
-                              const est = price > 0 ? ` (~Rp ${Math.round((price * rate) / 100).toLocaleString("id-ID")}/item)` : "";
+                              const est =
+                                price > 0
+                                  ? ` (~Rp ${Math.round((price * rate) / 100).toLocaleString("id-ID")}/item)`
+                                  : "";
                               return (
-                                <p className="text-xs font-semibold text-amber-700">
+                                <p className="text-xs font-semibold text-amber-400">
                                   💰 Komisi {rate}%{est}
                                 </p>
                               );
                             }
                             if (p.commission_note) {
                               return (
-                                <p className="text-xs font-semibold text-amber-700">
+                                <p className="text-xs font-semibold text-amber-400">
                                   💰 {p.commission_note}
                                 </p>
                               );
                             }
                             return (
-                              <p className="text-xs text-slate-600">
+                              <p className="text-xs text-slate-500">
                                 ⚠️ Komisi % belum diisi (klik Edit)
                               </p>
                             );
@@ -603,7 +649,7 @@ export default function ProductsPage() {
                       </div>
 
                       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-800/70 pt-4">
-                <button
+                        <button
                           type="button"
                           onClick={() => copyDirectLink(p)}
                           className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:from-amber-300 hover:to-amber-400"
@@ -616,21 +662,21 @@ export default function ProductsPage() {
                         >
                           Edit
                         </Link>
-                <button
+                        <button
                           type="button"
                           onClick={() => void copyReadyPackage(p)}
                           className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
                         >
                           ⚡ Salin Paket WA/Sosmed
                         </button>
-                <button
+                        <button
                           type="button"
                           onClick={() => void copyTrackedPreviewLink(p)}
                           className="rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/25"
                         >
                           🔗 Link Pantau + Gambar
                         </button>
-                <button
+                        <button
                           type="button"
                           onClick={() => handleDelete(p)}
                           disabled={deletingId === p.id}
@@ -681,4 +727,3 @@ export default function ProductsPage() {
     </AuthGuard>
   );
 }
-

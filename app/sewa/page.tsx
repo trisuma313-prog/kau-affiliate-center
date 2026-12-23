@@ -6,6 +6,13 @@ import { supabase } from "../../src/lib/supabase";
 import { ADMIN_WA_INTL, RAW_ADMIN_WA_LOCAL, buildWhatsAppUrl } from "../../src/lib/whatsappContact";
 
 const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.trim().toLowerCase();
+// Ganti dengan URL Google Drive / GitHub Releases jika APK disimpan di luar folder /public
+const APK_DOWNLOAD_URL = "/kau-affiliate-center.apk";
+
+interface BeforeInstallPromptEvent extends Event {
+  prompt: () => Promise<void>;
+  userChoice: Promise<{ outcome: "accepted" | "dismissed" }>;
+}
 
 interface SubscriptionPlan {
   id: string;
@@ -56,6 +63,34 @@ export default function SewaPlatformPage() {
   const [changingPass, setChangingPass] = useState(false);
   const [passMsg, setPassMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
+  // State untuk tombol Install PWA
+  const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
+  const [pwaInstalledMsg, setPwaInstalledMsg] = useState<string | null>(null);
+
+  useEffect(() => {
+    const handler = (e: Event) => {
+      e.preventDefault();
+      setDeferredPrompt(e as BeforeInstallPromptEvent);
+    };
+    window.addEventListener("beforeinstallprompt", handler);
+    return () => window.removeEventListener("beforeinstallprompt", handler);
+  }, []);
+
+  async function handleInstallPwa() {
+    if (!deferredPrompt) {
+      setPwaInstalledMsg(
+        "Browser belum memunculkan prompt otomatis. Silakan klik ikon titik tiga (⋮) di Chrome/Edge lalu pilih 'Install aplikasi' atau 'Tambahkan ke layar utama'."
+      );
+      return;
+    }
+    await deferredPrompt.prompt();
+    const { outcome } = await deferredPrompt.userChoice;
+    if (outcome === "accepted") {
+      setPwaInstalledMsg("✅ Aplikasi sedang dipasang ke layar utama perangkat Anda!");
+    }
+    setDeferredPrompt(null);
+  }
+
   async function handleChangePassword(e: React.FormEvent) {
     e.preventDefault();
     if (newPasswordInput.trim().length < 6) {
@@ -75,6 +110,7 @@ export default function SewaPlatformPage() {
     setNewPasswordInput("");
     setPassMsg({ ok: true, text: "Password berhasil diubah! Gunakan password baru ini saat login berikutnya." });
   }
+
   const [guestVipCode, setGuestVipCode] = useState("");
   const [guestRedeeming, setGuestRedeeming] = useState(false);
   const [guestVipMsg, setGuestVipMsg] = useState<{ ok: boolean; text: string } | null>(null);
@@ -219,18 +255,16 @@ export default function SewaPlatformPage() {
       maximumFractionDigits: 0,
     }).format(selectedPlan.price_idr);
 
-    const waText = encodeURIComponent(
-      `Halo MAS KU, saya ingin mengaktifkan sewa KAU Center & KAU Tower 3D:\n` +
-        `• Nama: ${ownerName.trim()}\n` +
-        `• Nama Kantor/Brand: ${brandName.trim()} (${slug})\n` +
-        `• Paket: ${selectedPlan.name} (${hargaText})\n` +
-        `Mohon info rekening/QRIS aktivasi. Terima kasih!`
-    );
-
     setMessage(
       "Workspace berhasil dibuat! Mengarahkan ke WhatsApp untuk aktivasi paket..."
     );
-    window.open(buildWhatsAppUrl(`Halo MAS KU (${RAW_ADMIN_WA_LOCAL}), saya ingin mengaktifkan sewa KAU Center & KAU Tower 3D:\n• Nama: ${ownerName.trim()}\n• Nama Kantor/Brand: ${brandName.trim()} (${slug})\n• Paket: ${selectedPlan.name} (${hargaText})\nMohon info rekening/QRIS aktivasi. Terima kasih!`, ADMIN_WA), "_blank");
+    window.open(
+      buildWhatsAppUrl(
+        `Halo MAS KU (${RAW_ADMIN_WA_LOCAL}), saya ingin mengaktifkan sewa KAU Center & KAU Tower 3D:\n• Nama: ${ownerName.trim()}\n• Nama Kantor/Brand: ${brandName.trim()} (${slug})\n• Paket: ${selectedPlan.name} (${hargaText})\nMohon info rekening/QRIS aktivasi. Terima kasih!`,
+        ADMIN_WA
+      ),
+      "_blank"
+    );
   }
 
   return (
@@ -251,6 +285,90 @@ export default function SewaPlatformPage() {
       </div>
 
       <div className="mx-auto max-w-5xl space-y-8">
+        {/* Kotak Download APK Android & Install PWA */}
+        <section className="rounded-3xl border border-cyan-500/35 bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-slate-950 p-6 shadow-xl space-y-5">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <span className="inline-flex rounded-full border border-cyan-400/30 bg-cyan-500/10 px-3 py-1 text-[11px] font-bold text-cyan-300">
+                📲 Aplikasi Android &amp; Desktop (Tanpa Play Store)
+              </span>
+              <h2 className="mt-2 text-lg font-extrabold text-white sm:text-xl">
+                Pasang KAU Affiliate Center di HP / Laptop Anda
+              </h2>
+              <p className="mt-1 text-xs text-slate-400">
+                Akses lebih cepat langsung dari layar utama seperti aplikasi asli, hemat memori, dan selalu dapat update otomatis.
+              </p>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <button
+                type="button"
+                onClick={handleInstallPwa}
+                className="rounded-xl bg-gradient-to-r from-cyan-400 to-sky-500 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-sm transition hover:from-cyan-300 hover:to-sky-400"
+              >
+                ⚡ Install Aplikasi (PWA)
+              </button>
+              <a
+                href={APK_DOWNLOAD_URL}
+                download
+                className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2.5 text-xs font-bold text-emerald-300 transition hover:bg-emerald-500/25"
+              >
+                🤖 Download APK Android
+              </a>
+            </div>
+          </div>
+
+          {pwaInstalledMsg && (
+            <p className="rounded-xl border border-cyan-500/30 bg-cyan-500/10 px-3.5 py-2.5 text-xs text-cyan-200">
+              {pwaInstalledMsg}
+            </p>
+          )}
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl border border-slate-800 bg-slate-950/75 p-4 text-xs text-slate-300 space-y-1.5">
+              <p className="font-bold text-cyan-300">Cara Install PWA di Android / Laptop (Chrome):</p>
+              <p>1. Klik tombol <strong>Install Aplikasi (PWA)</strong> di atas, atau buka menu titik tiga (⋮).</p>
+              <p>2. Pilih <strong>Tambahkan ke layar utama / Install app</strong> — ikon langsung muncul!</p>
+            </div>
+            <div className="rounded-2xl border border-slate-800 bg-slate-950/75 p-4 text-xs text-slate-300 space-y-1.5">
+              <p className="font-bold text-emerald-300">Cara Install APK Manual (Android):</p>
+              <p>1. Klik <strong>Download APK Android</strong>, lalu buka file hasil unduhan.</p>
+              <p>2. Jika diminta izin, aktifkan <strong>Izinkan dari sumber ini</strong> → pilih <strong>Install</strong>.</p>
+            </div>
+          </div>
+        </section>
+
+        {/* Form Redeem Kode VIP untuk Tamu / Keluarga */}
+        <section className="rounded-3xl border border-emerald-500/30 bg-slate-900/90 p-5 shadow-lg space-y-3">
+          <div className="flex items-center justify-between">
+            <h2 className="text-sm font-bold text-white">
+              🎟️ Punya Kode VIP / Keluarga?
+            </h2>
+            <span className="text-[11px] text-emerald-300">Aktifkan Akses Penuh</span>
+          </div>
+          <form onSubmit={handleGuestRedeemVip} className="flex flex-wrap gap-2">
+            <input
+              type="text"
+              required
+              value={guestVipCode}
+              onChange={(e) => setGuestVipCode(e.target.value.toUpperCase())}
+              placeholder="Masukkan kode VIP Anda (contoh: KELUARGA-TRI)"
+              className="min-w-[220px] flex-1 rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs font-bold uppercase text-white focus:border-emerald-400 focus:outline-none"
+            />
+            <button
+              type="submit"
+              disabled={guestRedeeming || !guestVipCode.trim()}
+              className="rounded-xl bg-emerald-500 px-4 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400 disabled:opacity-50"
+            >
+              {guestRedeeming ? "Memverifikasi..." : "Aktifkan Kode VIP"}
+            </button>
+          </form>
+          {guestVipMsg && (
+            <p className={`text-xs font-medium ${guestVipMsg.ok ? "text-emerald-300" : "text-rose-300"}`}>
+              {guestVipMsg.text}
+            </p>
+          )}
+        </section>
+
         <section className="rounded-3xl border border-slate-800 bg-slate-900/90 p-5 shadow-lg space-y-3">
           <div className="flex items-center justify-between">
             <h2 className="text-sm font-bold text-white">
@@ -282,6 +400,7 @@ export default function SewaPlatformPage() {
             </p>
           )}
         </section>
+
         {isOwnerAdmin && (
           <section className="rounded-3xl border border-emerald-500/40 bg-slate-900/95 p-6 shadow-2xl space-y-6">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800 pb-4">

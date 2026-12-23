@@ -118,6 +118,10 @@ export default function NewProductPage() {
   const [affiliateUrl, setAffiliateUrl] = useState("");
   const [extractingLink, setExtractingLink] = useState(false);
   const [extractStatus, setExtractStatus] = useState<string | null>(null);
+  const [duplicateProduct, setDuplicateProduct] = useState<{
+  id: number;
+  name: string;
+} | null>(null);
 
   const [name, setName] = useState("");
   const [categoryManuallySet, setCategoryManuallySet] = useState(false);
@@ -265,6 +269,19 @@ export default function NewProductPage() {
 
     setExtractingLink(true);
     setExtractStatus("🔍 Membaca nama produk, deskripsi & foto dari link...");
+    setDuplicateProduct(null);
+const { data: existing } = await supabase
+  .from("products")
+  .select("id, name")
+  .eq("affiliate_url", clean)
+  .maybeSingle();
+
+if (existing) {
+  setDuplicateProduct({ id: existing.id, name: existing.name });
+  setExtractStatus(
+    `⚠️ Link ini sudah pernah dimasukkan sebagai "${existing.name}".`
+  );
+}
 
     try {
       const res = await fetch("/api/extract-product", {
@@ -682,6 +699,19 @@ export default function NewProductPage() {
                 {extractStatus && (
                   <p className="text-xs text-emerald-300">{extractStatus}</p>
                 )}
+                {duplicateProduct && (
+  <div className="mt-2 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-amber-400/50 bg-amber-500/15 px-3 py-2 text-xs text-amber-200">
+    <span>
+      ⚠️ Produk duplikat terdeteksi: <strong>{duplicateProduct.name}</strong>
+    </span>
+    <Link
+      href={`/products/edit/${duplicateProduct.id}`}
+      className="rounded-lg bg-amber-400 px-2.5 py-1 text-[11px] font-bold text-slate-950 hover:bg-amber-300"
+    >
+      Edit Produk Itu →
+    </Link>
+  </div>
+)}
               </div>
 
               {/* STEP 2: IDENTITAS PRODUK */}

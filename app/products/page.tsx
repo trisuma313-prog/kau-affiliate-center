@@ -106,6 +106,55 @@ export default function ProductsPage() {
   const [source, setSource] = useState("wa");
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [checkingLinks, setCheckingLinks] = useState(false);
+const [linkStatuses, setLinkStatuses] = useState<
+  Record<number, { status: "ok" | "broken" | "restricted" | "timeout"; message: string }>
+>({});
+
+async function handleCheckAllLinks() {
+  const validProducts = products.filter((p) => p.affiliate_url?.trim());
+  if (validProducts.length === 0) {
+    flash("Belum ada produk dengan link affiliate untuk dicek.");
+    return;
+  }
+  setCheckingLinks(true);
+  const nextMap: Record<
+    number,
+    { status: "ok" | "broken" | "restricted" | "timeout"; message: string }
+  > = {};
+
+  // Kirim per batch 10 link agar ringan & cepat di Vercel
+  for (let i = 0; i < validProducts.length; i += 10) {
+    const batch = validProducts.slice(i, i + 10).map((p) => ({
+      id: p.id,
+      url: p.affiliate_url || "",
+    }));
+    try {
+      const res = await fetch("/api/check-links", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ links: batch }),
+      });
+      const data = await res.json();
+      if (data?.ok && Array.isArray(data.results)) {
+        for (const r of data.results) {
+          nextMap[r.id] = { status: r.status, message: r.message };
+        }
+      }
+    } catch {
+      // lanjut ke batch berikutnya
+    }
+  }
+
+  setLinkStatuses(nextMap);
+  setCheckingLinks(false);
+  const brokenCount = Object.values(nextMap).filter((s) => s.status === "broken").length;
+  flash(
+    brokenCount > 0
+      ? `Selesai cek! Ditemukan ${brokenCount} link bermasalah/404.`
+      : "Selesai cek! Tidak ada link 404 yang ditemukan."
+  );
+}
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -398,7 +447,14 @@ const text = p.ai_caption?.trim()
       href="/products/bulk"
       className="rounded-xl border border-indigo-400/40 bg-indigo-500/15 px-4 py-2.5 text-xs font-bold text-indigo-200 transition hover:bg-indigo-500/25"
     >
-      ⚡ Bulk Import (10 Link)
+      ⚡ Bulk Import (10 Link)<button
+  type="button"
+  disabled={checkingLinks}
+  onClick={() => void handleCheckAllLinks()}
+  className="rounded-xl border border-emerald-400/40 bg-emerald-500/15 px-4 py-2.5 text-xs font-bold text-emerald-200 transition hover:bg-emerald-500/25 disabled:opacity-50"
+>
+  {checkingLinks ? "⏳ Mengecek Link..." : "🔍 Cek Link Aktif"}
+</button>
     </Link>
     <Link
       href="/products/new"
@@ -592,6 +648,23 @@ const text = p.ai_caption?.trim()
                                 {p.marketplace}
                               </span>
                             )}
+                            {linkStatuses[p.id] && (
+  <span
+    className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
+      linkStatuses[p.id].status === "ok"
+        ? "bg-emerald-500/20 text-emerald-300"
+        : linkStatuses[p.id].status === "broken"
+          ? "bg-rose-500/20 text-rose-300"
+          : "bg-amber-500/20 text-amber-300"
+    }`}
+  >
+    {linkStatuses[p.id].status === "ok"
+      ? "✅ Aktif"
+      : linkStatuses[p.id].status === "broken"
+        ? `⚠️ ${linkStatuses[p.id].message}`
+        : `ℹ️ ${linkStatuses[p.id].message}`}
+  </span>
+)}
                             {DEMAND_LABEL[demand] && (
                               <span
                                 className={`rounded-full border px-2.5 py-1 ${

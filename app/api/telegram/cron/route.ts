@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server';
 import { createClient } from '@supabase/supabase-js';
+import { pickRotatedHook } from '@/src/lib/hookRotator';
 
 const BOT_TOKEN = process.env.BOT_TOKEN || '';
 const BASE_URL = 'https://kau-affiliate-center.vercel.app';
@@ -10,18 +11,16 @@ const supabase = createClient(
 
 function buildPromoText(p: any, source = 'wa') {
   const link = `${BASE_URL}/go/${encodeURIComponent(p.id)}?src=${encodeURIComponent(source)}`;
+  const hook = pickRotatedHook(p);
   if (p.ai_caption?.trim()) {
-    const hookPart = p.ai_hook?.trim() ? `${p.ai_hook.trim()}\n\n` : '';
-    return `${hookPart}${p.ai_caption.trim()}\n\nLihat foto & harga promonya:\n${link}`;
+    return `${hook}\n\n${p.ai_caption.trim()}\n\nLihat foto & harga promonya:\n${link}`;
   }
-  const nama = p.name || `Produk ${p.id}`;
-  const toko = p.marketplace || 'Shopee';
   const harga =
     p.price && Number(p.price) > 0
       ? `\nKisaran harga: Rp ${Number(p.price).toLocaleString('id-ID')}`
       : '';
   const desc = (p.ai_description || p.description || '').trim();
-  return `Rekomendasi ${toko}: ${nama}${harga}${desc ? `\n\n${desc}` : ''}\n\nLihat foto & harga promonya:\n${link}`;
+  return `${hook}${harga}${desc ? `\n\n${desc}` : ''}\n\nLihat foto & harga promonya:\n${link}`;
 }
 
 export async function GET() {

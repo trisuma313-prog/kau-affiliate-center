@@ -6,7 +6,7 @@ import Link from "next/link";
 import { supabase } from "../../src/lib/supabase";
 import AuthGuard from "../../src/components/AuthGuard";
 import ControlNav from "../../src/components/ControlNav";
-import OnboardingChecklist from "../../src/components/OnboardingChecklist";
+import OnboardingChecklist from "@/src/components/OnboardingChecklist";
 
 type Product = {
   id: number;

@@ -187,16 +187,20 @@ async function kirimRekap(chatId: number, filterRoom = '') {
         : `\n🎉 Semua produk bulan ini sudah rata disebar!`) +
       `\n\n💡 Tip: ketik /rekap shopee, /rekap tiktok, atau /rekap lynk`,
     reply_markup: {
-      inline_keyboard: [
-        [
-          { text: '📦 Semua', callback_data: 'rekap' },
-          { text: '🟠 Shopee', callback_data: 'rekap_shopee' },
-          { text: '⚫ TikTok', callback_data: 'rekap_tiktok' },
-          { text: '🟣 Lynk', callback_data: 'rekap_lynk' },
+        inline_keyboard: [
+          [
+            { text: '📦 Semua', callback_data: 'rekap' },
+            { text: '🟠 Shopee', callback_data: 'rekap_shopee' },
+            { text: '⚫ TikTok', callback_data: 'rekap_tiktok' },
+          ],
+          [
+            { text: '🟢 Tokped', callback_data: 'rekap_tokopedia' },
+            { text: '🔵 Lazada', callback_data: 'rekap_lazada' },
+            { text: '🟣 Lynk', callback_data: 'rekap_lynk' },
+          ],
+          [{ text: '⚙️ Ubah Mode Distribusi', callback_data: 'menu_mode' }],
         ],
-        [{ text: '⚙️ Ubah Mode Distribusi', callback_data: 'menu_mode' }],
-      ],
-    },
+      },
   });
 }
 

@@ -97,6 +97,13 @@ function imageSrc(url?: string | null): string | null {
   if (t.startsWith("/") || /^https?:\/\//i.test(t)) return t;
   return `https://${t}`;
 }
+function isNewProduct(createdAt?: string | null): boolean {
+  if (!createdAt) return false;
+  const createdTime = new Date(createdAt).getTime();
+  if (Number.isNaN(createdTime)) return false;
+  const diffHours = (Date.now() - createdTime) / (1000 * 60 * 60);
+  return diffHours >= 0 && diffHours <= 24;
+}
 
 function ProductCard({
   item,
@@ -112,6 +119,7 @@ function ProductCard({
   const store = item.marketplace || "Shopee";
   const ctaText = getDynamicCta(index + item.id, currentHour);
   const theme = getMarketplaceTheme(store);
+  const isNew = isNewProduct(item.created_at);
 
   return (
     <a
@@ -143,6 +151,11 @@ function ProductCard({
           className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold shadow-sm ${theme.badge}`}
         >
           {store}
+          {isNew && (
+  <span className="absolute bottom-2 left-2 rounded-full bg-rose-600/95 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
+    ✨ Baru
+  </span>
+)}
         </span>
       </div>
 

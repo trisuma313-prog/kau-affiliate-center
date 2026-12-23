@@ -14,6 +14,44 @@ type PublicProduct = {
   created_at: string | null;
 };
 
+function getMarketplaceTheme(marketplace?: string | null) {
+  const m = (marketplace || "").toLowerCase();
+  if (m.includes("tokopedia")) {
+    return {
+      badge: "bg-emerald-600/95 text-white",
+      button:
+        "from-emerald-500 to-green-600 text-white hover:from-emerald-400 hover:to-green-500",
+    };
+  }
+  if (m.includes("tiktok")) {
+    return {
+      badge: "bg-slate-950/95 text-white border border-slate-700",
+      button:
+        "from-slate-800 to-slate-950 text-white hover:from-slate-700 hover:to-slate-900",
+    };
+  }
+  if (m.includes("lazada")) {
+    return {
+      badge: "bg-blue-600/95 text-white",
+      button:
+        "from-blue-500 to-indigo-600 text-white hover:from-blue-400 hover:to-indigo-500",
+    };
+  }
+  if (m.includes("lynk")) {
+    return {
+      badge: "bg-indigo-600/95 text-white",
+      button:
+        "from-indigo-500 to-purple-600 text-white hover:from-indigo-400 hover:to-purple-500",
+    };
+  }
+  // Default: Shopee
+  return {
+    badge: "bg-orange-500/95 text-white",
+    button:
+      "from-amber-400 to-orange-500 text-slate-950 hover:from-amber-300 hover:to-orange-400",
+  };
+}
+
 function getDynamicCta(seed = 0, hour = new Date().getHours()): string {
   let pool: string[];
 
@@ -73,6 +111,7 @@ function ProductCard({
   const src = imageSrc(item.image_url);
   const store = item.marketplace || "Shopee";
   const ctaText = getDynamicCta(index + item.id, currentHour);
+  const theme = getMarketplaceTheme(store);
 
   return (
     <a
@@ -100,18 +139,22 @@ function ProductCard({
         <span className="absolute left-2 top-2 rounded-full bg-slate-950/80 px-2.5 py-0.5 text-[10px] font-medium text-amber-200 backdrop-blur">
           {item.category || "Umum"}
         </span>
-        <span className="absolute right-2 top-2 rounded-full bg-orange-500/90 px-2 py-0.5 text-[10px] font-semibold text-white">
+        <span
+          className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold shadow-sm ${theme.badge}`}
+        >
           {store}
         </span>
       </div>
 
-      {/* Info & Tombol CTA Dinamis (Tanpa Tombol Promo / Salin Link) */}
+      {/* Info & Tombol CTA Dinamis (Warna Mengikuti Marketplace) */}
       <div className="flex flex-1 flex-col gap-2 p-3">
         <h2 className="line-clamp-2 min-h-[2.5em] text-xs font-semibold leading-snug text-white group-hover:text-amber-300 sm:text-sm">
           {item.name}
         </h2>
 
-        <span className="mt-auto block w-full rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-2.5 py-2 text-center text-[11px] font-bold text-slate-950 shadow-sm transition group-hover:from-amber-300 group-hover:to-orange-400 sm:text-xs">
+        <span
+          className={`mt-auto block w-full rounded-xl bg-gradient-to-r px-2.5 py-2 text-center text-[11px] font-bold shadow-sm transition sm:text-xs ${theme.button}`}
+        >
           {ctaText}
         </span>
       </div>

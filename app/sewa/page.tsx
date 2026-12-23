@@ -6,7 +6,6 @@ import { supabase } from "../../src/lib/supabase";
 import { ADMIN_WA_INTL, RAW_ADMIN_WA_LOCAL, buildWhatsAppUrl } from "../../src/lib/whatsappContact";
 
 const ADMIN_EMAIL = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.trim().toLowerCase();
-// Ganti dengan URL Google Drive / GitHub Releases jika APK disimpan di luar folder /public
 const APK_DOWNLOAD_URL = "/kau-affiliate-center.apk";
 
 interface BeforeInstallPromptEvent extends Event {
@@ -53,6 +52,10 @@ export default function SewaPlatformPage() {
   const [message, setMessage] = useState<string | null>(null);
 
   const [isOwnerAdmin, setIsOwnerAdmin] = useState(false);
+  const [currentUserEmail, setCurrentUserEmail] = useState<string | null>(null);
+  const [myAccess, setMyAccess] = useState<UserAccessRow | null>(null);
+  const [copiedBio, setCopiedBio] = useState(false);
+
   const [vipCodes, setVipCodes] = useState<VipCodeRow[]>([]);
   const [usersList, setUsersList] = useState<UserAccessRow[]>([]);
   const [newCode, setNewCode] = useState("");
@@ -63,7 +66,6 @@ export default function SewaPlatformPage() {
   const [changingPass, setChangingPass] = useState(false);
   const [passMsg, setPassMsg] = useState<{ ok: boolean; text: string } | null>(null);
 
-  // State untuk tombol Install PWA
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null);
   const [pwaInstalledMsg, setPwaInstalledMsg] = useState<string | null>(null);
 
@@ -136,6 +138,16 @@ export default function SewaPlatformPage() {
         text: res.message || "Kode VIP aktif! Jeda 30 menit dihapus selamanya.",
       });
       setGuestVipCode("");
+      // Refresh status akun
+      const { data: uData } = await supabase.auth.getUser();
+      if (uData.user?.id) {
+        const { data: acc } = await supabase
+          .from("user_access")
+          .select("*")
+          .eq("user_id", uData.user.id)
+          .maybeSingle();
+        if (acc) setMyAccess(acc as UserAccessRow);
+      }
     } else {
       setGuestVipMsg({
         ok: false,
@@ -173,12 +185,23 @@ export default function SewaPlatformPage() {
         }
       });
 
-    supabase.auth.getUser().then(({ data }) => {
-      const email = (data.user?.email ?? "").toLowerCase();
+    supabase.auth.getUser().then(async ({ data }) => {
+      const user = data.user;
+      if (!user) return;
+      const email = (user.email ?? "").toLowerCase();
+      setCurrentUserEmail(email);
+
       if (ADMIN_EMAIL && email === ADMIN_EMAIL) {
         setIsOwnerAdmin(true);
         loadAdminControls();
       }
+
+      const { data: acc } = await supabase
+        .from("user_access")
+        .select("*")
+        .eq("user_id", user.id)
+        .maybeSingle();
+      if (acc) setMyAccess(acc as UserAccessRow);
     });
   }, []);
 
@@ -267,6 +290,26 @@ export default function SewaPlatformPage() {
     );
   }
 
+  // Hitung status masa aktif langganan user
+  let daysLeft: number | null = null;
+  let expiresLabel: string | null = null;
+  if (myAccess?.expires_at) {
+    const expTime = new Date(myAccess.expires_at).getTime();
+    if (Number.isFinite(expTime)) {
+      daysLeft = Math.ceil((expTime - Date.now()) / (1000 * 60 * 60 * 24));
+      expiresLabel = new Date(myAccess.expires_at).toLocaleDateString("id-ID", {
+        day: "numeric",
+        month: "long",
+        year: "numeric",
+      });
+    }
+  }
+
+  const bioUrl =
+    typeof window !== "undefined"
+      ? `${window.location.origin}/bio`
+      : "https://kau-affiliate-center.vercel.app/bio";
+
   return (
     <main className="min-h-screen bg-[#03050b] px-4 py-10 text-slate-100 sm:px-6">
       <div className="mx-auto mb-4 flex max-w-5xl items-center justify-between px-4 pt-4">
@@ -285,6 +328,73 @@ export default function SewaPlatformPage() {
       </div>
 
       <div className="mx-auto max-w-5xl space-y-8">
+        {/* Panel Status Langganan & Bio Link Publik (tampil jika user sudah login) */}
+        {currentUserEmail && (
+          <section className="rounded-3xl border border-amber-500/30 bg-slate-900/90 p-5 shadow-lg space-y-3">
+            <div className="flex flex-wrap items-center justify-between gap-3">
+              <div>
+                <p className="text-[11px] font-semibold uppercase tracking-wider text-slate-400">
+                  Status Akun Anda ({currentUserEmail})
+                </p>
+                <div className="mt-1 flex flex-wrap items-center gap-2">
+                  {isOwnerAdmin ? (
+                    <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">
+                      👑 Owner / Admin (Akses Penuh Permanen)
+                    </span>
+                  ) : myAccess?.is_approved ? (
+                    daysLeft !== null ? (
+                      <span
+                        className={`rounded-full px-3 py-1 text-xs font-bold ${
+                          daysLeft <= 7
+                            ? "bg-rose-500/20 text-rose-300"
+                            : "bg-emerald-500/20 text-emerald-300"
+                        }`}
+                      >
+                        ✅ Aktif s/d {expiresLabel} ({daysLeft > 0 ? `sisa ${daysLeft} hari` : "berakhir hari ini"})
+                      </span>
+                    ) : (
+                      <span className="rounded-full bg-emerald-500/20 px-3 py-1 text-xs font-bold text-emerald-300">
+                        ✅ VIP Aktif Permanen{myAccess.redeemed_code ? ` (${myAccess.redeemed_code})` : ""}
+                      </span>
+                    )
+                  ) : (
+                    <span className="rounded-full bg-amber-500/20 px-3 py-1 text-xs font-bold text-amber-300">
+                      ⏳ Mode Gratis (Jeda 30 menit / produk)
+                    </span>
+                  )}
+                </div>
+              </div>
+
+              <div className="flex flex-wrap items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    void navigator.clipboard.writeText(bioUrl);
+                    setCopiedBio(true);
+                    setTimeout(() => setCopiedBio(false), 1800);
+                  }}
+                  className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs font-semibold text-slate-200 hover:border-amber-400/50"
+                >
+                  {copiedBio ? "✓ Link Bio Tersalin" : "🔗 Salin Link Bio (/bio)"}
+                </button>
+                {!isOwnerAdmin && daysLeft !== null && daysLeft <= 7 && (
+                  <a
+                    href={buildWhatsAppUrl(
+                      `Halo MAS KU (${RAW_ADMIN_WA_LOCAL}), saya ingin perpanjang paket sewa KAU Affiliate Center untuk akun ${currentUserEmail}.`,
+                      ADMIN_WA
+                    )}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="rounded-xl bg-amber-400 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-300"
+                  >
+                    Perpanjang via WA →
+                  </a>
+                )}
+              </div>
+            </div>
+          </section>
+        )}
+
         {/* Kotak Download APK Android & Install PWA */}
         <section className="rounded-3xl border border-cyan-500/35 bg-gradient-to-br from-slate-900/95 via-slate-900/90 to-slate-950 p-6 shadow-xl space-y-5">
           <div className="flex flex-wrap items-center justify-between gap-3">

@@ -124,6 +124,7 @@ export default function NewProductPage() {
   const [categoryText, setCategoryText] = useState("");
   const [categoryHint, setCategoryHint] = useState<string | null>(null);
   const [categoryId, setCategoryId] = useState("");
+  const [detectingCategoryAi, setDetectingCategoryAi] = useState(false);
 
   const [marketplace, setMarketplace] = useState("Shopee");
   const [sourceLinks] = useState<Record<string, string>>({});
@@ -207,6 +208,7 @@ export default function NewProductPage() {
     return list.find((c) => c.name.toLowerCase().includes("umum")) || null;
   }
 
+  // Fallback deteksi cepat lokal saat mengetik
   useEffect(() => {
     if (categoryManuallySet) return;
     if (!name.trim()) {
@@ -219,9 +221,43 @@ export default function NewProductPage() {
     if (detected) {
       setCategoryText(detected.name);
       setCategoryId(String(detected.id));
-      setCategoryHint(`Kategori otomatis: ${detected.name}`);
+      setCategoryHint(`Kategori cepat: ${detected.name}`);
     }
   }, [name, categories, categoryManuallySet]);
+
+  // Deteksi cerdas menggunakan Gemini AI (/api/ai/detect-category)
+  async function handleDetectCategoryWithAi(customName?: string, force = false) {
+    const targetName = (customName ?? name).trim();
+    if (targetName.length < 3) return;
+    if (!force && categoryManuallySet) return;
+
+    setDetectingCategoryAi(true);
+    try {
+      const res = await fetch("/api/ai/detect-category", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ name: targetName, description }),
+      });
+      const data = await res.json();
+      if (res.ok && data?.category) {
+        const aiCat = String(data.category).trim();
+        setCategoryText(aiCat);
+        setCategoryManuallySet(false);
+        // Cocokkan dengan ID kategori DB jika tersedia
+        const matched = categories.find(
+          (c) =>
+            c.name.toLowerCase() === aiCat.toLowerCase() ||
+            aiCat.toLowerCase().includes(c.name.toLowerCase())
+        );
+        setCategoryId(matched ? String(matched.id) : "");
+        setCategoryHint(`✨ Terdeteksi otomatis oleh Gemini AI: ${aiCat}`);
+      }
+    } catch {
+      // Tetap gunakan fallback lokal tanpa mengganggu alur
+    } finally {
+      setDetectingCategoryAi(false);
+    }
+  }
 
   async function extractFromAffiliateLink(targetUrl: string) {
     const clean = targetUrl.trim();
@@ -243,6 +279,9 @@ export default function NewProductPage() {
         const resolvedName = (data.name || name).trim();
         if (data.name && !name.trim()) {
           setName(data.name);
+        }
+        if (resolvedName) {
+          void handleDetectCategoryWithAi(resolvedName, false);
         }
         if (data.imageUrl && !imageUrl.trim()) {
           setImageUrl(data.imageUrl);
@@ -301,11 +340,15 @@ export default function NewProductPage() {
     setErrorMsg(null);
     setCompletingAiSuite(true);
 
+    // Sekalian pastikan kategori terdeteksi oleh Gemini AI jika belum diedit manual
+    if (!categoryManuallySet) {
+      await handleDetectCategoryWithAi(name.trim(), true);
+    }
+
     const priceNum = price.trim() ? Number(price) : null;
     const catLabel = categoryText.trim() || "Umum";
     const storeLabel = marketplace.trim() || "Shopee";
 
-    // 1. Lengkapi deskripsi produk otomatis untuk pembeli
     const enrichedDesc = buildAutoCompleteDescription({
       name: name.trim(),
       category: catLabel,
@@ -315,7 +358,6 @@ export default function NewProductPage() {
     });
     setDescription(enrichedDesc);
 
-    // 2. Panggil Studio AI (/api/ai-copy) untuk hook, caption siap sebar, & prompt visual
     try {
       const { data } = await supabase.auth.getSession();
       const res = await fetch("/api/ai-copy", {
@@ -481,10 +523,9 @@ export default function NewProductPage() {
       priceNum && rateNum ? buildCommissionNote(priceNum, rateNum) : null;
 
     const selected = categories.find((c) => String(c.id) === categoryId);
-    const resolvedCategory = selected?.name ?? (categoryText.trim() || "Umum");
+    const resolvedCategory = categoryText.trim() || selected?.name || "Umum";
     const resolvedMarketplace = marketplace.trim() || "Shopee";
 
-    // Pastikan setiap produk yang tersimpan otomatis punya deskripsi lengkap bagi pembeli
     const finalDescription = buildAutoCompleteDescription({
       name: name.trim(),
       category: resolvedCategory,
@@ -548,7 +589,7 @@ export default function NewProductPage() {
                 Tambah Produk &amp; Auto-Deskripsi Pembeli
               </h1>
               <p className="text-xs sm:text-sm text-slate-400">
-                Satu pintu lengkap: tempel link, auto-lengkapi deskripsi jelas untuk pembeli, siapkan foto iklan WA &amp; caption promosi sekaligus.
+                Satu pintu lengkap: tempel link, auto-deteksi kategori Gemini AI, auto-lengkapi deskripsi jelas untuk pembeli, siapkan foto iklan WA &amp; caption promosi sekaligus.
               </p>
             </div>
             <div className="flex flex-wrap items-center gap-2">
@@ -664,6 +705,11 @@ export default function NewProductPage() {
                     required
                     value={name}
                     onChange={(e) => setName(e.target.value)}
+                    onBlur={() => {
+                      if (name.trim().length >= 3 && !categoryManuallySet) {
+                        void handleDetectCategoryWithAi(name.trim(), false);
+                      }
+                    }}
                     placeholder="Terisi otomatis dari link atau ketik nama produk..."
                     className={inputClass}
                   />
@@ -681,19 +727,42 @@ export default function NewProductPage() {
                     />
                   </div>
                   <div className="space-y-1.5">
-                    <label className={labelClass}>Kategori</label>
+                    <div className="flex items-center justify-between gap-2">
+                      <label className={labelClass}>Kategori (AI &amp; Editable)</label>
+                      <button
+                        type="button"
+                        disabled={detectingCategoryAi || name.trim().length < 3}
+                        onClick={() => void handleDetectCategoryWithAi(name.trim(), true)}
+                        className="rounded-md border border-indigo-400/40 bg-indigo-500/15 px-2 py-0.5 text-[10px] font-semibold text-indigo-300 hover:bg-indigo-500/25 disabled:opacity-50"
+                      >
+                        {detectingCategoryAi ? "🤖..." : "✨ Deteksi AI"}
+                      </button>
+                    </div>
                     <input
                       type="text"
+                      list="kau-category-suggestions"
                       value={categoryText}
                       onChange={(e) => {
                         setCategoryManuallySet(true);
                         setCategoryText(e.target.value);
+                        setCategoryHint("Diedit manual");
                       }}
-                      placeholder="Otomatis dari nama produk..."
+                      placeholder="Otomatis dari Gemini AI atau ketik manual..."
                       className={inputClass}
                     />
+                    <datalist id="kau-category-suggestions">
+                      <option value="Kesehatan & Kecantikan" />
+                      <option value="Elektronik & Gadget" />
+                      <option value="Hobi & Otomotif" />
+                      <option value="Mainan & Edukasi Anak" />
+                      <option value="Fashion Wanita" />
+                      <option value="Fashion Pria" />
+                      <option value="Rumah Tangga & Dapur" />
+                      <option value="Makanan & Minuman" />
+                      <option value="Lainnya" />
+                    </datalist>
                     {categoryHint && (
-                      <p className="text-[11px] text-slate-400">{categoryHint}</p>
+                      <p className="text-[11px] text-indigo-300">{categoryHint}</p>
                     )}
                   </div>
                 </div>

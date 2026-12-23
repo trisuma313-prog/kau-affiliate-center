@@ -1,0 +1,80 @@
+import { NextResponse } from "next/server";
+
+const ALLOWED_CATEGORIES = [
+  "Kesehatan & Kecantikan",
+  "Elektronik & Gadget",
+  "Hobi & Otomotif",
+  "Mainan & Edukasi Anak",
+  "Fashion Wanita",
+  "Fashion Pria",
+  "Rumah Tangga & Dapur",
+  "Makanan & Minuman",
+  "Lainnya",
+];
+
+export async function POST(req: Request) {
+  try {
+    const { name, description } = await req.json();
+    const productText = `${name || ""} ${description || ""}`.trim();
+
+    if (productText.length < 3) {
+      return NextResponse.json({ category: "" });
+    }
+
+    const apiKey =
+      process.env.GEMINI_API_KEY ||
+      process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
+      process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+
+    if (!apiKey) {
+      return NextResponse.json(
+        { error: "GEMINI_API_KEY belum diatur di Environment Variables." },
+        { status: 500 }
+      );
+    }
+
+    const prompt = `Kamu adalah asisten katalog marketplace Indonesia.
+Tentukan SATU kategori/jenis produk yang paling tepat untuk produk berikut:
+"${productText}"
+
+Pilih dari daftar ini jika cocok, atau buat 1 kategori singkat (maks 3 kata) yang lebih akurat:
+${ALLOWED_CATEGORIES.join(", ")}
+
+Balas HANYA nama kategorinya saja, tanpa tanda kutip, tanpa penjelasan, tanpa titik.`;
+
+    const res = await fetch(
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          contents: [{ parts: [{ text: prompt }] }],
+          generationConfig: {
+            temperature: 0.1,
+            maxOutputTokens: 20,
+          },
+        }),
+      }
+    );
+
+    if (!res.ok) {
+      const errText = await res.text();
+      return NextResponse.json(
+        { error: `Gemini API error: ${errText}` },
+        { status: 500 }
+      );
+    }
+
+    const data = await res.json();
+    const rawCategory =
+      data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || "Lainnya";
+    const cleanCategory = rawCategory.replace(/["'`.*#]/g, "").trim();
+
+    return NextResponse.json({ category: cleanCategory });
+  } catch (err: any) {
+    return NextResponse.json(
+      { error: err?.message || "Gagal mendeteksi kategori." },
+      { status: 500 }
+    );
+  }
+}

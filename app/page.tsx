@@ -14,10 +14,43 @@ type PublicProduct = {
   created_at: string | null;
 };
 
-type CopyFeedback = {
-  id: number;
-  mode: "link" | "promo";
-} | null;
+function getDynamicCta(seed = 0, hour = new Date().getHours()): string {
+  let pool: string[];
+
+  if (hour >= 5 && hour < 10) {
+    pool = [
+      "Promo Pagi Untukmu →",
+      "Cek Diskon Pagi Ini →",
+      "Hemat di Akunmu →",
+    ];
+  } else if (hour >= 10 && hour < 14) {
+    pool = [
+      "Flash Sale Siang Ini →",
+      "Klaim Voucher Siang →",
+      "Diskon Spesial Untukmu →",
+    ];
+  } else if (hour >= 14 && hour < 18) {
+    pool = [
+      "Promo Sore Untukmu →",
+      "Cek Harga Terbaik →",
+      "Voucher di Akunmu →",
+    ];
+  } else if (hour >= 18 && hour < 22) {
+    pool = [
+      "Diskon Malam Ini →",
+      "Cek Promo di Akunmu →",
+      "Ambil Voucher Sekarang →",
+    ];
+  } else {
+    pool = [
+      "Promo Tengah Malam →",
+      "Diskon Khusus Untukmu →",
+      "Intip Harga Promo →",
+    ];
+  }
+
+  return pool[Math.abs(seed) % pool.length];
+}
 
 function imageSrc(url?: string | null): string | null {
   if (!url) return null;
@@ -27,45 +60,28 @@ function imageSrc(url?: string | null): string | null {
   return `https://${t}`;
 }
 
-function buildPlainShareUrl(baseUrl: string, item: PublicProduct): string {
-  const cleanBase = baseUrl.replace(/\/+$/, "");
-  return `${cleanBase}/go/${item.id}?src=share`;
-}
-
-function buildPromoCaption(baseUrl: string, item: PublicProduct): string {
-  const store = (item.marketplace || "Shopee").trim();
-  const link = buildPlainShareUrl(baseUrl, item);
-  const desc = item.description?.trim()
-    ? `${item.description.trim()}\n`
-    : `Pilihan praktis kategori ${item.category || "Umum"} yang sudah dikurasi.\n`;
-
-  return [
-    `✨ Rekomendasi Pilihan: ${item.name}`,
-    desc.trim(),
-    `Cek detail, ulasan pembeli & harga resmi ${store} di sini:`,
-    link,
-  ].join("\n\n");
-}
-
 function ProductCard({
   item,
-  onCopyLink,
-  onCopyPromo,
-  copyState,
+  index,
+  currentHour,
 }: {
   item: PublicProduct;
-  onCopyLink: (item: PublicProduct) => void;
-  onCopyPromo: (item: PublicProduct) => void;
-  copyState: CopyFeedback;
+  index: number;
+  currentHour: number;
 }) {
   const [broken, setBroken] = useState(false);
   const src = imageSrc(item.image_url);
   const store = item.marketplace || "Shopee";
-  const isLinkCopied = copyState?.id === item.id && copyState.mode === "link";
-  const isPromoCopied = copyState?.id === item.id && copyState.mode === "promo";
+  const ctaText = getDynamicCta(index + item.id, currentHour);
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-3xl border border-amber-500/10 bg-gradient-to-b from-slate-900/80 to-slate-950/90 shadow-xl shadow-black/30 transition duration-300 hover:-translate-y-1 hover:border-amber-400/30">
+    <a
+      href={`/go/${item.id}?src=catalog`}
+      target="_blank"
+      rel="noopener noreferrer nofollow"
+      className="group flex flex-col overflow-hidden rounded-2xl border border-amber-500/10 bg-gradient-to-b from-slate-900/85 to-slate-950/95 shadow-lg shadow-black/30 transition duration-300 hover:-translate-y-0.5 hover:border-amber-400/40"
+    >
+      {/* Gambar Kotak 1:1 — Klik Langsung ke Marketplace */}
       <div className="relative aspect-square w-full overflow-hidden bg-slate-900">
         {src && !broken ? (
           // eslint-disable-next-line @next/next/no-img-element
@@ -77,55 +93,29 @@ function ProductCard({
             className="h-full w-full object-cover transition duration-500 group-hover:scale-105"
           />
         ) : (
-          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-900 to-slate-800 text-5xl opacity-60">
+          <div className="flex h-full w-full items-center justify-center bg-gradient-to-br from-slate-900 to-slate-800 text-4xl opacity-60">
             🛍️
           </div>
         )}
-        <span className="absolute left-3 top-3 rounded-full bg-slate-950/80 px-3 py-1 text-[11px] font-medium text-amber-200 backdrop-blur">
+        <span className="absolute left-2 top-2 rounded-full bg-slate-950/80 px-2.5 py-0.5 text-[10px] font-medium text-amber-200 backdrop-blur">
           {item.category || "Umum"}
+        </span>
+        <span className="absolute right-2 top-2 rounded-full bg-orange-500/90 px-2 py-0.5 text-[10px] font-semibold text-white">
+          {store}
         </span>
       </div>
 
-      <div className="flex flex-1 flex-col gap-3 p-5">
-        <h2 className="text-base font-semibold leading-snug text-white">
+      {/* Info & Tombol CTA Dinamis (Tanpa Tombol Promo / Salin Link) */}
+      <div className="flex flex-1 flex-col gap-2 p-3">
+        <h2 className="line-clamp-2 min-h-[2.5em] text-xs font-semibold leading-snug text-white group-hover:text-amber-300 sm:text-sm">
           {item.name}
         </h2>
 
-        {item.description && (
-          <p className="line-clamp-2 text-sm leading-relaxed text-slate-400">
-            {item.description}
-          </p>
-        )}
-
-        <div className="mt-auto flex gap-2 pt-3">
-          {/* <a> biasa agar tidak diprefetch dan tidak menghitung klik palsu */}
-          <a
-            href={`/go/${item.id}?src=catalog`}
-            target="_blank"
-            rel="noopener noreferrer nofollow"
-            className="flex-1 rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-3.5 py-3 text-center text-sm font-semibold text-slate-950 transition hover:from-amber-300 hover:to-amber-400"
-          >
-            Lanjut ke {store} →
-          </a>
-          <button
-            type="button"
-            onClick={() => onCopyPromo(item)}
-            title="Salin caption promosi + link polos (siap tempel WA/FB)"
-            className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-3 text-xs font-medium text-amber-200 transition hover:border-amber-400 hover:bg-amber-500/20"
-          >
-            {isPromoCopied ? "✓ Teks" : "📋 Promo"}
-          </button>
-          <button
-            type="button"
-            onClick={() => onCopyLink(item)}
-            title="Salin link polos saja"
-            className="rounded-xl border border-slate-700 bg-slate-900 px-3 py-3 text-sm text-slate-200 transition hover:border-amber-400/40 hover:bg-slate-800"
-          >
-            {isLinkCopied ? "✓" : "🔗"}
-          </button>
-        </div>
+        <span className="mt-auto block w-full rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-2.5 py-2 text-center text-[11px] font-bold text-slate-950 shadow-sm transition group-hover:from-amber-300 group-hover:to-orange-400 sm:text-xs">
+          {ctaText}
+        </span>
       </div>
-    </article>
+    </a>
   );
 }
 
@@ -135,7 +125,15 @@ export default function HomePage() {
   const [errorMessage, setErrorMessage] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("ALL");
-  const [copyState, setCopyState] = useState<CopyFeedback>(null);
+  const [currentHour, setCurrentHour] = useState(() => new Date().getHours());
+
+  // Perbarui jam setiap 15 menit agar teks tombol CTA ikut berganti otomatis
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCurrentHour(new Date().getHours());
+    }, 15 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, []);
 
   useEffect(() => {
     let mounted = true;
@@ -174,40 +172,11 @@ export default function HomePage() {
     });
   }, [products, search, category]);
 
-  function getBaseUrl(): string {
-    return (
-      process.env.NEXT_PUBLIC_SITE_URL ||
-      (typeof window !== "undefined"
-        ? window.location.origin
-        : "https://kau-affiliate-center.vercel.app")
-    );
-  }
-
-  async function copyText(text: string, id: number, mode: "link" | "promo") {
-    try {
-      await navigator.clipboard.writeText(text);
-      setCopyState({ id, mode });
-      setTimeout(() => setCopyState(null), 2000);
-    } catch {
-      window.prompt("Salin teks di bawah ini:", text);
-    }
-  }
-
-  function handleCopyLink(item: PublicProduct) {
-    const link = buildPlainShareUrl(getBaseUrl(), item);
-    void copyText(link, item.id, "link");
-  }
-
-  function handleCopyPromo(item: PublicProduct) {
-    const promo = buildPromoCaption(getBaseUrl(), item);
-    void copyText(promo, item.id, "promo");
-  }
-
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#05070f] text-slate-100">
       <MorningGreetingBanner />
       <div className="pointer-events-none absolute inset-x-0 top-0 h-80 bg-gradient-to-b from-amber-500/10 via-transparent to-transparent" />
-      <div className="relative mx-auto max-w-6xl space-y-10 px-4 py-8 sm:px-6">
+      <div className="relative mx-auto max-w-6xl space-y-8 px-3 py-6 sm:px-6 sm:py-8">
         <nav className="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/20 bg-slate-900/80 px-4 py-3 backdrop-blur">
           <div className="flex items-center gap-2">
             <span className="flex h-7 w-7 items-center justify-center rounded-lg bg-amber-400 text-xs font-extrabold text-slate-950">
@@ -232,19 +201,20 @@ export default function HomePage() {
             </a>
           </div>
         </nav>
-        <header className="space-y-4 text-center">
-          <span className="inline-flex items-center rounded-full border border-amber-500/20 bg-amber-500/10 px-4 py-1.5 text-xs font-medium tracking-wide text-amber-300">
+
+        <header className="space-y-3 text-center">
+          <span className="inline-flex items-center rounded-full border border-amber-500/20 bg-amber-500/10 px-4 py-1 text-xs font-medium tracking-wide text-amber-300">
             Kurasi Produk Pilihan
           </span>
-          <h1 className="text-4xl font-bold tracking-tight text-white sm:text-5xl">
+          <h1 className="text-3xl font-bold tracking-tight text-white sm:text-5xl">
             Rekomendasi{" "}
             <span className="bg-gradient-to-r from-amber-200 to-amber-500 bg-clip-text text-transparent">
               Terbaik
             </span>
           </h1>
-          <p className="mx-auto max-w-xl text-sm leading-relaxed text-slate-400 sm:text-base">
-            Produk pilihan yang sudah dikurasi. Klik tombol untuk melihat
-            detail, harga, dan promo terbaru langsung di marketplace.
+          <p className="mx-auto max-w-xl text-xs leading-relaxed text-slate-400 sm:text-sm">
+            Produk pilihan yang sudah dikurasi. Klik gambar atau tombol untuk
+            melihat detail, harga, dan promo terbaru langsung di marketplace.
           </p>
         </header>
 
@@ -254,7 +224,7 @@ export default function HomePage() {
             value={search}
             onChange={(e) => setSearch(e.target.value)}
             placeholder="Cari produk..."
-            className="w-full rounded-2xl border border-slate-800 bg-slate-900/70 px-5 py-3 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400/50 focus:outline-none"
+            className="w-full rounded-2xl border border-slate-800 bg-slate-900/70 px-5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 focus:border-amber-400/50 focus:outline-none"
           />
           {categories.length > 2 && (
             <div className="flex flex-wrap justify-center gap-2">
@@ -263,7 +233,7 @@ export default function HomePage() {
                   key={cat}
                   type="button"
                   onClick={() => setCategory(cat)}
-                  className={`rounded-full px-4 py-1.5 text-xs font-medium transition ${
+                  className={`rounded-full px-4 py-1 text-xs font-medium transition ${
                     category === cat
                       ? "bg-amber-400 text-slate-950"
                       : "border border-slate-800 bg-slate-900/70 text-slate-300 hover:border-amber-400/40"
@@ -298,14 +268,13 @@ export default function HomePage() {
             </p>
           </div>
         ) : (
-          <section className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
-            {visible.map((item) => (
+          <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+            {visible.map((item, idx) => (
               <ProductCard
                 key={item.id}
                 item={item}
-                onCopyLink={handleCopyLink}
-                onCopyPromo={handleCopyPromo}
-                copyState={copyState}
+                index={idx}
+                currentHour={currentHour}
               />
             ))}
           </section>
@@ -328,4 +297,3 @@ export default function HomePage() {
     </main>
   );
 }
-

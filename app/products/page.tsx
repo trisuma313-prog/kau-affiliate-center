@@ -7,7 +7,7 @@ import { supabase } from "../../src/lib/supabase";
 import AuthGuard from "../../src/components/AuthGuard";
 import ControlNav from "../../src/components/ControlNav";
 import OnboardingChecklist from "@/src/components/OnboardingChecklist";
-import { pickRotatedHook } from "@/src/lib/hookRotator";
+
 
 type Product = {
   id: number;
@@ -284,18 +284,12 @@ export default function ProductsPage() {
         : "https://kau-affiliate-center.vercel.app";
     const trackedUrl = `${origin}/go/${p.id}?src=${encodeURIComponent(source || "wa")}`;
 
-    let text = "";
-    if (p.ai_caption?.trim()) {
-      const hookText = pickRotatedHook(p);
-text = p.ai_caption?.trim()
+   const hookText =
+  p.ai_hook?.trim() ||
+  `Rekomendasi ${p.marketplace || "Shopee"}: ${p.name}`;
+const text = p.ai_caption?.trim()
   ? `${hookText}\n\n${p.ai_caption.trim()}\n\nLihat foto & harga promonya:\n${trackedUrl}`
-  : `${hookText}\n${(p.ai_description || p.description || "").trim()}\n\nLihat foto & harga promonya:\n${trackedUrl}`
-    } else {
-      const descLine = (p.ai_description || p.description)?.trim()
-        ? `\n${(p.ai_description || p.description || "").trim()}`
-        : "";
-      text = `Rekomendasi ${p.marketplace || "Shopee"}: ${p.name}${descLine}\n\nLihat foto & harga promonya:\n${trackedUrl}`;
-    }
+  : `${hookText}\n${(p.ai_description || p.description || "").trim()}\n\nLihat foto & harga promonya:\n${trackedUrl}`;
 
     try {
       await navigator.clipboard.writeText(text);
@@ -386,19 +380,34 @@ text = p.ai_caption?.trim()
       <div className="min-h-screen bg-[#05070f] text-slate-100">
         <ControlNav />
         <main className="mx-auto max-w-5xl space-y-7 px-4 py-8 pb-24 sm:px-6">
-          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800/80 pb-6">
-            <div className="space-y-2">
-              <span className="inline-flex items-center rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
-                Katalog Produk Multi-Marketplace
-              </span>
-              <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-                Daftar Produk
-              </h1>
-              <p className="max-w-xl text-sm leading-relaxed text-slate-400">
-                Kelola produk Shopee, Tokopedia, maupun marketplace lain—centang beberapa produk sekaligus untuk menyalin paket link pantau siap tempel.
-              </p>
-            </div>
-          </div>
+         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800/80 pb-6">
+  <div className="space-y-2">
+    <span className="inline-flex items-center rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
+      Katalog Produk Multi-Marketplace
+    </span>
+    <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+      Daftar Produk
+    </h1>
+    <p className="max-w-xl text-sm leading-relaxed text-slate-400">
+      Kelola produk Shopee, Tokopedia, maupun marketplace lain—centang beberapa produk sekaligus untuk menyalin paket link pantau siap tempel.
+    </p>
+  </div>
+
+  <div className="flex flex-wrap items-center gap-2">
+    <Link
+      href="/products/bulk"
+      className="rounded-xl border border-indigo-400/40 bg-indigo-500/15 px-4 py-2.5 text-xs font-bold text-indigo-200 transition hover:bg-indigo-500/25"
+    >
+      ⚡ Bulk Import (10 Link)
+    </Link>
+    <Link
+      href="/products/new"
+      className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-2.5 text-xs font-bold text-slate-950 transition hover:from-amber-300 hover:to-amber-400"
+    >
+      + Tambah 1 Produk
+    </Link>
+  </div>
+</div>
 
           <OnboardingChecklist
             productCount={products.length}

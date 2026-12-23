@@ -7,6 +7,7 @@ import { supabase } from "../../src/lib/supabase";
 import AuthGuard from "../../src/components/AuthGuard";
 import ControlNav from "../../src/components/ControlNav";
 import OnboardingChecklist from "@/src/components/OnboardingChecklist";
+import { pickRotatedHook } from "@/src/lib/hookRotator";
 
 type Product = {
   id: number;
@@ -285,8 +286,10 @@ export default function ProductsPage() {
 
     let text = "";
     if (p.ai_caption?.trim()) {
-      const hookPrefix = p.ai_hook?.trim() ? `${p.ai_hook.trim()}\n\n` : "";
-      text = `${hookPrefix}${p.ai_caption.trim()}\n\nLihat foto & harga promonya:\n${trackedUrl}`;
+      const hookText = pickRotatedHook(p);
+text = p.ai_caption?.trim()
+  ? `${hookText}\n\n${p.ai_caption.trim()}\n\nLihat foto & harga promonya:\n${trackedUrl}`
+  : `${hookText}\n${(p.ai_description || p.description || "").trim()}\n\nLihat foto & harga promonya:\n${trackedUrl}`
     } else {
       const descLine = (p.ai_description || p.description)?.trim()
         ? `\n${(p.ai_description || p.description || "").trim()}`

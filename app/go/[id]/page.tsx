@@ -5,6 +5,8 @@ import GoRedirectClient from "../../../src/components/GoRedirectClient";
 
 export const dynamic = "force-dynamic";
 
+const CLICK_MILESTONES = [10, 25, 50, 100, 250, 500];
+
 function parseProductId(rawId: string): number {
   const match = rawId.trim().match(/^(\d+)/);
   if (!match?.[1]) return NaN;
@@ -37,6 +39,48 @@ function buildHookDescription(rawDesc?: string | null, store = "Shopee"): string
     return `${short} - Klik untuk cek harga promo & stok resmi ${store}!`;
   }
   return `Stok terbatas & ada promo aktif! Klik link ini untuk lihat detail, ulasan asli, dan checkout resmi di ${store}.`;
+}
+
+async function notifyTelegramMilestone(
+  supabase: ReturnType<typeof getSupabaseServerClient>,
+  product: { id: number; name?: string | null; user_id?: string | null; marketplace?: string | null },
+  newClickCount: number,
+  clickSource: string
+) {
+  if (!supabase || !CLICK_MILESTONES.includes(newClickCount)) return;
+  const botToken = process.env.BOT_TOKEN;
+  if (!botToken || !product.user_id) return;
+
+  try {
+    const { data: settings } = await supabase
+      .from("user_settings")
+      .select("telegram_chat_id")
+      .eq("user_id", product.user_id)
+      .maybeSingle();
+
+    const chatId = settings?.telegram_chat_id;
+    if (!chatId) return;
+
+    const text =
+      `🔥 *MILESTONE KLIK!*\n\n` +
+      `Produk: *${product.name || `Produk #${product.id}`}*\n` +
+      `Toko: ${product.marketplace || "Shopee"}\n` +
+      `Sumber terakhir: \`${clickSource}\`\n` +
+      `Total: *${newClickCount} klik*\n\n` +
+      `💡 Produk ini sedang diminati! Segera ulangi share di WA/FB atau pasang paling atas di Bio Link.`;
+
+    await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        chat_id: chatId,
+        text,
+        parse_mode: "Markdown",
+      }),
+    });
+  } catch (err) {
+    console.error("Gagal kirim notifikasi milestone Telegram:", err);
+  }
 }
 
 export async function generateMetadata({
@@ -146,7 +190,7 @@ export default async function GoProductPage({
 
   const { data: product } = await supabase
     .from("products")
-    .select("id, name, marketplace, image_url, video_url, price, affiliate_url, click_count")
+    .select("id, user_id, name, marketplace, image_url, video_url, price, affiliate_url, click_count")
     .eq("id", productId)
     .maybeSingle();
 
@@ -162,10 +206,13 @@ export default async function GoProductPage({
   const reqHeaders = await headers();
   const userAgent = reqHeaders.get("user-agent") || "";
   if (!isPreviewBot(userAgent)) {
+    const newClickCount = Number(product.click_count || 0) + 1;
+
     await supabase
       .from("products")
-      .update({ click_count: Number(product.click_count || 0) + 1 })
+      .update({ click_count: newClickCount })
       .eq("id", productId);
+
     try {
       await supabase.from("clicks").insert({
         product_id: productId,
@@ -174,6 +221,9 @@ export default async function GoProductPage({
     } catch {
       // Abaikan jika tabel clicks belum ada / skema berbeda
     }
+
+    // Kirim notifikasi ke Telegram jika tepat menyentuh milestone klik (10, 25, 50, dst.)
+    await notifyTelegramMilestone(supabase, product, newClickCount, clickSource);
   }
 
   return (

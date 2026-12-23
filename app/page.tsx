@@ -14,6 +14,8 @@ type PublicProduct = {
   created_at: string | null;
 };
 
+const PAGE_SIZE = 16;
+
 function getMarketplaceTheme(marketplace?: string | null) {
   const m = (marketplace || "").toLowerCase();
   if (m.includes("tokopedia")) {
@@ -44,7 +46,6 @@ function getMarketplaceTheme(marketplace?: string | null) {
         "from-indigo-500 to-purple-600 text-white hover:from-indigo-400 hover:to-purple-500",
     };
   }
-  // Default: Shopee
   return {
     badge: "bg-orange-500/95 text-white",
     button:
@@ -97,6 +98,7 @@ function imageSrc(url?: string | null): string | null {
   if (t.startsWith("/") || /^https?:\/\//i.test(t)) return t;
   return `https://${t}`;
 }
+
 function isNewProduct(createdAt?: string | null): boolean {
   if (!createdAt) return false;
   const createdTime = new Date(createdAt).getTime();
@@ -151,12 +153,12 @@ function ProductCard({
           className={`absolute right-2 top-2 rounded-full px-2 py-0.5 text-[10px] font-semibold shadow-sm ${theme.badge}`}
         >
           {store}
-          {isNew && (
-  <span className="absolute bottom-2 left-2 rounded-full bg-rose-600/95 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
-    ✨ Baru
-  </span>
-)}
         </span>
+        {isNew && (
+          <span className="absolute bottom-2 left-2 rounded-full bg-rose-600/95 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
+            ✨ Baru
+          </span>
+        )}
       </div>
 
       {/* Info & Tombol CTA Dinamis (Warna Mengikuti Marketplace) */}
@@ -181,9 +183,9 @@ export default function HomePage() {
   const [errorMessage, setErrorMessage] = useState("");
   const [search, setSearch] = useState("");
   const [category, setCategory] = useState("ALL");
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE);
   const [currentHour, setCurrentHour] = useState(() => new Date().getHours());
 
-  // Perbarui jam setiap 15 menit agar teks tombol CTA ikut berganti otomatis
   useEffect(() => {
     const timer = setInterval(() => {
       setCurrentHour(new Date().getHours());
@@ -211,22 +213,33 @@ export default function HomePage() {
     };
   }, []);
 
+  // Reset pagination saat filter atau pencarian berubah
+  useEffect(() => {
+    setVisibleCount(PAGE_SIZE);
+  }, [search, category]);
+
   const categories = useMemo(() => {
     const set = new Set<string>();
-    products.forEach((p) => p.category && set.add(p.category));
-    return ["ALL", ...Array.from(set)];
+    products.forEach((p) => {
+      const clean = p.category?.trim();
+      if (clean) set.add(clean);
+    });
+    return ["ALL", ...Array.from(set).sort((a, b) => a.localeCompare(b, "id"))];
   }, [products]);
 
   const visible = useMemo(() => {
     const q = search.trim().toLowerCase();
     return products.filter((p) => {
-      if (category !== "ALL" && p.category !== category) return false;
+      if (category !== "ALL" && p.category?.trim() !== category) return false;
       if (!q) return true;
       return [p.name, p.category, p.description]
         .filter(Boolean)
         .some((v) => String(v).toLowerCase().includes(q));
     });
   }, [products, search, category]);
+
+  const displayedProducts = visible.slice(0, visibleCount);
+  const remainingCount = Math.max(0, visible.length - visibleCount);
 
   return (
     <main className="relative min-h-screen overflow-hidden bg-[#05070f] text-slate-100">
@@ -324,16 +337,30 @@ export default function HomePage() {
             </p>
           </div>
         ) : (
-          <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
-            {visible.map((item, idx) => (
-              <ProductCard
-                key={item.id}
-                item={item}
-                index={idx}
-                currentHour={currentHour}
-              />
-            ))}
-          </section>
+          <div className="space-y-6">
+            <section className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4 lg:grid-cols-4">
+              {displayedProducts.map((item, idx) => (
+                <ProductCard
+                  key={item.id}
+                  item={item}
+                  index={idx}
+                  currentHour={currentHour}
+                />
+              ))}
+            </section>
+
+            {remainingCount > 0 && (
+              <div className="flex justify-center">
+                <button
+                  type="button"
+                  onClick={() => setVisibleCount((prev) => prev + PAGE_SIZE)}
+                  className="rounded-2xl border border-amber-400/40 bg-amber-500/10 px-6 py-2.5 text-xs font-bold text-amber-300 transition hover:bg-amber-500/20 sm:text-sm"
+                >
+                  Muat Lebih Banyak ({remainingCount} produk lagi) ↓
+                </button>
+              </div>
+            )}
+          </div>
         )}
 
         <footer className="border-t border-slate-800/80 pt-6 text-center text-xs text-slate-500">

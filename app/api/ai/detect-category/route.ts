@@ -43,10 +43,13 @@ ${ALLOWED_CATEGORIES.join(", ")}
 Balas HANYA nama kategorinya saja, tanpa tanda kutip, tanpa penjelasan, tanpa titik.`;
 
     const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.0-flash:generateContent?key=${apiKey}`,
+      `https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key=${encodeURIComponent(
+        apiKey
+      )}`,
       {
         method: "POST",
         headers: { "Content-Type": "application/json" },
+        signal: AbortSignal.timeout(10000),
         body: JSON.stringify({
           contents: [{ parts: [{ text: prompt }] }],
           generationConfig: {
@@ -71,10 +74,9 @@ Balas HANYA nama kategorinya saja, tanpa tanda kutip, tanpa penjelasan, tanpa ti
     const cleanCategory = rawCategory.replace(/["'`.*#]/g, "").trim();
 
     return NextResponse.json({ category: cleanCategory });
-  } catch (err: any) {
-    return NextResponse.json(
-      { error: err?.message || "Gagal mendeteksi kategori." },
-      { status: 500 }
-    );
+  } catch (err: unknown) {
+    const message =
+      err instanceof Error ? err.message : "Gagal mendeteksi kategori.";
+    return NextResponse.json({ error: message }, { status: 500 });
   }
 }

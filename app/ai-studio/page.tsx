@@ -1,7 +1,7 @@
 ﻿"use client";
 import { MobileSelect } from "@/src/components/MobileSelect";
 
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import ControlNav from "../../src/components/ControlNav";
 import AuthGuard from "../../src/components/AuthGuard";
 import { supabase } from "../../src/lib/supabase";
@@ -267,9 +267,8 @@ function composeCopy(params: {
       extra || null,
       ``,
       "Harga dan promo bisa berubah sewaktu-waktu.",
-"Ada voucher promo di akunmu, segera klik dan dapatkan promonya!",
-"Ada voucher promo di akunmu, segera klik dan dapatkan promonya!",
-`Link resmi ${store}:`,
+      "Ada voucher promo di akunmu, segera klik dan dapatkan promonya!",
+      `Link resmi ${store}:`,
       cleanLink,
       note,
     ]
@@ -300,7 +299,7 @@ function composeCopy(params: {
       extra ? `Catatan: ${extra}` : null,
       ``,
       "Ada voucher promo di akunmu, segera klik dan dapatkan promonya!",
-`Link resmi ${store}:`,
+      `Link resmi ${store}:`,
       cleanLink,
       note,
     ]
@@ -316,7 +315,7 @@ function composeCopy(params: {
       extra || null,
       ``,
       "Ada voucher promo di akunmu, segera klik dan dapatkan promonya!",
-`Link resmi ${store}:`,
+      `Link resmi ${store}:`,
       cleanLink,
       note,
     ]
@@ -369,6 +368,8 @@ function composeMultiProductCopy(params: {
 
 export default function AiStudioPage() {
   const fileInputRef = useRef<HTMLInputElement | null>(null);
+  const categoryManualRef = useRef(false);
+  const lastDetectedNameRef = useRef("");
 
   const [workMode, setWorkMode] = useState<StudioWorkMode>("studio");
   const [editorMode, setEditorMode] = useState<EditorMode>("edit");
@@ -378,7 +379,7 @@ export default function AiStudioPage() {
   const [productQuery, setProductQuery] = useState("");
   const [productDropdownOpen, setProductDropdownOpen] = useState(false);
 
-  // Unified Product Form State (Berlaku untuk Edit Produk Terpilih maupun Tambah Produk Baru)
+  // Unified Product Form State
   const [formName, setFormName] = useState("");
   const [formAffiliateUrl, setFormAffiliateUrl] = useState("");
   const [formPrice, setFormPrice] = useState("");
@@ -388,6 +389,7 @@ export default function AiStudioPage() {
   const [formImageUrl, setFormImageUrl] = useState("");
 
   const [extractingLink, setExtractingLink] = useState(false);
+  const [detectingCategory, setDetectingCategory] = useState(false);
   const [savingProduct, setSavingProduct] = useState(false);
   const [uploadingImage, setUploadingImage] = useState(false);
   const [studioNotice, setStudioNotice] = useState<string | null>(null);
@@ -425,7 +427,50 @@ export default function AiStudioPage() {
   const [imageSeed, setImageSeed] = useState(303);
   const [imageBroken, setImageBroken] = useState(false);
 
+  async function detectCategoryAuto(productName: string, productDesc = "") {
+    const clean = productName.trim();
+    if (clean.length < 4) return;
+    if (lastDetectedNameRef.current === clean.toLowerCase()) return;
+
+    lastDetectedNameRef.current = clean.toLowerCase();
+    setDetectingCategory(true);
+    try {
+      const res = await fetch("/api/ai/detect-category", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          name: clean,
+          description: productDesc.trim(),
+        }),
+      });
+      const data = await res.json().catch(() => null);
+      const detected = data?.category || data?.kategori || data?.result;
+      if (detected && !categoryManualRef.current) {
+        setFormCategory(String(detected).trim());
+      }
+    } catch {
+      // Abaikan error jaringan agar tidak mengganggu input manual
+    } finally {
+      setDetectingCategory(false);
+    }
+  }
+
+  useEffect(() => {
+    if (editorMode !== "create") return;
+    const clean = formName.trim();
+    if (clean.length < 4 || categoryManualRef.current) return;
+
+    const timer = setTimeout(() => {
+      void detectCategoryAuto(clean, formDescription);
+    }, 700);
+
+    return () => clearTimeout(timer);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [formName, editorMode]);
+
   function populateFormFromProduct(p: StudioProduct) {
+    categoryManualRef.current = false;
+    lastDetectedNameRef.current = p.name.trim().toLowerCase();
     setEditorMode("edit");
     setSelectedId(String(p.id));
     setProductQuery(p.name);
@@ -441,6 +486,8 @@ export default function AiStudioPage() {
   }
 
   function startNewProductInline() {
+    categoryManualRef.current = false;
+    lastDetectedNameRef.current = "";
     setEditorMode("create");
     setSelectedId("");
     setProductQuery("");
@@ -532,7 +579,12 @@ export default function AiStudioPage() {
       const data = await res.json();
       if (data?.ok) {
         if (data.marketplace) setFormMarketplace(data.marketplace);
-        if (data.name && !formName.trim()) setFormName(data.name);
+        if (data.name && !formName.trim()) {
+          setFormName(data.name);
+          if (!categoryManualRef.current) {
+            void detectCategoryAuto(data.name, data.description || "");
+          }
+        }
         if (data.imageUrl && !formImageUrl.trim()) {
           setFormImageUrl(data.imageUrl);
           setImageBroken(false);
@@ -604,7 +656,7 @@ export default function AiStudioPage() {
           },
         ])
         .select(
-          "id, name, category, marketplace, description, image_url, price, affiliate_url"
+          "id, name, category, marketplace, description, image_url, price, affiliate_url, ai_hook, ai_description, ai_caption, ai_updated_at"
         )
         .single();
 
@@ -717,7 +769,6 @@ export default function AiStudioPage() {
           visualPrompt: json.visualPrompt || "",
         });
 
-        // AUTO-SAVE hasil racikan Gemini ke Supabase
         if (editorMode === "edit" && selectedId) {
           const targetId = Number(selectedId);
           const nowIso = new Date().toISOString();
@@ -761,7 +812,6 @@ export default function AiStudioPage() {
             "✨ Berhasil diracik Gemini! Klik 'Simpan Produk Baru' untuk menyimpan ke katalog."
           );
         }
-        setStudioNotice("✨ Deskripsi & copywriting promosi berhasil diracik Gemini AI!");
       }
     } catch {
       setStudioError("Koneksi terputus saat menghubungi Gemini AI.");
@@ -799,7 +849,7 @@ export default function AiStudioPage() {
       numericPrice > 0 ? `Harga sekitar Rp ${numericPrice.toLocaleString("id-ID")}` : null,
       customNote.trim() ? stripDecorators(customNote) : null,
       "Ada voucher promo di akunmu, segera klik dan dapatkan promonya!",
-`Link resmi ${stripDecorators(formMarketplace || "Shopee")}: ${activeLink}`,
+      `Link resmi ${stripDecorators(formMarketplace || "Shopee")}: ${activeLink}`,
       disclosure ? "Tautan afiliasi" : null,
     ]
       .filter((line): line is string => Boolean(line))
@@ -817,7 +867,8 @@ export default function AiStudioPage() {
       `https://www.youtube.com/results?search_query=${encodeURIComponent(
         `${formName || "produk"} review demo`
       )}`;
-      const trimSmart = (text: string, maxLen: number) => {
+
+    const trimSmart = (text: string, maxLen: number) => {
       const clean = text.replace(/\s+/g, " ").trim();
       if (clean.length <= maxLen) return clean;
       const cut = clean.slice(0, maxLen);
@@ -852,6 +903,7 @@ export default function AiStudioPage() {
       `[NASKAH VOICE-OVER (Bahasa Indonesia, ramah & natural)]`,
       `"${stripDecorators(hook)} Kenalin nih, ${pName}. ${descVo} Harganya cuma ${pPrice} di ${pStore}. Cek link-nya sekarang sebelum promonya habis!"`,
     ].join("\n");
+
     const videoFigurPrompt = [
       `Gunakan foto produk berfigur ini sebagai start frame (9:16) dan animasikan menjadi video iklan 10 detik yang hidup dan sinematik untuk "${pName}".`,
       `Pertahankan wajah, pakaian, dan detail asli produk tetap konsisten.`,
@@ -872,17 +924,17 @@ export default function AiStudioPage() {
     ].join("\n");
 
     return {
-  hook,
-  caption,
-  waStatusCopy,
-  videoPrompt,
-  videoFigurPrompt,
-  videoPolosPrompt,
-  activeImageUrl,
-  activeVideoLink,
-  fullPackage: `[HOOK]\n${hook}\n\n[CAPTION]\n${caption}\n\n[STATUS WA]\n${waStatusCopy}\n\n[PROMPT VIDEO GEMINI]\n${videoPrompt}`,
-  isAiPowered: Boolean(activeAi),
-};
+      hook,
+      caption,
+      waStatusCopy,
+      videoPrompt,
+      videoFigurPrompt,
+      videoPolosPrompt,
+      activeImageUrl,
+      activeVideoLink,
+      fullPackage: `[HOOK]\n${hook}\n\n[CAPTION]\n${caption}\n\n[STATUS WA]\n${waStatusCopy}\n\n[PROMPT VIDEO GEMINI]\n${videoPrompt}`,
+      isAiPowered: Boolean(activeAi),
+    };
   }, [
     aiResult,
     editorMode,
@@ -983,6 +1035,32 @@ export default function AiStudioPage() {
     }
   }
 
+  const multiSelectedProducts = useMemo(() => {
+    const idSet = new Set(multiSelectedIds);
+    return products.filter((p) => idSet.has(p.id));
+  }, [products, multiSelectedIds]);
+
+  const filteredMultiProducts = useMemo(() => {
+    const q = multiSearch.trim().toLowerCase();
+    if (!q) return products;
+    return products.filter(
+      (p) =>
+        p.name.toLowerCase().includes(q) ||
+        (p.category || "").toLowerCase().includes(q)
+    );
+  }, [products, multiSearch]);
+
+  const multiGeneratedText = useMemo(() => {
+    if (multiSelectedProducts.length === 0) return "";
+    return composeMultiProductCopy({
+      items: multiSelectedProducts,
+      headline: multiHeadline,
+      origin: shareBase,
+      source: channel,
+      disclosure,
+    });
+  }, [multiSelectedProducts, multiHeadline, shareBase, channel, disclosure]);
+
   async function executeSingleShare() {
     switch (singleShareAction) {
       case "wa-status":
@@ -1033,9 +1111,10 @@ export default function AiStudioPage() {
         break;
       case "native":
         if (navigator.share) {
-          const imgUrl = (typeof formImageUrl === "string" && formImageUrl.trim())
-            ? formImageUrl.trim()
-            : (multiSelectedProducts?.[0]?.image_url || "");
+          const imgUrl =
+            typeof formImageUrl === "string" && formImageUrl.trim()
+              ? formImageUrl.trim()
+              : multiSelectedProducts?.[0]?.image_url || "";
           let sharePayload: ShareData = {
             title: formName || "Produk Pilihan",
             text: generated.waStatusCopy,
@@ -1056,7 +1135,7 @@ export default function AiStudioPage() {
                 }
               }
             } catch {
-              // Fallback otomatis ke teks saja jika CORS / jaringan menolak fetch gambar
+              // Fallback otomatis ke teks saja jika CORS menolak
             }
           }
 
@@ -1067,32 +1146,6 @@ export default function AiStudioPage() {
         break;
     }
   }
-
-  const multiSelectedProducts = useMemo(() => {
-    const idSet = new Set(multiSelectedIds);
-    return products.filter((p) => idSet.has(p.id));
-  }, [products, multiSelectedIds]);
-
-  const filteredMultiProducts = useMemo(() => {
-    const q = multiSearch.trim().toLowerCase();
-    if (!q) return products;
-    return products.filter(
-      (p) =>
-        p.name.toLowerCase().includes(q) ||
-        (p.category || "").toLowerCase().includes(q)
-    );
-  }, [products, multiSearch]);
-
-  const multiGeneratedText = useMemo(() => {
-    if (multiSelectedProducts.length === 0) return "";
-    return composeMultiProductCopy({
-      items: multiSelectedProducts,
-      headline: multiHeadline,
-      origin: shareBase,
-      source: channel,
-      disclosure,
-    });
-  }, [multiSelectedProducts, multiHeadline, shareBase, channel, disclosure]);
 
   async function executeMultiShare() {
     if (!multiGeneratedText) return;
@@ -1132,7 +1185,6 @@ export default function AiStudioPage() {
       <div className="min-h-screen bg-[#05070f] text-slate-100">
         <ControlNav />
         <main className="mx-auto max-w-5xl space-y-6 px-4 py-7 sm:px-6">
-          {/* HEADER MINIMALIS & PROFESIONAL */}
           <div className="flex flex-col justify-between gap-4 border-b border-slate-800/80 pb-5 sm:flex-row sm:items-center">
             <div>
               <h1 className="text-2xl font-bold tracking-tight text-white">
@@ -1296,7 +1348,6 @@ export default function AiStudioPage() {
             </section>
           ) : (
             <>
-              {/* KARTU 1: EDITOR PRODUK TERPADU (TAMBAH BARU & EDIT JADI SATU) */}
               <section className={cardClass}>
                 <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
                   <div className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-950 p-1">
@@ -1355,7 +1406,6 @@ export default function AiStudioPage() {
                   </div>
                 </div>
 
-                {/* PEMILIH PRODUK JIKA MODE EDIT */}
                 {editorMode === "edit" && products.length > 0 && (
                   <div className="relative">
                     <label className={labelClass}>Pilih Produk yang Diedit / Dipromosikan</label>
@@ -1412,7 +1462,6 @@ export default function AiStudioPage() {
                   </div>
                 )}
 
-                {/* FORM RINGKAS DATA PRODUK */}
                 <div className="grid gap-4 sm:grid-cols-12">
                   <div className="space-y-1.5 sm:col-span-7">
                     <div className="flex items-center justify-between">
@@ -1493,11 +1542,25 @@ export default function AiStudioPage() {
                   </div>
 
                   <div className="space-y-1.5 sm:col-span-4">
-                    <label className={labelClass}>Kategori</label>
+                    <div className="flex items-center justify-between">
+                      <label className={labelClass}>Kategori</label>
+                      {detectingCategory ? (
+                        <span className="text-[10px] font-medium text-amber-300">
+                          ⏳ mendeteksi...
+                        </span>
+                      ) : (
+                        <span className="text-[10px] text-emerald-400/80">
+                          ✨ otomatis
+                        </span>
+                      )}
+                    </div>
                     <input
                       type="text"
                       value={formCategory}
-                      onChange={(e) => setFormCategory(e.target.value)}
+                      onChange={(e) => {
+                        categoryManualRef.current = true;
+                        setFormCategory(e.target.value);
+                      }}
                       placeholder="Elektronik / Dapur / Fashion"
                       className={fieldClass}
                     />
@@ -1538,7 +1601,6 @@ export default function AiStudioPage() {
                 </div>
               </section>
 
-              {/* KARTU 2: PROMOSI & SEBAR 1-KLIK */}
               <section className={cardClass}>
                 <div className="grid gap-4 sm:grid-cols-2">
                   <div className="space-y-1.5">
@@ -1646,6 +1708,7 @@ export default function AiStudioPage() {
                     </pre>
                   </div>
                 </div>
+
                 <div className="space-y-2.5 rounded-2xl border border-indigo-500/30 bg-indigo-950/25 p-3.5">
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="inline-flex flex-wrap items-center gap-1 rounded-xl border border-indigo-500/20 bg-slate-950/80 p-1">
@@ -1711,7 +1774,6 @@ export default function AiStudioPage() {
                 </div>
               </section>
 
-              {/* KARTU 3: MEDIA FOTO & VIDEO SHOPEE */}
               <section className={cardClass}>
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <div className="inline-flex items-center gap-1 rounded-xl border border-slate-800 bg-slate-950 p-1">
@@ -1917,7 +1979,7 @@ export default function AiStudioPage() {
               </section>
             </>
           )}
-      </main>
+        </main>
       </div>
     </AuthGuard>
   );

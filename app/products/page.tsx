@@ -591,18 +591,30 @@ const text = p.ai_caption?.trim()
                   <span>Pilih Semua yang Tampil ({visible.length} produk)</span>
                 </button>
                 {selectedIds.length > 0 && (
-                  <div className="flex items-center gap-2">
-                    <span className="font-bold text-emerald-300">
-                      {selectedIds.length} produk dipilih
-                    </span>
-                    <button
-                      type="button"
-                      onClick={() => setSelectedIds([])}
-                      className="rounded-lg border border-slate-700 px-2 py-1 text-[11px] text-slate-300 hover:bg-slate-800"
-                    >
-                      Batal
-                    </button>
-                  </div>
+                  <div className="flex flex-wrap items-center gap-2">
+  <Link
+    href="/products/bulk"
+    className="rounded-xl border border-indigo-500/40 bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-500"
+  >
+    ⚡ Bulk Import (10 Link)
+  </Link>
+
+  <button
+    type="button"
+    disabled={checkingLinks}
+    onClick={() => void handleCheckAllLinks()}
+    className="rounded-xl border border-emerald-500/40 bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-500 disabled:opacity-50"
+  >
+    {checkingLinks ? "⏳ Mengecek Link..." : "🔍 Cek Link Aktif"}
+  </button>
+
+  <Link
+    href="/products/new"
+    className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-sm transition hover:from-amber-300 hover:to-amber-400"
+  >
+    + Tambah 1 Produk
+  </Link>
+</div>
                 )}
               </div>
 

@@ -21,6 +21,10 @@ function directAffiliateLink(product: Product): string {
   return (product.affiliate_url || "").trim();
 }
 
+function getClickCount(product: Product): number {
+  return Number((product as Product & { click_count?: number }).click_count || 0);
+}
+
 function buildPromoCaption(product: Product, link: string): string {
   const lines = [`🔥 Rekomendasi: ${product.name}`];
   if (product.category?.trim()) {
@@ -161,6 +165,8 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
             const directUrl = directAffiliateLink(product);
             const trackUrl = `https://kau-affiliate-center.vercel.app/go/${product.id}`;
             const img = safeImage(product.image_url);
+            const clicks = getClickCount(product);
+            const isPopular = clicks >= 5;
             const isLinkCopied =
               copiedState?.id === product.id && copiedState.type === "link";
             const isCaptionCopied =
@@ -190,9 +196,16 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
                       <h3 className="text-lg font-semibold leading-snug">
                         {product.name}
                       </h3>
-                      <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400 shrink-0">
-                        {product.status || "active"}
-                      </span>
+                      <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
+                        {isPopular && (
+                          <span className="inline-flex items-center rounded-full bg-gradient-to-r from-orange-500 to-rose-500 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
+                            🔥 Populer
+                          </span>
+                        )}
+                        <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">
+                          {product.status || "active"}
+                        </span>
+                      </div>
                     </div>
 
                     <p className="text-slate-400 text-xs mt-1">
@@ -257,6 +270,3 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
     </section>
   );
 }
-
-
-

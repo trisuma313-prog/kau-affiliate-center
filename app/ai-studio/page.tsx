@@ -1357,10 +1357,11 @@ export default function AiStudioPage() {
                   </button>
                   <button
                     type="button"
+                    disabled={multiSelectedIds.length === 0}
                     onClick={() => setMultiSelectedIds([])}
-                    className={copyBtn}
+                    className="rounded-lg border border-rose-400/50 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-40"
                   >
-                    Kosongkan
+                    {`\u2715 Uncheck Semua (${multiSelectedIds.length})`}
                   </button>
                 </div>
               </div>
@@ -1402,6 +1403,46 @@ export default function AiStudioPage() {
                   className={fieldClass}
                 />
               </div>
+
+              {multiSelectedProducts.length > 0 && (
+                <div className="space-y-2 rounded-2xl border border-emerald-400/35 bg-emerald-500/10 p-3">
+                  <div className="flex flex-wrap items-center justify-between gap-2">
+                    <span className="text-xs font-bold text-emerald-300">
+                      {`Terpilih (${multiSelectedProducts.length}) \u2014 klik \u2715 untuk uncheck 1-per-1:`}
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setMultiSelectedIds([])}
+                      className="rounded-lg border border-rose-400/50 bg-rose-500/15 px-2.5 py-1 text-[11px] font-semibold text-rose-200 transition hover:bg-rose-500/25"
+                    >
+                      {`\u2715 Uncheck Semua (${multiSelectedIds.length})`}
+                    </button>
+                  </div>
+                  <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
+                    {multiSelectedProducts.slice(0, 16).map((item) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() =>
+                          setMultiSelectedIds((prev) =>
+                            prev.filter((id) => id !== item.id)
+                          )
+                        }
+                        title={`Uncheck ${item.name}`}
+                        className="inline-flex max-w-[200px] items-center gap-1 rounded-lg border border-white/15 bg-slate-950/80 px-2 py-1 text-[11px] font-medium text-slate-100 transition hover:border-rose-400/60 hover:bg-rose-500/15 hover:text-rose-200"
+                      >
+                        <span className="truncate">{item.name}</span>
+                        <span className="shrink-0 font-bold text-rose-300">{"\u2715"}</span>
+                      </button>
+                    ))}
+                    {multiSelectedProducts.length > 16 && (
+                      <span className="rounded-lg bg-white/10 px-2 py-1 text-[11px] text-slate-300">
+                        {`+${multiSelectedProducts.length - 16} lainnya`}
+                      </span>
+                    )}
+                  </div>
+                </div>
+              )}
 
               <div className="grid max-h-72 gap-2 overflow-y-auto pr-1 sm:grid-cols-2">
                 {filteredMultiProducts.map((item) => {

@@ -151,6 +151,7 @@ export default function ProductsPage() {
   const [source, setSource] = useState("wa");
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
+  const [showSelectedPanel, setShowSelectedPanel] = useState(false);
   const [checkingLinks, setCheckingLinks] = useState(false);
   const [linkStatuses, setLinkStatuses] = useState<
     Record<
@@ -789,7 +790,12 @@ export default function ProductsPage() {
                     }
                     className="h-4 w-4 rounded border-slate-600 accent-amber-400"
                   />
-                  <span>Pilih Semua yang Tampil ({visible.length} produk)</span>
+                  <span>
+                    {visible.length > 0 &&
+                    visible.every((p) => selectedIds.includes(p.id))
+                      ? `Uncheck Yang Tampil (${visible.length})`
+                      : `Pilih Semua yang Tampil (${visible.length} produk)`}
+                  </span>
                 </button>
 
                 <div className="flex flex-wrap items-center gap-2">
@@ -806,10 +812,13 @@ export default function ProductsPage() {
                   {selectedIds.length > 0 && (
                     <button
                       type="button"
-                      onClick={() => setSelectedIds([])}
-                      className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 font-semibold text-slate-200 transition hover:bg-slate-700"
+                      onClick={() => {
+                        setSelectedIds([]);
+                        setShowSelectedPanel(false);
+                      }}
+                      className="rounded-lg border border-rose-400/50 bg-rose-500/15 px-3 py-1.5 font-semibold text-rose-200 transition hover:bg-rose-500/25"
                     >
-                      {`Kosongkan (${selectedIds.length})`}
+                      {`\u2715 Uncheck Semua (${selectedIds.length})`}
                     </button>
                   )}
                 </div>
@@ -1017,13 +1026,53 @@ export default function ProductsPage() {
 
         {selectedIds.length > 0 && (
           <div className="fixed bottom-4 left-1/2 z-40 w-[94%] max-w-3xl -translate-x-1/2 rounded-2xl border border-amber-400/50 bg-slate-950/95 p-3.5 shadow-2xl shadow-black/80 backdrop-blur">
+            {showSelectedPanel && (
+              <div className="mb-3 space-y-2 border-b border-white/10 pb-3">
+                <div className="flex items-center justify-between gap-2 text-[11px]">
+                  <span className="font-semibold text-amber-200">
+                    {"Klik \u2715 pada produk untuk uncheck 1-per-1:"}
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => setShowSelectedPanel(false)}
+                    className="font-semibold text-slate-400 hover:text-white"
+                  >
+                    Tutup daftar
+                  </button>
+                </div>
+                <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
+                  {selectedProducts.slice(0, 16).map((item) => (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        const next = selectedIds.filter((id) => id !== item.id);
+                        setSelectedIds(next);
+                        if (next.length === 0) setShowSelectedPanel(false);
+                      }}
+                      title={`Uncheck ${item.name}`}
+                      className="inline-flex max-w-[210px] items-center gap-1 rounded-lg border border-white/15 bg-slate-900 px-2 py-1 text-[11px] font-medium text-slate-100 transition hover:border-rose-400/60 hover:bg-rose-500/15 hover:text-rose-200"
+                    >
+                      <span className="truncate">{item.name}</span>
+                      <span className="shrink-0 font-bold text-rose-300">{"\u2715"}</span>
+                    </button>
+                  ))}
+                  {selectedProducts.length > 16 && (
+                    <span className="rounded-lg bg-white/10 px-2 py-1 text-[11px] text-slate-300">
+                      {`+${selectedProducts.length - 16} lainnya`}
+                    </span>
+                  )}
+                </div>
+              </div>
+            )}
+
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs">
                 <p className="font-bold text-amber-300">
                   {`\u2705 ${selectedIds.length} Produk Dipilih`}
                 </p>
                 <p className="text-[11px] text-slate-400">
-                  Kirim terpisah 1-per-1 agar tidak terpotong batas 700 karakter WA
+                  Kirim 1-per-1 agar tidak terpotong batas 700 karakter WA
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
@@ -1032,7 +1081,7 @@ export default function ProductsPage() {
                   onClick={() => openQueue(selectedProducts)}
                   className="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400"
                 >
-                  {`\u{1F680} Antre Status WA 1-per-1 (${selectedIds.length})`}
+                  {`\u{1F680} Antre Status WA (${selectedIds.length})`}
                 </button>
                 <button
                   type="button"
@@ -1047,6 +1096,23 @@ export default function ProductsPage() {
                   className="rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-500/25"
                 >
                   {"\u{1F517} Link Saja"}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowSelectedPanel((v) => !v)}
+                  className="rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10"
+                >
+                  {showSelectedPanel ? "Tutup \u25BC" : `Atur (${selectedIds.length}) \u25B2`}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setSelectedIds([]);
+                    setShowSelectedPanel(false);
+                  }}
+                  className="rounded-xl border border-rose-400/50 bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-200 hover:bg-rose-500/25"
+                >
+                  {"\u2715 Uncheck Semua"}
                 </button>
               </div>
             </div>

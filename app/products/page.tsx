@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { MobileSelect } from "@/src/components/MobileSelect";
 import { useCallback, useEffect, useMemo, useState } from "react";
@@ -7,7 +7,22 @@ import { supabase } from "../../src/lib/supabase";
 import AuthGuard from "../../src/components/AuthGuard";
 import ControlNav from "../../src/components/ControlNav";
 import OnboardingChecklist from "@/src/components/OnboardingChecklist";
-
+import {
+  useShareTracker,
+  type ShareChannel,
+  type ShareFilterMode,
+} from "@/src/lib/share-tracker";
+import {
+  ShareStatusBadge,
+  UnsharedNoticeBanner,
+} from "@/src/components/UnsharedNoticeBanner";
+import WaStatusQueueModal, {
+  type WaQueueSourceItem,
+} from "@/src/components/WaStatusQueueModal";
+import {
+  buildSingleProductWaStatus,
+  WA_STATUS_HARD_LIMIT,
+} from "@/src/lib/wa-status";
 
 type Product = {
   id: number;
@@ -56,6 +71,34 @@ const DEMAND_ORDER: Record<string, number> = { high: 3, medium: 2, low: 1 };
 const fieldClass =
   "w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition focus:border-amber-400/60 focus:outline-none";
 
+function sourceToChannel(src: string): ShareChannel {
+  switch (src) {
+    case "tiktok":
+      return "tiktok";
+    case "ig":
+      return "ig";
+    case "fb":
+      return "fb";
+    case "tg":
+      return "tg";
+    case "wa":
+    default:
+      return "wa_status";
+  }
+}
+
+function toQueueItem(p: Product): WaQueueSourceItem {
+  return {
+    id: p.id,
+    name: p.name,
+    description: p.ai_description?.trim() || p.description || null,
+    affiliate_url: p.affiliate_url,
+    image_url: p.image_url,
+    marketplace: p.marketplace,
+    price: p.price ?? null,
+  };
+}
+
 function imageSrc(url?: string | null): string | null {
   if (!url) return null;
   const t = url.trim();
@@ -76,7 +119,7 @@ function Thumb({ url, name }: { url: string | null; name: string }) {
   if (!src || broken) {
     return (
       <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-2xl border border-slate-800 bg-slate-900 text-2xl opacity-70">
-        🛍️
+        {"\u{1F6CD}\uFE0F"}
       </div>
     );
   }
@@ -98,63 +141,97 @@ export default function ProductsPage() {
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
   const [hasTelegramConnected, setHasTelegramConnected] = useState(false);
+  const [shareScopeKey, setShareScopeKey] = useState<string>("default");
 
   const [search, setSearch] = useState("");
   const [marketplaceFilter, setMarketplaceFilter] = useState("all");
   const [demandFilter, setDemandFilter] = useState("all");
+  const [shareFilter, setShareFilter] = useState<ShareFilterMode>("all");
   const [sort, setSort] = useState("newest");
   const [source, setSource] = useState("wa");
   const [deletingId, setDeletingId] = useState<number | null>(null);
   const [selectedIds, setSelectedIds] = useState<number[]>([]);
   const [checkingLinks, setCheckingLinks] = useState(false);
-const [linkStatuses, setLinkStatuses] = useState<
-  Record<number, { status: "ok" | "broken" | "restricted" | "timeout"; message: string }>
->({});
+  const [linkStatuses, setLinkStatuses] = useState<
+    Record<
+      number,
+      { status: "ok" | "broken" | "restricted" | "timeout"; message: string }
+    >
+  >({});
+  const [queueSession, setQueueSession] = useState<{
+    sessionId: number;
+    items: WaQueueSourceItem[];
+  } | null>(null);
 
-async function handleCheckAllLinks() {
-  const validProducts = products.filter((p) => p.affiliate_url?.trim());
-  if (validProducts.length === 0) {
-    flash("Belum ada produk dengan link affiliate untuk dicek.");
-    return;
+  const {
+    shareMap,
+    isHydrated,
+    getRecord,
+    markShared,
+    markManyShared,
+    unmarkShared,
+    resetAll,
+  } = useShareTracker(shareScopeKey);
+
+  function flash(msg: string) {
+    setNotice(msg);
+    setTimeout(() => setNotice(null), 2800);
   }
-  setCheckingLinks(true);
-  const nextMap: Record<
-    number,
-    { status: "ok" | "broken" | "restricted" | "timeout"; message: string }
-  > = {};
 
-  // Kirim per batch 10 link agar ringan & cepat di Vercel
-  for (let i = 0; i < validProducts.length; i += 10) {
-    const batch = validProducts.slice(i, i + 10).map((p) => ({
-      id: p.id,
-      url: p.affiliate_url || "",
+  function openQueue(list: Product[]) {
+    const queueable = list.map((item) => toQueueItem(item));
+    if (queueable.length === 0) return;
+    setQueueSession((prev) => ({
+      sessionId: (prev?.sessionId ?? 0) + 1,
+      items: queueable,
     }));
-    try {
-      const res = await fetch("/api/check-links", {
-        method: "POST",
-        headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ links: batch }),
-      });
-      const data = await res.json();
-      if (data?.ok && Array.isArray(data.results)) {
-        for (const r of data.results) {
-          nextMap[r.id] = { status: r.status, message: r.message };
-        }
-      }
-    } catch {
-      // lanjut ke batch berikutnya
-    }
   }
 
-  setLinkStatuses(nextMap);
-  setCheckingLinks(false);
-  const brokenCount = Object.values(nextMap).filter((s) => s.status === "broken").length;
-  flash(
-    brokenCount > 0
-      ? `Selesai cek! Ditemukan ${brokenCount} link bermasalah/404.`
-      : "Selesai cek! Tidak ada link 404 yang ditemukan."
-  );
-}
+  async function handleCheckAllLinks() {
+    const validProducts = products.filter((p) => p.affiliate_url?.trim());
+    if (validProducts.length === 0) {
+      flash("Belum ada produk dengan link affiliate untuk dicek.");
+      return;
+    }
+    setCheckingLinks(true);
+    const nextMap: Record<
+      number,
+      { status: "ok" | "broken" | "restricted" | "timeout"; message: string }
+    > = {};
+
+    for (let i = 0; i < validProducts.length; i += 10) {
+      const batch = validProducts.slice(i, i + 10).map((p) => ({
+        id: p.id,
+        url: p.affiliate_url || "",
+      }));
+      try {
+        const res = await fetch("/api/check-links", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ links: batch }),
+        });
+        const data = await res.json();
+        if (data?.ok && Array.isArray(data.results)) {
+          for (const r of data.results) {
+            nextMap[r.id] = { status: r.status, message: r.message };
+          }
+        }
+      } catch {
+        // lanjut ke batch berikutnya
+      }
+    }
+
+    setLinkStatuses(nextMap);
+    setCheckingLinks(false);
+    const brokenCount = Object.values(nextMap).filter(
+      (s) => s.status === "broken"
+    ).length;
+    flash(
+      brokenCount > 0
+        ? `Selesai cek! Ditemukan ${brokenCount} link bermasalah/404.`
+        : "Selesai cek! Tidak ada link 404 yang ditemukan."
+    );
+  }
 
   const load = useCallback(async () => {
     setLoading(true);
@@ -179,12 +256,13 @@ async function handleCheckAllLinks() {
     load();
   }, [load]);
 
-  // Cek apakah Telegram Chat ID user sudah terhubung untuk OnboardingChecklist
+  // Ambil user_id untuk isolasi tracker share & cek koneksi Telegram
   useEffect(() => {
     let mounted = true;
     supabase.auth.getUser().then(async ({ data }) => {
       const uid = data.user?.id;
       if (!uid || !mounted) return;
+      setShareScopeKey(uid);
       const { data: settings } = await supabase
         .from("user_settings")
         .select("telegram_chat_id")
@@ -230,11 +308,6 @@ async function handleCheckAllLinks() {
     };
   }, [load]);
 
-  function flash(msg: string) {
-    setNotice(msg);
-    setTimeout(() => setNotice(null), 2600);
-  }
-
   function toggleSelectProduct(id: number) {
     setSelectedIds((prev) =>
       prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id]
@@ -263,27 +336,47 @@ async function handleCheckAllLinks() {
     const srcParam = encodeURIComponent(source || "wa");
 
     const lines = chosen.map((p, idx) => {
-      const trackedUrl = `${origin}/go/${p.id}?src=${srcParam}`;
+      const direct = (p.affiliate_url || "").trim();
+      const targetUrl =
+        mode === "package" && source === "wa" && direct
+          ? direct
+          : `${origin}/go/${p.id}?src=${srcParam}`;
       if (mode === "links") {
-        return `${idx + 1}. ${p.name}\n${trackedUrl}`;
+        return `${idx + 1}. ${p.name}\n${targetUrl}`;
       }
       const desc = p.description?.trim() ? `\n   ${p.description.trim()}` : "";
-      return `${idx + 1}. *${p.name}* (${p.marketplace || "Shopee"})${desc}\n   👉 ${trackedUrl}`;
+      return `${idx + 1}. *${p.name}* (${p.marketplace || "Shopee"})${desc}\n   \u{1F449} ${targetUrl}`;
     });
 
     const header =
       mode === "package"
-        ? `🔥 *Rekomendasi Produk Pilihan Hari Ini (${chosen.length} Item):*\n\n`
+        ? `\u{1F525} *Rekomendasi Produk Pilihan Hari Ini (${chosen.length} Item):*\n\n`
         : "";
     const finalText = header + lines.join("\n\n");
+    const chosenIds = chosen.map((p) => p.id);
+    const channel = sourceToChannel(source);
 
     try {
       await navigator.clipboard.writeText(finalText);
-      flash(
-        `${chosen.length} produk terpilih berhasil disalin! Tinggal tempel ke WhatsApp / Sosmed.`
-      );
+      markManyShared(chosenIds, channel);
+      if (
+        mode === "package" &&
+        source === "wa" &&
+        finalText.length > WA_STATUS_HARD_LIMIT
+      ) {
+        flash(
+          `Teks gabungan ${finalText.length} karakter (>${WA_STATUS_HARD_LIMIT} batas Status WA). Pakai "Antre Status WA 1-per-1" agar tidak terpotong!`
+        );
+      } else {
+        flash(
+          `${chosen.length} produk terpilih berhasil disalin & ditandai Sudah Di-share.`
+        );
+      }
     } catch {
-      window.prompt("Salin daftar produk terpilih:", finalText);
+      const fallback = window.prompt("Salin daftar produk terpilih:", finalText);
+      if (fallback !== null) {
+        markManyShared(chosenIds, channel);
+      }
     }
   }
 
@@ -299,11 +392,16 @@ async function handleCheckAllLinks() {
         : "https://kau-affiliate-center.vercel.app";
     const srcParam = encodeURIComponent(source || "wa");
     const trackedUrl = `${origin}/go/${p.id}?src=${srcParam}`;
+    const channel = sourceToChannel(source);
     try {
       await navigator.clipboard.writeText(trackedUrl);
-      flash(`Link Pantau + Gambar "${p.name}" tersalin! Klik pembeli otomatis terhitung.`);
+      markShared(p.id, channel);
+      flash(
+        `Link Pantau + Gambar "${p.name}" tersalin & ditandai Sudah Di-share!`
+      );
     } catch {
-      window.prompt("Salin link pantau ini:", trackedUrl);
+      const fallback = window.prompt("Salin link pantau ini:", trackedUrl);
+      if (fallback !== null) markShared(p.id, channel);
     }
   }
 
@@ -313,11 +411,16 @@ async function handleCheckAllLinks() {
       flash("Link affiliate belum diisi. Klik Edit untuk menambahkannya.");
       return;
     }
+    const channel = sourceToChannel(source);
     try {
       await navigator.clipboard.writeText(link);
-      flash(`Link langsung ${p.marketplace || "Shopee"} tersalin.`);
+      markShared(p.id, channel);
+      flash(
+        `Link langsung ${p.marketplace || "Shopee"} tersalin & ditandai Sudah Di-share.`
+      );
     } catch {
-      window.prompt("Salin link ini:", link);
+      const fallback = window.prompt("Salin link ini:", link);
+      if (fallback !== null) markShared(p.id, channel);
     }
   }
 
@@ -332,19 +435,46 @@ async function handleCheckAllLinks() {
         ? window.location.origin
         : "https://kau-affiliate-center.vercel.app";
     const trackedUrl = `${origin}/go/${p.id}?src=${encodeURIComponent(source || "wa")}`;
+    const channel = sourceToChannel(source);
 
-   const hookText =
-  p.ai_hook?.trim() ||
-  `Rekomendasi ${p.marketplace || "Shopee"}: ${p.name}`;
-const text = p.ai_caption?.trim()
-  ? `${hookText}\n\n${p.ai_caption.trim()}\n\nLihat foto & harga promonya:\n${trackedUrl}`
-  : `${hookText}\n${(p.ai_description || p.description || "").trim()}\n\nLihat foto & harga promonya:\n${trackedUrl}`;
+    const descRaw = (
+      p.ai_caption?.trim() ||
+      p.ai_description?.trim() ||
+      p.description?.trim() ||
+      ""
+    );
+
+    const text =
+      source === "wa"
+        ? buildSingleProductWaStatus({
+            id: String(p.id),
+            title: p.ai_hook?.trim() || p.name,
+            price:
+              p.price && p.price > 0
+                ? "Rp" + new Intl.NumberFormat("id-ID").format(p.price)
+                : undefined,
+            shortDesc: descRaw || undefined,
+            goUrl: link,
+            marketplaceLabel: p.marketplace?.trim()
+              ? `${p.marketplace.trim()} (Resmi)`
+              : "Shopee (Resmi)",
+          }).text
+        : `${
+            p.ai_hook?.trim() ||
+            `Rekomendasi ${p.marketplace || "Shopee"}: ${p.name}`
+          }\n\n${descRaw}\n\nLihat foto & harga promonya:\n${trackedUrl}`;
 
     try {
       await navigator.clipboard.writeText(text);
-      flash(`Paket WA/Sosmed "${p.name}" berhasil disalin!`);
+      markShared(p.id, channel);
+      flash(
+        source === "wa"
+          ? `Status WA "${p.name}" tersalin (${text.length}/${WA_STATUS_HARD_LIMIT} karakter) & ditandai Sudah Di-share!`
+          : `Paket WA/Sosmed "${p.name}" berhasil disalin & ditandai Sudah Di-share!`
+      );
     } catch {
-      window.prompt("Salin paket promosi ini:", text);
+      const fallback = window.prompt("Salin paket promosi ini:", text);
+      if (fallback !== null) markShared(p.id, channel);
     }
   }
 
@@ -371,7 +501,12 @@ const text = p.ai_caption?.trim()
   }
 
   const availableMarketplaces = useMemo(() => {
-    const set = new Set<string>(["Shopee", "Tokopedia", "TikTok Shop", "Lazada"]);
+    const set = new Set<string>([
+      "Shopee",
+      "Tokopedia",
+      "TikTok Shop",
+      "Lazada",
+    ]);
     products.forEach((p) => {
       if (p.marketplace?.trim()) set.add(p.marketplace.trim());
     });
@@ -396,7 +531,16 @@ const text = p.ai_caption?.trim()
       ) {
         return false;
       }
-      if (demandFilter !== "all" && p.demand_level !== demandFilter) return false;
+      if (demandFilter !== "all" && p.demand_level !== demandFilter) {
+        return false;
+      }
+      const isItemShared = Boolean(shareMap[String(p.id)]);
+      if (isHydrated && shareFilter === "unshared" && isItemShared) {
+        return false;
+      }
+      if (isHydrated && shareFilter === "shared" && !isItemShared) {
+        return false;
+      }
       if (!q) return true;
       return [p.name, p.category, p.marketplace, p.description]
         .filter(Boolean)
@@ -422,51 +566,75 @@ const text = p.ai_caption?.trim()
       }
     });
     return list;
-  }, [products, search, marketplaceFilter, demandFilter, sort]);
+  }, [
+    products,
+    search,
+    marketplaceFilter,
+    demandFilter,
+    shareFilter,
+    shareMap,
+    isHydrated,
+    sort,
+  ]);
+
+  const unsharedVisibleIds = useMemo(
+    () =>
+      isHydrated
+        ? visible.filter((p) => !shareMap[String(p.id)]).map((p) => p.id)
+        : [],
+    [visible, shareMap, isHydrated]
+  );
+
+  const selectedProducts = useMemo(
+    () => products.filter((p) => selectedIds.includes(p.id)),
+    [products, selectedIds]
+  );
 
   return (
     <AuthGuard>
       <div className="min-h-screen bg-[#05070f] text-slate-100">
         <ControlNav />
-        <main className="mx-auto max-w-5xl space-y-7 px-4 py-8 pb-24 sm:px-6">
-         <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800/80 pb-6">
-  <div className="space-y-2">
-    <span className="inline-flex items-center rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
-      Katalog Produk Multi-Marketplace
-    </span>
-    <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
-      Daftar Produk
-    </h1>
-    <p className="max-w-xl text-sm leading-relaxed text-slate-400">
-      Kelola produk Shopee, Tokopedia, maupun marketplace lain—centang beberapa produk sekaligus untuk menyalin paket link pantau siap tempel.
-    </p>
-  </div>
+        <main className="mx-auto max-w-5xl space-y-7 px-4 py-8 pb-36 sm:px-6">
+          <div className="flex flex-wrap items-end justify-between gap-4 border-b border-slate-800/80 pb-6">
+            <div className="space-y-2">
+              <span className="inline-flex items-center rounded-full border border-amber-500/20 bg-amber-500/10 px-3 py-1 text-xs font-medium text-amber-300">
+                Katalog Produk Multi-Marketplace
+              </span>
+              <h1 className="text-2xl font-bold tracking-tight text-white sm:text-3xl">
+                Daftar Produk
+              </h1>
+              <p className="max-w-xl text-sm leading-relaxed text-slate-400">
+                Kelola produk Shopee, Tokopedia, maupun marketplace lain — tandai status share otomatis dan kirim multi-select lewat Antrean Status WA 1-per-1 (aman {"\u2264"} {WA_STATUS_HARD_LIMIT} karakter).
+              </p>
+            </div>
 
- <div className="flex flex-wrap items-center gap-2">
-  <Link
-    href="/products/bulk"
-    className="rounded-xl border border-indigo-500/40 bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-500"
-  >
-    ⚡ Bulk Import (10 Link)
-  </Link>
+            <div className="flex flex-wrap items-center gap-2">
+              <Link
+                href="/products/bulk"
+                className="rounded-xl border border-indigo-500/40 bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-500"
+              >
+                {"\u26A1 Bulk Import (10 Link)"}
+              </Link>
 
-  <button
-    type="button"
-    disabled={checkingLinks}
-    onClick={() => void handleCheckAllLinks()}
-    className="rounded-xl border border-emerald-500/40 bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-500 disabled:opacity-50"
-  >
-    {checkingLinks ? "⏳ Mengecek Link..." : "🔍 Cek Link Aktif"}
-  </button>
+              <button
+                type="button"
+                disabled={checkingLinks}
+                onClick={() => void handleCheckAllLinks()}
+                className="rounded-xl border border-emerald-500/40 bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-500 disabled:opacity-50"
+              >
+                {checkingLinks
+                  ? "\u23F3 Mengecek Link..."
+                  : "\u{1F50D} Cek Link Aktif"}
+              </button>
 
-  <Link
-    href="/products/new"
-    className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-sm transition hover:from-amber-300 hover:to-amber-400"
-  >
-    + Tambah 1 Produk
-  </Link>
-</div>
-</div>
+              <Link
+                href="/products/new"
+                className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-sm transition hover:from-amber-300 hover:to-amber-400"
+              >
+                + Tambah 1 Produk
+              </Link>
+            </div>
+          </div>
 
           <OnboardingChecklist
             productCount={products.length}
@@ -474,11 +642,31 @@ const text = p.ai_caption?.trim()
             bioUrl="/bio"
           />
 
+          {/* Banner Notifikasi Produk yang Belum Di-share */}
+          <UnsharedNoticeBanner
+            products={products}
+            shareMap={shareMap}
+            isHydrated={isHydrated}
+            filterMode={shareFilter}
+            onFilterChange={setShareFilter}
+            onSelectUnsharedProduct={(prod) => openQueue([prod])}
+            onQueueUnshared={(list) => openQueue(list)}
+            onResetAll={resetAll}
+          />
+
           <div className="grid grid-cols-3 gap-3 sm:gap-4">
             {[
               { label: "Total Produk", value: stats.total, color: "text-white" },
-              { label: "Produk Aktif", value: stats.active, color: "text-emerald-400" },
-              { label: "Total Klik", value: stats.clicks, color: "text-amber-400" },
+              {
+                label: "Produk Aktif",
+                value: stats.active,
+                color: "text-emerald-400",
+              },
+              {
+                label: "Total Klik",
+                value: stats.clicks,
+                color: "text-amber-400",
+              },
             ].map((s) => (
               <div
                 key={s.label}
@@ -529,7 +717,7 @@ const text = p.ai_caption?.trim()
               options={[
                 { value: "newest", label: "Urutan: Terbaru" },
                 { value: "clicks", label: "Urutan: Klik Terbanyak" },
-                { value: "name", label: "Urutan: Nama A–Z" },
+                { value: "name", label: "Urutan: Nama A-Z" },
               ]}
             />
             <MobileSelect
@@ -549,7 +737,7 @@ const text = p.ai_caption?.trim()
             </div>
           )}
           {notice && (
-            <div className="break-all rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
+            <div className="break-words rounded-2xl border border-emerald-500/30 bg-emerald-500/10 px-4 py-3 text-sm text-emerald-300">
               {notice}
             </div>
           )}
@@ -563,13 +751,26 @@ const text = p.ai_caption?.trim()
               <p className="font-semibold text-white">
                 {products.length === 0
                   ? "Belum ada produk"
-                  : "Tidak ada produk yang cocok"}
+                  : shareFilter === "unshared"
+                    ? "Mantap! Semua link produk sudah di-share"
+                    : "Tidak ada produk yang cocok"}
               </p>
               <p className="mt-2 text-sm text-slate-400">
                 {products.length === 0
-                  ? "Klik + Tambah Produk untuk memulai."
-                  : "Coba kata kunci atau filter lain."}
+                  ? "Klik + Tambah 1 Produk untuk memulai."
+                  : shareFilter !== "all"
+                    ? "Ubah filter status share ke Semua untuk melihat seluruh katalog."
+                    : "Coba kata kunci atau filter lain."}
               </p>
+              {shareFilter !== "all" && (
+                <button
+                  type="button"
+                  onClick={() => setShareFilter("all")}
+                  className="mt-4 rounded-xl bg-slate-700 px-4 py-2 text-xs font-semibold text-white hover:bg-slate-600"
+                >
+                  Tampilkan Semua Produk
+                </button>
+              )}
             </div>
           ) : (
             <>
@@ -590,32 +791,28 @@ const text = p.ai_caption?.trim()
                   />
                   <span>Pilih Semua yang Tampil ({visible.length} produk)</span>
                 </button>
-                {selectedIds.length > 0 && (
-                  <div className="flex flex-wrap items-center gap-2">
-  <Link
-    href="/products/bulk"
-    className="rounded-xl border border-indigo-500/40 bg-indigo-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-indigo-500"
-  >
-    ⚡ Bulk Import (10 Link)
-  </Link>
 
-  <button
-    type="button"
-    disabled={checkingLinks}
-    onClick={() => void handleCheckAllLinks()}
-    className="rounded-xl border border-emerald-500/40 bg-emerald-600 px-4 py-2.5 text-xs font-bold text-white shadow-sm transition hover:bg-emerald-500 disabled:opacity-50"
-  >
-    {checkingLinks ? "⏳ Mengecek Link..." : "🔍 Cek Link Aktif"}
-  </button>
+                <div className="flex flex-wrap items-center gap-2">
+                  {unsharedVisibleIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedIds(unsharedVisibleIds)}
+                      className="rounded-lg border border-amber-400/40 bg-amber-500/10 px-3 py-1.5 font-semibold text-amber-200 transition hover:bg-amber-500/20"
+                    >
+                      {`Pilih Belum Di-share (${unsharedVisibleIds.length})`}
+                    </button>
+                  )}
 
-  <Link
-    href="/products/new"
-    className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-2.5 text-xs font-bold text-slate-950 shadow-sm transition hover:from-amber-300 hover:to-amber-400"
-  >
-    + Tambah 1 Produk
-  </Link>
-</div>
-                )}
+                  {selectedIds.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => setSelectedIds([])}
+                      className="rounded-lg border border-slate-700 bg-slate-800 px-3 py-1.5 font-semibold text-slate-200 transition hover:bg-slate-700"
+                    >
+                      {`Kosongkan (${selectedIds.length})`}
+                    </button>
+                  )}
+                </div>
               </div>
 
               <div className="space-y-3">
@@ -624,13 +821,17 @@ const text = p.ai_caption?.trim()
                   const active = (p.status ?? "active") === "active";
                   const noLink = !p.affiliate_url?.trim();
                   const isChecked = selectedIds.includes(p.id);
+                  const shareRecord = isHydrated ? getRecord(p.id) : null;
+
                   return (
                     <article
                       key={p.id}
                       className={`rounded-3xl border bg-gradient-to-b from-slate-900/70 to-slate-950/80 p-4 transition sm:p-5 ${
                         isChecked
-                          ? "border-amber-400/60 shadow-lg shadow-amber-500/10"
-                          : "border-slate-800/80 hover:border-amber-400/20"
+                          ? "border-emerald-400/60 shadow-lg shadow-emerald-500/10"
+                          : isHydrated && !shareRecord
+                            ? "border-amber-400/40 hover:border-amber-400/60"
+                            : "border-slate-800/80 hover:border-amber-400/20"
                       }`}
                     >
                       <div className="flex gap-3 sm:gap-4">
@@ -648,9 +849,19 @@ const text = p.ai_caption?.trim()
 
                         <div className="min-w-0 flex-1 space-y-2">
                           <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                            {isHydrated && (
+                              <ShareStatusBadge
+                                record={shareRecord}
+                                onToggle={() =>
+                                  shareRecord
+                                    ? unmarkShared(p.id)
+                                    : markShared(p.id, sourceToChannel(source))
+                                }
+                              />
+                            )}
                             {p.ai_hook && (
                               <span className="rounded-full border border-indigo-400/30 bg-indigo-500/15 px-2.5 py-1 font-medium text-indigo-300">
-                                ✨ AI Ready
+                                {"\u2728 AI Ready"}
                               </span>
                             )}
                             {p.category && (
@@ -664,22 +875,22 @@ const text = p.ai_caption?.trim()
                               </span>
                             )}
                             {linkStatuses[p.id] && (
-  <span
-    className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
-      linkStatuses[p.id].status === "ok"
-        ? "bg-emerald-500/20 text-emerald-300"
-        : linkStatuses[p.id].status === "broken"
-          ? "bg-rose-500/20 text-rose-300"
-          : "bg-amber-500/20 text-amber-300"
-    }`}
-  >
-    {linkStatuses[p.id].status === "ok"
-      ? "✅ Aktif"
-      : linkStatuses[p.id].status === "broken"
-        ? `⚠️ ${linkStatuses[p.id].message}`
-        : `ℹ️ ${linkStatuses[p.id].message}`}
-  </span>
-)}
+                              <span
+                                className={`rounded-full px-2.5 py-1 text-[10px] font-bold ${
+                                  linkStatuses[p.id].status === "ok"
+                                    ? "bg-emerald-500/20 text-emerald-300"
+                                    : linkStatuses[p.id].status === "broken"
+                                      ? "bg-rose-500/20 text-rose-300"
+                                      : "bg-amber-500/20 text-amber-300"
+                                }`}
+                              >
+                                {linkStatuses[p.id].status === "ok"
+                                  ? "\u2705 Aktif"
+                                  : linkStatuses[p.id].status === "broken"
+                                    ? `\u26A0\uFE0F ${linkStatuses[p.id].message}`
+                                    : `\u2139\uFE0F ${linkStatuses[p.id].message}`}
+                              </span>
+                            )}
                             {DEMAND_LABEL[demand] && (
                               <span
                                 className={`rounded-full border px-2.5 py-1 ${
@@ -719,30 +930,32 @@ const text = p.ai_caption?.trim()
                             if (rate > 0) {
                               const est =
                                 price > 0
-                                  ? ` (~Rp ${Math.round((price * rate) / 100).toLocaleString("id-ID")}/item)`
+                                  ? ` (~Rp ${Math.round(
+                                      (price * rate) / 100
+                                    ).toLocaleString("id-ID")}/item)`
                                   : "";
                               return (
                                 <p className="text-xs font-semibold text-amber-400">
-                                  💰 Komisi {rate}%{est}
+                                  {`\u{1F4B0} Komisi ${rate}%${est}`}
                                 </p>
                               );
                             }
                             if (p.commission_note) {
                               return (
                                 <p className="text-xs font-semibold text-amber-400">
-                                  💰 {p.commission_note}
+                                  {`\u{1F4B0} ${p.commission_note}`}
                                 </p>
                               );
                             }
                             return (
                               <p className="text-xs text-slate-500">
-                                ⚠️ Komisi % belum diisi (klik Edit)
+                                {"\u26A0\uFE0F Komisi % belum diisi (klik Edit)"}
                               </p>
                             );
                           })()}
                           {noLink && (
                             <p className="text-xs text-rose-300">
-                              ⚠️ Link affiliate belum diisi. Klik Edit untuk menambahkannya.
+                              {"\u26A0\uFE0F Link affiliate belum diisi. Klik Edit untuk menambahkannya."}
                             </p>
                           )}
                         </div>
@@ -751,31 +964,40 @@ const text = p.ai_caption?.trim()
                       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-800/70 pt-4">
                         <button
                           type="button"
-                          onClick={() => copyDirectLink(p)}
-                          className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-4 py-2 text-xs font-semibold text-slate-950 transition hover:from-amber-300 hover:to-amber-400"
+                          onClick={() => openQueue([p])}
+                          className="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
                         >
-                          Salin link ({p.marketplace || "Shopee"})
+                          {`\u{1F680} Status WA (\u2264${WA_STATUS_HARD_LIMIT})`}
                         </button>
-                        <Link
-                          href={`/products/edit/${p.id}`}
-                          className="rounded-xl border border-slate-700 bg-slate-950 px-4 py-2 text-xs font-medium text-slate-200 transition hover:border-amber-400/40 hover:bg-slate-900"
+                        <button
+                          type="button"
+                          onClick={() => void copyDirectLink(p)}
+                          className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:from-amber-300 hover:to-amber-400"
                         >
-                          Edit
-                        </Link>
+                          {`Salin link (${p.marketplace || "Shopee"})`}
+                        </button>
                         <button
                           type="button"
                           onClick={() => void copyReadyPackage(p)}
                           className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
                         >
-                          ⚡ Salin Paket WA/Sosmed
+                          {source === "wa"
+                            ? "\u26A1 Salin Draf WA"
+                            : "\u26A1 Salin Paket Sosmed"}
                         </button>
                         <button
                           type="button"
                           onClick={() => void copyTrackedPreviewLink(p)}
                           className="rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/25"
                         >
-                          🔗 Link Pantau + Gambar
+                          {"\u{1F517} Link Pantau + Gambar"}
                         </button>
+                        <Link
+                          href={`/products/edit/${p.id}`}
+                          className="rounded-xl border border-slate-700 bg-slate-950 px-3.5 py-2 text-xs font-medium text-slate-200 transition hover:border-amber-400/40 hover:bg-slate-900"
+                        >
+                          Edit
+                        </Link>
                         <button
                           type="button"
                           onClick={() => handleDelete(p)}
@@ -794,34 +1016,51 @@ const text = p.ai_caption?.trim()
         </main>
 
         {selectedIds.length > 0 && (
-          <div className="fixed bottom-4 left-1/2 z-40 w-[94%] max-w-2xl -translate-x-1/2 rounded-2xl border border-amber-400/50 bg-slate-950/95 p-3.5 shadow-2xl shadow-black/80 backdrop-blur">
+          <div className="fixed bottom-4 left-1/2 z-40 w-[94%] max-w-3xl -translate-x-1/2 rounded-2xl border border-amber-400/50 bg-slate-950/95 p-3.5 shadow-2xl shadow-black/80 backdrop-blur">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div className="text-xs">
                 <p className="font-bold text-amber-300">
-                  ✅ {selectedIds.length} Produk Dipilih
+                  {`\u2705 ${selectedIds.length} Produk Dipilih`}
                 </p>
                 <p className="text-[11px] text-slate-400">
-                  Link pantau otomatis terhitung saat diklik pembeli
+                  Kirim terpisah 1-per-1 agar tidak terpotong batas 700 karakter WA
                 </p>
               </div>
               <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
-                  onClick={() => void copyMultiSelected("package")}
-                  className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:from-amber-300 hover:to-amber-400"
+                  onClick={() => openQueue(selectedProducts)}
+                  className="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 hover:bg-emerald-400"
                 >
-                  ⚡ Salin Paket ({selectedIds.length} Produk)
+                  {`\u{1F680} Antre Status WA 1-per-1 (${selectedIds.length})`}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => void copyMultiSelected("package")}
+                  className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-3 py-2 text-xs font-bold text-slate-950 hover:from-amber-300 hover:to-amber-400"
+                >
+                  {"\u26A1 Gabung Teks"}
                 </button>
                 <button
                   type="button"
                   onClick={() => void copyMultiSelected("links")}
                   className="rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300 hover:bg-sky-500/25"
                 >
-                  🔗 Salin Link Saja
+                  {"\u{1F517} Link Saja"}
                 </button>
               </div>
             </div>
           </div>
+        )}
+
+        {queueSession && (
+          <WaStatusQueueModal
+            key={queueSession.sessionId}
+            items={queueSession.items}
+            scopeKey={shareScopeKey}
+            defaultLinkMode="direct"
+            onClose={() => setQueueSession(null)}
+          />
         )}
       </div>
     </AuthGuard>

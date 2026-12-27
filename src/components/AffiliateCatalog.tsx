@@ -1,8 +1,29 @@
-﻿"use client";
+"use client";
 
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import type { Product } from "@/src/types/product";
+import {
+  buildSingleProductWaStatus,
+  WA_STATUS_HARD_LIMIT,
+} from "@/src/lib/wa-status";
+import {
+  useShareTracker,
+  type ShareFilterMode,
+} from "@/src/lib/share-tracker";
+import {
+  ShareStatusBadge,
+  UnsharedNoticeBanner,
+} from "@/src/components/UnsharedNoticeBanner";
+import WaStatusQueueModal, {
+  type WaQueueSourceItem,
+} from "@/src/components/WaStatusQueueModal";
+
+type ProductWithExtras = Product & {
+  click_count?: number;
+  marketplace?: string | null;
+  price?: number | string | null;
+};
 
 function hasUrl(url?: string | null): boolean {
   return !!url && url.trim().length > 0;
@@ -22,28 +43,67 @@ function directAffiliateLink(product: Product): string {
 }
 
 function getClickCount(product: Product): number {
-  return Number((product as Product & { click_count?: number }).click_count || 0);
+  return Number((product as ProductWithExtras).click_count || 0);
 }
 
-function buildPromoCaption(product: Product, link: string): string {
-  const lines = [`🔥 Rekomendasi: ${product.name}`];
-  if (product.category?.trim()) {
-    lines.push(`📂 Kategori: ${product.category.trim()}`);
-  }
-  if (product.description?.trim()) {
-    lines.push(`\n${product.description.trim()}`);
-  }
-  lines.push(`\n🛒 Cek produk & promo di sini:\n${link}`);
-  return lines.join("\n");
+function getSiteOrigin(): string {
+  const envUrl = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+  if (envUrl) return envUrl.replace(/\/+$/, "");
+  if (typeof window !== "undefined") return window.location.origin;
+  return "https://kau-affiliate-center.vercel.app";
 }
 
-export default function AffiliateCatalog({ products }: { products: Product[] }) {
+function toQueueItem(product: ProductWithExtras): WaQueueSourceItem {
+  return {
+    id: product.id,
+    name: product.name,
+    description: product.description,
+    affiliate_url: product.affiliate_url,
+    image_url: product.image_url,
+    marketplace: product.marketplace,
+    price: product.price,
+  };
+}
+
+function buildWaStatusCaption(product: ProductWithExtras, link: string) {
+  return buildSingleProductWaStatus({
+    id: String(product.id),
+    title: product.name,
+    shortDesc: product.description || undefined,
+    goUrl: link,
+    marketplaceLabel: product.marketplace?.trim()
+      ? `${product.marketplace.trim()} (Resmi)`
+      : "Shopee (Resmi)",
+  });
+}
+
+export default function AffiliateCatalog({
+  products,
+  scopeKey,
+}: {
+  products: Product[];
+  scopeKey?: string | null;
+}) {
   const [search, setSearch] = useState("");
   const [selectedCategory, setSelectedCategory] = useState("ALL");
+  const [shareFilter, setShareFilter] = useState<ShareFilterMode>("all");
   const [copiedState, setCopiedState] = useState<{
     id: string | number;
     type: "link" | "caption";
   } | null>(null);
+  const [queueSession, setQueueSession] = useState<{
+    sessionId: number;
+    items: WaQueueSourceItem[];
+  } | null>(null);
+
+  const {
+    shareMap,
+    isHydrated,
+    getRecord,
+    markShared,
+    unmarkShared,
+    resetAll,
+  } = useShareTracker(scopeKey);
 
   const categories = useMemo(() => {
     const set = new Set<string>();
@@ -69,9 +129,24 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
         (item.category ?? "").toLowerCase().includes(q) ||
         (item.description ?? "").toLowerCase().includes(q);
 
-      return matchesCategory && matchesSearch;
+      const isItemShared = Boolean(shareMap[String(item.id)]);
+      const matchesShare =
+        !isHydrated ||
+        shareFilter === "all" ||
+        (shareFilter === "shared" ? isItemShared : !isItemShared);
+
+      return matchesCategory && matchesSearch && matchesShare;
     });
-  }, [products, search, selectedCategory]);
+  }, [products, search, selectedCategory, shareFilter, shareMap, isHydrated]);
+
+  function openQueue(list: Product[]) {
+    const queueable = list.map((item) => toQueueItem(item as ProductWithExtras));
+    if (queueable.length === 0) return;
+    setQueueSession((prev) => ({
+      sessionId: (prev?.sessionId ?? 0) + 1,
+      items: queueable,
+    }));
+  }
 
   async function copyText(
     id: string | number,
@@ -80,20 +155,24 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
   ) {
     try {
       await navigator.clipboard.writeText(text);
+      markShared(id, "wa_status");
       setCopiedState({ id, type });
       setTimeout(() => setCopiedState(null), 2000);
     } catch {
-      window.prompt("Salin teks ini:", text);
+      const fallback = window.prompt("Salin teks ini:", text);
+      if (fallback !== null) {
+        markShared(id, "wa_status");
+      }
     }
   }
 
   return (
-    <section className="bg-slate-900 rounded-xl p-6 border border-slate-800">
-      <div className="flex flex-wrap justify-between items-center gap-4 mb-6">
+    <section className="space-y-5 rounded-xl border border-slate-800 bg-slate-900 p-6">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h2 className="text-2xl font-bold">🛍️ Katalog Rekomendasi Affiliate</h2>
-          <p className="text-sm text-slate-400 mt-0.5">
-            Salin link /go/ (Open Graph + lacak klik) untuk Status WA HP & chat agar pratinjau produk tampil rapi.
+          <h2 className="text-2xl font-bold">{"\u{1F6CD}\uFE0F Katalog Rekomendasi Affiliate"}</h2>
+          <p className="mt-0.5 text-sm text-slate-400">
+            Pantau link yang belum &amp; sudah di-share, salin Status WA aman {"\u2264"} {WA_STATUS_HARD_LIMIT} karakter, atau kirim lewat Antrean 1-per-1.
           </p>
         </div>
 
@@ -101,26 +180,40 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
           <button
             type="button"
             onClick={() => window.print()}
-            className="bg-slate-700 hover:bg-slate-600 transition-colors px-4 py-2.5 rounded-lg font-semibold text-sm"
+            className="rounded-lg bg-slate-700 px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-slate-600"
           >
-            🖨️ Cetak / PDF
+            {"\u{1F5A8}\uFE0F Cetak / PDF"}
           </button>
           <Link
             href="/products"
-            className="bg-orange-500 hover:bg-orange-600 transition-colors px-4 py-2.5 rounded-lg font-semibold text-sm"
+            className="rounded-lg bg-orange-500 px-4 py-2.5 text-sm font-semibold transition-colors hover:bg-orange-600"
           >
             + Kelola Produk
           </Link>
         </div>
       </div>
 
-      <div className="flex flex-col md:flex-row gap-3 mb-6 print:hidden">
+      {/* Banner Notifikasi Link Belum Di-share */}
+      <div className="print:hidden">
+        <UnsharedNoticeBanner
+          products={products}
+          shareMap={shareMap}
+          isHydrated={isHydrated}
+          filterMode={shareFilter}
+          onFilterChange={setShareFilter}
+          onSelectUnsharedProduct={(prod) => openQueue([prod])}
+          onQueueUnshared={(list) => openQueue(list)}
+          onResetAll={resetAll}
+        />
+      </div>
+
+      <div className="flex flex-col gap-3 md:flex-row print:hidden">
         <input
           type="text"
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Cari nama produk atau deskripsi..."
-          className="flex-1 rounded-lg px-4 py-2.5 bg-slate-800 border border-slate-700 text-sm focus:outline-none focus:border-orange-500"
+          className="flex-1 rounded-lg border border-slate-700 bg-slate-800 px-4 py-2.5 text-sm focus:border-orange-500 focus:outline-none"
         />
 
         <div className="flex flex-wrap gap-2">
@@ -131,10 +224,10 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
                 key={cat}
                 type="button"
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-2 rounded-lg text-xs font-semibold transition-colors ${
+                className={`rounded-lg px-3.5 py-2 text-xs font-semibold transition-colors ${
                   active
                     ? "bg-orange-500 text-white"
-                    : "bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700"
+                    : "border border-slate-700 bg-slate-800 text-slate-300 hover:bg-slate-700"
                 }`}
               >
                 {cat === "ALL" ? "Semua Kategori" : cat}
@@ -145,28 +238,44 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
       </div>
 
       {filteredProducts.length === 0 ? (
-        <div className="text-center py-10 text-slate-400 bg-slate-800/50 rounded-lg border border-slate-800">
+        <div className="rounded-lg border border-slate-800 bg-slate-800/50 py-10 text-center text-slate-400">
           <p className="mb-3">
-            Tidak ada produk yang cocok dengan pencarian atau filter saat ini.
+            {shareFilter === "unshared"
+              ? "Mantap! Tidak ada link produk yang belum di-share pada filter ini."
+              : "Tidak ada produk yang cocok dengan pencarian atau filter saat ini."}
           </p>
-          {products.length === 0 && (
-            <Link
-              href="/products/new"
-              className="inline-block bg-orange-500 hover:bg-orange-600 text-white px-4 py-2 rounded-lg text-sm font-semibold"
+          {shareFilter !== "all" ? (
+            <button
+              type="button"
+              onClick={() => setShareFilter("all")}
+              className="rounded-lg bg-slate-700 px-4 py-2 text-sm font-semibold text-white hover:bg-slate-600"
             >
-              ➕ Tambah Produk Pertama
-            </Link>
+              Tampilkan Semua Produk
+            </button>
+          ) : (
+            products.length === 0 && (
+              <Link
+                href="/products/new"
+                className="inline-block rounded-lg bg-orange-500 px-4 py-2 text-sm font-semibold text-white hover:bg-orange-600"
+              >
+                {"\u2795 Tambah Produk Pertama"}
+              </Link>
+            )
           )}
         </div>
       ) : (
-        <div className="grid md:grid-cols-2 gap-4">
+        <div className="grid gap-4 md:grid-cols-2">
           {filteredProducts.map((product) => {
+            const extras = product as ProductWithExtras;
             const available = hasUrl(product.affiliate_url);
             const directUrl = directAffiliateLink(product);
-            const trackUrl = `https://kau-affiliate-center.vercel.app/go/${product.id}`;
+            const trackUrl = `${getSiteOrigin()}/go/${product.id}`;
+            const waLink = directUrl || trackUrl;
+            const waDraft = buildWaStatusCaption(extras, waLink);
             const img = safeImage(product.image_url);
             const clicks = getClickCount(product);
             const isPopular = clicks >= 5;
+            const record = isHydrated ? getRecord(product.id) : null;
             const isLinkCopied =
               copiedState?.id === product.id && copiedState.type === "link";
             const isCaptionCopied =
@@ -175,48 +284,77 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
             return (
               <article
                 key={product.id}
-                className="bg-slate-800 rounded-xl p-4 border border-slate-700 flex flex-col justify-between gap-4"
+                className={`flex flex-col justify-between gap-4 rounded-xl border bg-slate-800 p-4 transition ${
+                  isHydrated && !record
+                    ? "border-amber-400/40"
+                    : "border-slate-700"
+                }`}
               >
-                <div className="flex gap-4">
-                  {img ? (
-                    // eslint-disable-next-line @next/next/no-img-element
-                    <img
-                      src={img}
-                      alt={product.name}
-                      className="w-24 h-24 object-cover rounded-lg border border-slate-700 shrink-0 bg-slate-900"
-                    />
-                  ) : (
-                    <div className="w-24 h-24 rounded-lg border border-slate-700 bg-slate-900 flex items-center justify-center text-2xl shrink-0">
-                      🎁
+                <div className="space-y-3">
+                  {/* Baris tanda wajib Belum / Sudah Di-share */}
+                  {isHydrated && (
+                    <div className="flex flex-wrap items-center justify-between gap-2 print:hidden">
+                      <ShareStatusBadge
+                        record={record}
+                        onToggle={() =>
+                          record
+                            ? unmarkShared(product.id)
+                            : markShared(product.id, "wa_status")
+                        }
+                      />
+                      {available && (
+                        <button
+                          type="button"
+                          onClick={() => openQueue([product])}
+                          className="rounded-lg border border-emerald-400/40 bg-emerald-500/10 px-2.5 py-1 text-[11px] font-semibold text-emerald-300 hover:bg-emerald-500/20"
+                        >
+                          Kirim Status WA
+                        </button>
+                      )}
                     </div>
                   )}
 
-                  <div className="min-w-0 flex-1">
-                    <div className="flex items-start justify-between gap-2">
-                      <h3 className="text-lg font-semibold leading-snug">
-                        {product.name}
-                      </h3>
-                      <div className="flex flex-wrap items-center justify-end gap-1.5 shrink-0">
-                        {isPopular && (
-                          <span className="inline-flex items-center rounded-full bg-gradient-to-r from-orange-500 to-rose-500 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
-                            🔥 Populer
-                          </span>
-                        )}
-                        <span className="text-[11px] px-2 py-0.5 rounded bg-emerald-500/15 text-emerald-400">
-                          {product.status || "active"}
-                        </span>
+                  <div className="flex gap-4">
+                    {img ? (
+                      // eslint-disable-next-line @next/next/no-img-element
+                      <img
+                        src={img}
+                        alt={product.name}
+                        className="h-24 w-24 shrink-0 rounded-lg border border-slate-700 bg-slate-900 object-cover"
+                      />
+                    ) : (
+                      <div className="flex h-24 w-24 shrink-0 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 text-2xl">
+                        {"\u{1F381}"}
                       </div>
-                    </div>
-
-                    <p className="text-slate-400 text-xs mt-1">
-                      Kategori: {product.category || "Umum"}
-                    </p>
-
-                    {product.description && (
-                      <p className="text-slate-300 text-sm mt-2 line-clamp-2">
-                        {product.description}
-                      </p>
                     )}
+
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-start justify-between gap-2">
+                        <h3 className="text-lg font-semibold leading-snug">
+                          {product.name}
+                        </h3>
+                        <div className="flex shrink-0 flex-wrap items-center justify-end gap-1.5">
+                          {isPopular && (
+                            <span className="inline-flex items-center rounded-full bg-gradient-to-r from-orange-500 to-rose-500 px-2.5 py-0.5 text-[10px] font-bold text-white shadow-sm">
+                              {"\u{1F525} Populer"}
+                            </span>
+                          )}
+                          <span className="rounded bg-emerald-500/15 px-2 py-0.5 text-[11px] text-emerald-400">
+                            {product.status || "active"}
+                          </span>
+                        </div>
+                      </div>
+
+                      <p className="mt-1 text-xs text-slate-400">
+                        Kategori: {product.category || "Umum"}
+                      </p>
+
+                      {product.description && (
+                        <p className="mt-2 line-clamp-2 text-sm text-slate-300">
+                          {product.description}
+                        </p>
+                      )}
+                    </div>
                   </div>
                 </div>
 
@@ -227,37 +365,33 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
                         href={directUrl}
                         target="_blank"
                         rel="noopener noreferrer nofollow"
-                        className="flex-1 min-w-[160px] text-center bg-orange-500 hover:bg-orange-600 transition-colors py-2.5 px-3 rounded-lg text-sm font-semibold"
+                        className="min-w-[140px] flex-1 rounded-lg bg-orange-500 px-3 py-2.5 text-center text-sm font-semibold transition-colors hover:bg-orange-600"
                       >
-                        🛒 Buka Link Asli
+                        {"\u{1F6D2} Buka Link Asli"}
                       </a>
 
                       <button
                         type="button"
-                        onClick={() =>
-                          copyText(product.id, "link", trackUrl)
-                        }
-                        className="bg-slate-700 hover:bg-slate-600 transition-colors py-2.5 px-3 rounded-lg text-xs font-semibold shrink-0"
+                        onClick={() => copyText(product.id, "link", trackUrl)}
+                        className="shrink-0 rounded-lg bg-slate-700 px-3 py-2.5 text-xs font-semibold transition-colors hover:bg-slate-600"
                       >
-                        {isLinkCopied ? "✅ Link WA" : "📋 Link WA"}
+                        {isLinkCopied ? "\u2705 Link /go/" : "\u{1F4CB} Link /go/"}
                       </button>
 
                       <button
                         type="button"
                         onClick={() =>
-                          copyText(
-                            product.id,
-                            "caption",
-                            buildPromoCaption(product, trackUrl)
-                          )
+                          copyText(product.id, "caption", waDraft.text)
                         }
-                        className="bg-indigo-600 hover:bg-indigo-500 transition-colors py-2.5 px-3 rounded-lg text-xs font-semibold shrink-0"
+                        className="shrink-0 rounded-lg bg-indigo-600 px-3 py-2.5 text-xs font-semibold transition-colors hover:bg-indigo-500"
                       >
-                        {isCaptionCopied ? "✅ Caption" : "📢 Caption"}
+                        {isCaptionCopied
+                          ? "\u2705 Tersalin"
+                          : `\u{1F4E2} WA (${waDraft.length}/${WA_STATUS_HARD_LIMIT})`}
                       </button>
                     </>
                   ) : (
-                    <span className="w-full text-center text-xs text-slate-400 bg-slate-900/70 py-2.5 px-3 rounded-lg border border-slate-700/70">
+                    <span className="w-full rounded-lg border border-slate-700/70 bg-slate-900/70 px-3 py-2.5 text-center text-xs text-slate-400">
                       Link affiliate belum diisi — klik Kelola Produk untuk menambahkan
                     </span>
                   )}
@@ -266,6 +400,16 @@ export default function AffiliateCatalog({ products }: { products: Product[] }) 
             );
           })}
         </div>
+      )}
+
+      {queueSession && (
+        <WaStatusQueueModal
+          key={queueSession.sessionId}
+          items={queueSession.items}
+          scopeKey={scopeKey}
+          defaultLinkMode="direct"
+          onClose={() => setQueueSession(null)}
+        />
       )}
     </section>
   );

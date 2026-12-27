@@ -9,13 +9,13 @@ type PromoAngle =
 
 const ANGLE_GUIDE: Record<PromoAngle, string> = {
   "problem-solution":
-    "Fokus pada masalah sehari-hari yang sering dialami target pembeli, lalu hadirkan produk ini sebagai solusi praktis yang bikin hidup lebih mudah.",
+    "Mulai dari masalah kecil sehari-hari yang relate banget di rumah/aktivitas, lalu ceritakan secara santai bagaimana produk ini bikin lebih praktis.",
   "promo-urgency":
-    "Fokus pada momentum penawaran menarik, kelayakan harga dibanding manfaat, dan dorongan halus agar pembeli segera mengecek promo terbaru sebelum stok/harga berubah.",
+    "Fokus pada harga yang masih masuk akal dibanding manfaatnya, dan ajak cek promo hari ini secara halus tanpa terkesan memaksa.",
   "honest-review":
-    "Gaya ulasan jujur seperti rekomendasi teman dekat: sebutkan keunggulan nyata produk secara natural, tidak lebay, dan bangun rasa percaya.",
+    "Gaya cerita jujur seperti teman dekat yang habis coba barang: sebutkan kelebihan nyata secara natural, tidak lebay, dan bangun rasa percaya.",
   "short-video":
-    "Naskah singkat padat untuk Shopee Video / TikTok / Reels: kalimat pertama harus memancing rasa penasaran dalam 3 detik pertama (pattern interrupt), diikuti poin inti dan ajakan cek keranjang/link.",
+    "Naskah singkat padat untuk Shopee Video / TikTok / Reels: kalimat pertama langsung memancing rasa penasaran dalam 3 detik pertama, diikuti poin inti dan ajakan cek link.",
 };
 
 export async function POST(request: NextRequest) {
@@ -80,18 +80,23 @@ export async function POST(request: NextRequest) {
   }
 
   const systemInstruction = [
-    "Kamu adalah copywriter affiliate marketing Indonesia dan e-commerce studio photographer director.",
-    "Tulis hook dan caption dalam bahasa Indonesia yang luwes, akrab, persuasif, tidak kaku seperti robot, dan tidak berlebihan.",
-    "Gunakan emoji secukupnya agar enak dibaca di layar HP.",
-    "Wajib menyertakan link pelacak yang diberikan persis apa adanya tanpa mengubah satu karakter pun.",
-  ].join(" ");
+    "Kamu adalah copywriter affiliate lokal Indonesia yang santai, jujur, dan menulis seperti teman sendiri bercerita di Status WhatsApp—bukan iklan korporat dan bukan robot.",
+    "Kamu juga seorang e-commerce studio photographer director.",
+    "ATURAN KERAS COPYWRITING:",
+    "- DILARANG memakai kata klise jualan AI: 'Wajib punya', 'Solusi terbaik', 'Jangan sampai ketinggalan', 'Buruan serbu', 'Dijamin termurah', 'Revolusioner', 'Game changer'.",
+    "- Gunakan kalimat pendek dan bahasa sehari-hari yang natural.",
+    "- Tanpa hashtag spam, tanpa huruf kapital berlebihan (ALL CAPS), maksimal 1–2 emoji saja agar terasa polos dan dipercaya.",
+    "- Wajib menyertakan link pelacak yang diberikan persis apa adanya tanpa mengubah satu karakter pun.",
+  ].join("\n");
 
   const userPrompt = [
     `Buatkan materi promosi untuk produk berikut:`,
     `- Nama Produk: ${name}`,
     `- Kategori: ${category}`,
     `- Marketplace: ${marketplace}`,
-    formattedPrice ? `- Perkiraan Harga: ${formattedPrice} (boleh disebut sebagai kisaran harga, sertakan catatan harga promo bisa berubah sewaktu-waktu)` : "",
+    formattedPrice
+      ? `- Perkiraan Harga: ${formattedPrice} (boleh disebut sebagai kisaran harga, sertakan catatan harga promo bisa berubah sewaktu-waktu)`
+      : "",
     description ? `- Deskripsi / Spesifikasi: ${description}` : "",
     customNote ? `- Fokus / Catatan Tambahan: ${customNote}` : "",
     `- Gaya Promosi: ${ANGLE_GUIDE[angle]}`,
@@ -101,8 +106,8 @@ export async function POST(request: NextRequest) {
       : `- Jangan tambahkan label tautan afiliasi.`,
     ``,
     `Kembalikan dalam format JSON dengan 3 properti:`,
-    `1. "hook": 1-2 kalimat pembuka yang menarik perhatian (maksimal 180 karakter).`,
-    `2. "caption": Teks promosi siap posting untuk media sosial/WhatsApp yang rapi berparagraf pendek dan memuat Link Pelacak di atas.`,
+    `1. "hook": 1 kalimat pembuka pendek (maksimal 120 karakter) yang memancing rasa penasaran tanpa terkesan jualan.`,
+    `2. "caption": Teks promosi polos siap tempel untuk Status WhatsApp/Facebook, 2-3 paragraf pendek, natural seperti cerita pribadi, diakhiri ajakan santai (contoh: "Yang mau lihat foto aslinya bisa cek di sini:") lalu Link Pelacak.`,
     `3. "visualPrompt": Prompt bahasa Inggris SINGKAT DAN PADAT (maksimal 25 kata) yang langsung menyebut nama benda/alat "${name}" dalam bahasa Inggris secara spesifik, kondisi kosong/bersih tanpa makanan/minuman, latar studio putih bersih, foto produk katalog e-commerce. Dilarang menulis kalimat panjang.`,
   ]
     .filter(Boolean)
@@ -128,7 +133,7 @@ export async function POST(request: NextRequest) {
             },
           ],
           generationConfig: {
-            temperature: 0.7,
+            temperature: 0.65,
             responseMimeType: "application/json",
             responseSchema: {
               type: "OBJECT",

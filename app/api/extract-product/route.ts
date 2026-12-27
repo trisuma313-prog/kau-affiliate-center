@@ -12,11 +12,18 @@ function detectMarketplace(urlStr: string): string {
   return "Marketplace";
 }
 
-function cleanProductTitle(rawTitle: string): string {
-  return rawTitle
+function decodeEntities(text: string): string {
+  return text
     .replace(/&amp;/g, "&")
     .replace(/&quot;/g, '"')
-    .replace(/&#39;/g, "'")
+    .replace(/&#39;|&#x27;/gi, "'")
+    .replace(/&nbsp;/gi, " ")
+    .replace(/&lt;/g, "<")
+    .replace(/&gt;/g, ">");
+}
+
+function cleanProductTitle(rawTitle: string): string {
+  return decodeEntities(rawTitle)
     .replace(/^Jual\s+/i, "")
     .replace(/\s*\|\s*Shopee Indonesia.*$/i, "")
     .replace(/\s*-\s*Shopee Indonesia.*$/i, "")
@@ -24,22 +31,37 @@ function cleanProductTitle(rawTitle: string): string {
     .replace(/\s*-\s*Jual.*Tokopedia.*$/i, "")
     .replace(/\s*\|\s*Lazada Indonesia.*$/i, "")
     .replace(/\s*\|\s*TikTok Shop.*$/i, "")
-    .replace(/\s+/g, " ")
+    .replace(/\[[^\]]*(?:cod|promo|diskon|gratis ongkir|murah|ready|original|terlaris|best seller|flash sale)[^\]]*\]/gi, " ")
+    .replace(/\((?:bisa\s+)?cod[^)]*\)/gi, " ")
+    .replace(/\b(?:BAYAR DI TEMPAT|BISA COD|TERMURAH|TERLARIS|READY STOCK)\b/gi, " ")
+    .replace(/\s{2,}/g, " ")
     .trim();
+}
+
+function cleanDescription(rawDesc: string): string {
+  const cleaned = decodeEntities(rawDesc).replace(/\s+/g, " ").trim();
+  if (!cleaned) return "";
+  if (
+    /beli .* dengan harga termurah|gratis ongkir|dapatkan harga terbaik|promo diskon|jual .* online terdekat|tokopedia/i.test(
+      cleaned
+    ) &&
+    cleaned.length < 180
+  ) {
+    return "";
+  }
+  return cleaned;
 }
 
 function titleFromUrlSlug(finalUrl: string): string {
   try {
     const parsed = new URL(finalUrl);
     const segments = parsed.pathname.split("/").filter(Boolean);
-    // Pola Shopee: /Nama-Produk-Panjang-i.12345.67890
     for (const seg of segments) {
       const shopeeMatch = seg.match(/^(.+)-i\.\d+\.\d+$/);
       if (shopeeMatch?.[1]) {
         return decodeURIComponent(shopeeMatch[1]).replace(/[-_]+/g, " ").trim();
       }
     }
-    // Pola Tokopedia/Lazada: ambil segmen terpanjang yang mengandung tanda hubung
     const slugSeg = segments
       .filter((s) => s.includes("-") && !s.startsWith("i") && s.length > 8)
       .sort((a, b) => b.length - a.length)[0];
@@ -106,34 +128,37 @@ export async function POST(req: Request) {
     const rawPageTitle = ogTitle || titleTagMatch?.[1] || "";
 
     let name = cleanProductTitle(rawPageTitle);
-    // Hindari judul halaman login/captcha Shopee
     if (
       !name ||
-      /login|masuk|captcha|verifikasi|shopee indonesia|tokopedia/i.test(name) && name.length < 28
+      (/login|masuk|captcha|verifikasi|shopee indonesia|tokopedia/i.test(name) &&
+        name.length < 28)
     ) {
       name = titleFromUrlSlug(finalUrl) || titleFromUrlSlug(rawUrl);
     }
 
     const ogImage =
       extractMetaTag(html, "og:image") || extractMetaTag(html, "twitter:image");
-    const description = cleanProductTitle(
+    const description = cleanDescription(
       extractMetaTag(html, "og:description") || extractMetaTag(html, "description")
     );
 
     return NextResponse.json({
       ok: true,
-      marketplace: detectMarketplace(finalUrl) !== "Marketplace" ? detectMarketplace(finalUrl) : marketplace,
+      marketplace:
+        detectMarketplace(finalUrl) !== "Marketplace"
+          ? detectMarketplace(finalUrl)
+          : marketplace,
       name,
       imageUrl: ogImage.startsWith("http") ? ogImage : "",
-      description:
-        description && !/beli .* dengan harga termurah|gratis ongkir/i.test(description)
-          ? description
-          : "",
+      description,
       resolvedUrl: finalUrl,
     });
   } catch (err) {
     return NextResponse.json(
-      { ok: false, message: err instanceof Error ? err.message : "Gagal mengekstrak link." },
+      {
+        ok: false,
+        message: err instanceof Error ? err.message : "Gagal mengekstrak link.",
+      },
       { status: 500 }
     );
   }

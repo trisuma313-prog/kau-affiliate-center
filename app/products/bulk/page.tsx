@@ -233,6 +233,9 @@ export default function BulkImportProductsPage() {
   }
 
   const readyCount = items.filter((it) => it.selected && !it.isDuplicate && it.name.trim()).length;
+  const selectableCount = items.filter((it) => !it.isDuplicate).length;
+  const selectedSelectableCount = items.filter((it) => !it.isDuplicate && it.selected).length;
+  const selectedCount = items.filter((it) => it.selected).length;
 
   return (
     <AuthGuard>
@@ -311,6 +314,76 @@ export default function BulkImportProductsPage() {
                   {saving ? "Menyimpan..." : `✅ Simpan ${readyCount} Produk Terpilih`}
                 </button>
               </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-slate-800 bg-slate-900/60 px-4 py-2.5 text-xs">
+                <span className="font-semibold text-slate-300">
+                  {`Terpilih: ${selectedSelectableCount} dari ${selectableCount} non-duplikat`}
+                </span>
+                <div className="flex flex-wrap items-center gap-2">
+                  <button
+                    type="button"
+                    disabled={
+                      saving ||
+                      processing ||
+                      selectableCount === 0 ||
+                      selectedSelectableCount === selectableCount
+                    }
+                    onClick={() =>
+                      setItems((prev) =>
+                        prev.map((it) =>
+                          it.isDuplicate
+                            ? { ...it, selected: false }
+                            : { ...it, selected: true }
+                        )
+                      )
+                    }
+                    className="rounded-lg border border-amber-400/40 bg-amber-500/10 px-3 py-1.5 font-semibold text-amber-200 transition hover:bg-amber-500/20 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {`Pilih Non-Duplikat (${selectableCount})`}
+                  </button>
+                  <button
+                    type="button"
+                    disabled={saving || processing || selectedCount === 0}
+                    onClick={() =>
+                      setItems((prev) =>
+                        prev.map((it) => ({ ...it, selected: false }))
+                      )
+                    }
+                    className="rounded-lg border border-rose-400/50 bg-rose-500/15 px-3 py-1.5 font-semibold text-rose-200 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+                  >
+                    {`\u2715 Uncheck Semua (${selectedCount})`}
+                  </button>
+                </div>
+              </div>
+
+              {selectedCount > 0 && (
+                <div className="space-y-2 rounded-2xl border border-emerald-400/30 bg-emerald-500/10 p-3">
+                  <p className="text-[11px] font-semibold text-emerald-300">
+                    {"Klik \u2715 pada item untuk uncheck 1-per-1 (atau pakai centang di masing-masing kartu):"}
+                  </p>
+                  <div className="flex max-h-24 flex-wrap gap-1.5 overflow-y-auto">
+                    {items
+                      .filter((it) => it.selected)
+                      .map((it) => (
+                        <button
+                          key={it.id}
+                          type="button"
+                          disabled={saving || processing}
+                          onClick={() => updateItem(it.id, { selected: false })}
+                          title={`Uncheck ${it.name.trim() || it.affiliate_url}`}
+                          className="inline-flex max-w-[230px] items-center gap-1 rounded-lg border border-white/15 bg-slate-950/80 px-2 py-1 text-[11px] font-medium text-slate-100 transition hover:border-rose-400/60 hover:bg-rose-500/15 hover:text-rose-200 disabled:opacity-40"
+                        >
+                          <span className="truncate">
+                            {it.name.trim() || it.affiliate_url}
+                          </span>
+                          <span className="shrink-0 font-bold text-rose-300">
+                            {"\u2715"}
+                          </span>
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              )}
 
               <div className="space-y-3">
                 {items.map((it) => (

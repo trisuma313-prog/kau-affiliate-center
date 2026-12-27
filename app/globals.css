@@ -364,3 +364,133 @@ html {
     transform: none;
   }
 }
+
+/* === KAU SHARE BANNER (LIGHT + DARK) === */
+html:not([data-kau-theme="dark"]) section.kau-share-banner.kau-share-banner--unshared,
+html:not([data-kau-theme="dark"]) section.kau-share-banner.kau-share-banner--unshared:hover {
+  background-color: #ffffff !important;
+  border-color: #f59e0b !important;
+  color: #0f172a !important;
+}
+html:not([data-kau-theme="dark"]) section.kau-share-banner.kau-share-banner--done,
+html:not([data-kau-theme="dark"]) section.kau-share-banner.kau-share-banner--done:hover {
+  background-color: #ffffff !important;
+  border-color: #10b981 !important;
+  color: #0f172a !important;
+}
+html:not([data-kau-theme="dark"]) .kau-share-title {
+  color: #0f172a !important;
+}
+html:not([data-kau-theme="dark"]) .kau-share-sub {
+  color: #475569 !important;
+}
+html:not([data-kau-theme="dark"]) .kau-share-pill {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+html:not([data-kau-theme="dark"]) .kau-share-track {
+  background-color: #e2e8f0 !important;
+}
+html:not([data-kau-theme="dark"]) .kau-share-tabs {
+  border-top: 1px solid #e2e8f0 !important;
+}
+html:not([data-kau-theme="dark"]) .kau-share-tab {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #334155 !important;
+}
+html:not([data-kau-theme="dark"]) .kau-share-tab:hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+html:not([data-kau-theme="dark"]) .kau-share-tab--all {
+  background-color: #0f172a !important;
+  border-color: #0f172a !important;
+  color: #ffffff !important;
+}
+html:not([data-kau-theme="dark"]) .kau-share-btn-reset {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+}
+html:not([data-kau-theme="dark"]) .kau-share-btn-reset:hover {
+  background-color: #e2e8f0 !important;
+}
+
+html[data-kau-theme="dark"] section.kau-share-banner.kau-share-banner--unshared,
+html[data-kau-theme="dark"] section.kau-share-banner.kau-share-banner--unshared:hover {
+  background-color: rgba(15, 23, 42, 0.95) !important;
+  border-color: rgba(251, 191, 36, 0.45) !important;
+  color: #f1f5f9 !important;
+}
+html[data-kau-theme="dark"] section.kau-share-banner.kau-share-banner--done,
+html[data-kau-theme="dark"] section.kau-share-banner.kau-share-banner--done:hover {
+  background-color: rgba(15, 23, 42, 0.95) !important;
+  border-color: rgba(52, 211, 153, 0.45) !important;
+  color: #f1f5f9 !important;
+}
+html[data-kau-theme="dark"] .kau-share-title {
+  color: #f8fafc !important;
+}
+html[data-kau-theme="dark"] .kau-share-sub {
+  color: #cbd5e1 !important;
+}
+html[data-kau-theme="dark"] .kau-share-pill {
+  background-color: rgba(255, 255, 255, 0.1) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  color: #e2e8f0 !important;
+}
+html[data-kau-theme="dark"] .kau-share-track {
+  background-color: rgba(255, 255, 255, 0.16) !important;
+}
+html[data-kau-theme="dark"] .kau-share-tabs {
+  border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+html[data-kau-theme="dark"] .kau-share-tab {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #cbd5e1 !important;
+}
+html[data-kau-theme="dark"] .kau-share-tab:hover {
+  background-color: rgba(255, 255, 255, 0.15) !important;
+  color: #ffffff !important;
+}
+html[data-kau-theme="dark"] .kau-share-tab--all {
+  background-color: #f8fafc !important;
+  border-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+html[data-kau-theme="dark"] .kau-share-btn-reset {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  color: #e2e8f0 !important;
+}
+html[data-kau-theme="dark"] .kau-share-btn-reset:hover {
+  background-color: rgba(255, 255, 255, 0.16) !important;
+}
+
+.kau-share-btn-queue,
+.kau-share-tab--unshared {
+  background-color: #f59e0b !important;
+  border-color: #d97706 !important;
+  color: #0f172a !important;
+}
+.kau-share-btn-queue:hover,
+.kau-share-tab--unshared:hover {
+  background-color: #fbbf24 !important;
+}
+.kau-share-tab--shared {
+  background-color: #047857 !important;
+  border-color: #065f46 !important;
+  color: #ffffff !important;
+}
+.kau-share-btn-reset--confirm {
+  background-color: #e11d48 !important;
+  border-color: #be123c !important;
+  color: #ffffff !important;
+}
+.kau-share-btn-reset--confirm:hover {
+  background-color: #f43f5e !important;
+}
+/* === END KAU SHARE BANNER === */

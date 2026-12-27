@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 import { MobileSelect } from "@/src/components/MobileSelect";
 
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -6,6 +6,20 @@ import ControlNav from "../../src/components/ControlNav";
 import AuthGuard from "../../src/components/AuthGuard";
 import { supabase } from "../../src/lib/supabase";
 import { uploadProductImage } from "../../src/lib/uploadProductImage";
+import {
+  useShareTracker,
+  type ShareChannel,
+  type ShareFilterMode,
+} from "@/src/lib/share-tracker";
+import {
+  ShareStatusBadge,
+  UnsharedNoticeBanner,
+} from "@/src/components/UnsharedNoticeBanner";
+import WaStatusQueueModal from "@/src/components/WaStatusQueueModal";
+import {
+  buildSingleProductWaStatus,
+  WA_STATUS_HARD_LIMIT,
+} from "@/src/lib/wa-status";
 
 type PromoAngle =
   | "problem-solution"
@@ -401,6 +415,33 @@ export default function AiStudioPage() {
   const [multiSearch, setMultiSearch] = useState("");
   const [multiShareAction, setMultiShareAction] =
     useState<MultiShareAction>("multi-wa");
+  const [shareScopeKey, setShareScopeKey] = useState<string>("default");
+  const [multiShareFilter, setMultiShareFilter] = useState<ShareFilterMode>("all");
+  const [waQueueSession, setWaQueueSession] = useState<{
+    sessionId: number;
+    items: StudioProduct[];
+  } | null>(null);
+
+  const {
+    shareMap,
+    isHydrated: shareHydrated,
+    getRecord: getShareRecord,
+    markShared: markProductAsShared,
+    markManyShared: markManyProductsAsShared,
+    unmarkShared: unmarkProductAsShared,
+    resetAll: resetAllShareMarks,
+  } = useShareTracker(shareScopeKey);
+
+  useEffect(() => {
+    let active = true;
+    supabase.auth.getUser().then(({ data }) => {
+      const uid = data.user?.id;
+      if (active && uid) setShareScopeKey(uid);
+    });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   // Promo & Media state
   const [angle, setAngle] = useState<PromoAngle>("problem-solution");
@@ -1042,13 +1083,17 @@ export default function AiStudioPage() {
 
   const filteredMultiProducts = useMemo(() => {
     const q = multiSearch.trim().toLowerCase();
-    if (!q) return products;
-    return products.filter(
-      (p) =>
+    return products.filter((p) => {
+      const matchText =
+        !q ||
         p.name.toLowerCase().includes(q) ||
-        (p.category || "").toLowerCase().includes(q)
-    );
-  }, [products, multiSearch]);
+        (p.category || "").toLowerCase().includes(q);
+      if (!matchText) return false;
+      if (!shareHydrated || multiShareFilter === "all") return true;
+      const isItemShared = Boolean(shareMap[String(p.id)]);
+      return multiShareFilter === "shared" ? isItemShared : !isItemShared;
+    });
+  }, [products, multiSearch, shareHydrated, multiShareFilter, shareMap]);
 
   const multiGeneratedText = useMemo(() => {
     if (multiSelectedProducts.length === 0) return "";
@@ -1063,14 +1108,28 @@ export default function AiStudioPage() {
 
   async function executeSingleShare() {
     switch (singleShareAction) {
-      case "wa-status":
-        await copyText("share", generated.waStatusCopy);
+      case "wa-status": {
+        const cleanedRaw = activeLink
+          ? generated.waStatusCopy.split(activeLink).join("").trim()
+          : generated.waStatusCopy.trim();
+        const safeWaStatusText =
+          generated.waStatusCopy.length <= WA_STATUS_HARD_LIMIT
+            ? generated.waStatusCopy
+            : buildSingleProductWaStatus({
+                id: selectedId || "1",
+                title: formName || "Produk Pilihan",
+                shortDesc: cleanedRaw,
+                goUrl: activeLink,
+                marketplaceLabel: `${(formMarketplace || "Shopee").trim()} (Resmi)`,
+              }).text;
+        await copyText("share", safeWaStatusText);
         window.open(
-          `https://wa.me/?text=${encodeURIComponent(generated.waStatusCopy)}`,
+          `https://wa.me/?text=${encodeURIComponent(safeWaStatusText)}`,
           "_blank",
           "noopener,noreferrer"
         );
         break;
+      }
       case "wa-chat":
         await copyText("share", generated.caption);
         window.open(
@@ -1145,25 +1204,52 @@ export default function AiStudioPage() {
         }
         break;
     }
+
+    const singleChannelMap: Record<SingleShareAction, ShareChannel> = {
+      "wa-status": "wa_status",
+      "wa-chat": "wa_chat",
+      "fb-post": "fb",
+      "fb-sharer": "fb",
+      ig: "ig",
+      tiktok: "tiktok",
+      tg: "tg",
+      native: "copy_link",
+    };
+    const activeIdNum = Number(selectedId);
+    if (Number.isFinite(activeIdNum) && activeIdNum > 0) {
+      markProductAsShared(activeIdNum, singleChannelMap[singleShareAction]);
+    }
   }
 
   async function executeMultiShare() {
+    if (multiSelectedProducts.length === 0) return;
+    if (multiShareAction === "multi-wa") {
+      setWaQueueSession((prev) => ({
+        sessionId: (prev?.sessionId ?? 0) + 1,
+        items: multiSelectedProducts,
+      }));
+      return;
+    }
     if (!multiGeneratedText) return;
+    const selectedIdsOnly = multiSelectedProducts.map((p) => p.id);
     if (multiShareAction === "multi-links") {
       const links = multiSelectedProducts
         .map((p, i) => `${i + 1}. ${p.name}: ${p.affiliate_url || ""}`)
         .join("\n");
       await copyText("multi", links);
+      markManyProductsAsShared(selectedIdsOnly, "copy_link");
       return;
     }
     await copyText("multi", multiGeneratedText);
-    if (multiShareAction === "multi-wa") {
-      window.open(
-        `https://wa.me/?text=${encodeURIComponent(multiGeneratedText)}`,
-        "_blank",
-        "noopener,noreferrer"
-      );
-    } else if (multiShareAction === "multi-fb") {
+    const multiChannelMap: Record<Exclude<MultiShareAction, "multi-wa" | "multi-links">, ShareChannel> = {
+      "multi-fb": "fb",
+      "multi-ig": "ig",
+      "multi-tiktok": "tiktok",
+      "multi-tg": "tg",
+      "multi-native": "queue",
+    };
+    markManyProductsAsShared(selectedIdsOnly, multiChannelMap[multiShareAction]);
+    if (multiShareAction === "multi-fb") {
       window.open("https://www.facebook.com/", "_blank", "noopener,noreferrer");
     } else if (multiShareAction === "multi-ig") {
       window.open("https://www.instagram.com/", "_blank", "noopener,noreferrer");
@@ -1245,10 +1331,23 @@ export default function AiStudioPage() {
                     Sebar Koleksi Banyak Produk Sekaligus
                   </h2>
                   <p className="text-xs text-slate-400">
-                    Centang produk untuk digabungkan menjadi satu daftar rekomendasi siap tempel.
+                    Pilih produk lalu kirim lewat Antrean Status WA 1-per-1 (aman ≤ 700 karakter) atau gabung jadi 1 caption FB/Chat.
                   </p>
                 </div>
-                <div className="flex gap-2">
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMultiSelectedIds(
+                        products
+                          .filter((p) => !shareMap[String(p.id)])
+                          .map((p) => p.id)
+                      )
+                    }
+                    className={copyBtn}
+                  >
+                    Pilih Belum Di-share
+                  </button>
                   <button
                     type="button"
                     onClick={() => setMultiSelectedIds(products.map((p) => p.id))}
@@ -1265,6 +1364,27 @@ export default function AiStudioPage() {
                   </button>
                 </div>
               </div>
+
+              <UnsharedNoticeBanner
+                products={products}
+                shareMap={shareMap}
+                isHydrated={shareHydrated}
+                filterMode={multiShareFilter}
+                onFilterChange={setMultiShareFilter}
+                onSelectUnsharedProduct={(prod) =>
+                  setWaQueueSession((prev) => ({
+                    sessionId: (prev?.sessionId ?? 0) + 1,
+                    items: [prod],
+                  }))
+                }
+                onQueueUnshared={(list) =>
+                  setWaQueueSession((prev) => ({
+                    sessionId: (prev?.sessionId ?? 0) + 1,
+                    items: list,
+                  }))
+                }
+                onResetAll={resetAllShareMarks}
+              />
 
               <div className="grid gap-3 sm:grid-cols-2">
                 <input
@@ -1292,7 +1412,9 @@ export default function AiStudioPage() {
                       className={`flex cursor-pointer items-center gap-3 rounded-2xl border p-3 transition ${
                         checked
                           ? "border-emerald-400/50 bg-emerald-500/10"
-                          : "border-slate-800 bg-slate-950/70 hover:border-slate-700"
+                          : shareHydrated && !getShareRecord(item.id)
+                            ? "border-amber-400/35 bg-slate-950/70 hover:border-amber-400/60"
+                            : "border-slate-800 bg-slate-950/70 hover:border-slate-700"
                       }`}
                     >
                       <input
@@ -1307,16 +1429,36 @@ export default function AiStudioPage() {
                         }
                         className="h-4 w-4 accent-emerald-400"
                       />
-                      <div className="min-w-0 flex-1">
+                      <div className="min-w-0 flex-1 space-y-1">
                         <p className="truncate text-xs font-semibold text-white">
                           {item.name}
                         </p>
-                        <p className="text-[11px] text-slate-400">
-                          {item.marketplace || "Shopee"}
-                          {item.price && item.price > 0
-                            ? ` • Rp ${item.price.toLocaleString("id-ID")}`
-                            : ""}
-                        </p>
+                        <div className="flex flex-wrap items-center gap-1.5">
+                          <span className="text-[11px] text-slate-400">
+                            {item.marketplace || "Shopee"}
+                            {item.price && item.price > 0
+                              ? ` • Rp ${item.price.toLocaleString("id-ID")}`
+                              : ""}
+                          </span>
+                          {shareHydrated && (
+                            <span
+                              onClick={(e) => {
+                                e.preventDefault();
+                                e.stopPropagation();
+                              }}
+                            >
+                              <ShareStatusBadge
+                                compact
+                                record={getShareRecord(item.id)}
+                                onToggle={() =>
+                                  getShareRecord(item.id)
+                                    ? unmarkProductAsShared(item.id)
+                                    : markProductAsShared(item.id, "wa_status")
+                                }
+                              />
+                            </span>
+                          )}
+                        </div>
                       </div>
                     </label>
                   );
@@ -1325,6 +1467,29 @@ export default function AiStudioPage() {
 
               {multiGeneratedText && (
                 <div className="space-y-3 border-t border-slate-800 pt-4">
+                  <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-emerald-400/35 bg-emerald-500/10 p-3">
+                    <div className="text-xs text-slate-200">
+                      <p className="font-bold text-emerald-300">
+                        Status WA 1-per-1 ({multiSelectedProducts.length} produk terpilih)
+                      </p>
+                      <p className="text-[11px] text-slate-300">
+                        Kirim #1 lalu tandai terkirim & lanjut ke #2 agar link Shopee tidak terpotong batas 700 karakter.
+                      </p>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        setWaQueueSession((prev) => ({
+                          sessionId: (prev?.sessionId ?? 0) + 1,
+                          items: multiSelectedProducts,
+                        }))
+                      }
+                      className="shrink-0 rounded-xl bg-emerald-400 px-4 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-300"
+                    >
+                      {`🚀 Antre Status WA 1-per-1 (${multiSelectedProducts.length})`}
+                    </button>
+                  </div>
+
                   <div className="flex flex-col gap-2 sm:flex-row">
                     <MobileSelect
                       value={multiShareAction}
@@ -1335,15 +1500,51 @@ export default function AiStudioPage() {
                     <button
                       type="button"
                       onClick={() => void executeMultiShare()}
-                      className="shrink-0 rounded-xl bg-emerald-400 px-5 py-2.5 text-xs font-bold text-slate-950 hover:bg-emerald-300"
+                      className="shrink-0 rounded-xl bg-amber-400 px-5 py-2.5 text-xs font-bold text-slate-950 hover:bg-amber-300"
                     >
-                      {copiedKey === "multi" ? "✓ Tersalin & Dibuka" : "📤 Sebar Koleksi"}
+                      {multiShareAction === "multi-wa"
+                        ? `🚀 Buka Antrean WA (${multiSelectedProducts.length})`
+                        : copiedKey === "multi"
+                          ? "✓ Tersalin & Dibuka"
+                          : "📤 Sebar Koleksi"}
                     </button>
                   </div>
+
+                  <div className="flex items-center justify-between text-[11px]">
+                    <span className="text-slate-400">
+                      Pratinjau gabungan (untuk FB / Chat / Grup):
+                    </span>
+                    <span
+                      className={
+                        multiGeneratedText.length > WA_STATUS_HARD_LIMIT
+                          ? "font-bold text-amber-300"
+                          : "font-semibold text-emerald-300"
+                      }
+                    >
+                      {`${multiGeneratedText.length}/${WA_STATUS_HARD_LIMIT} karakter`}
+                    </span>
+                  </div>
+
+                  {multiGeneratedText.length > WA_STATUS_HARD_LIMIT && (
+                    <p className="rounded-xl border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-[11px] text-amber-200">
+                      {"⚠️ Teks gabungan melebihi batas 700 karakter Status WA. Gunakan tombol Antre Status WA 1-per-1 di atas agar setiap link & deskripsi tampil utuh."}
+                    </p>
+                  )}
+
                   <pre className="whitespace-pre-wrap rounded-2xl border border-slate-800 bg-slate-950/90 p-4 font-sans text-xs leading-relaxed text-slate-200">
                     {multiGeneratedText}
                   </pre>
                 </div>
+              )}
+
+              {waQueueSession && (
+                <WaStatusQueueModal
+                  key={waQueueSession.sessionId}
+                  items={waQueueSession.items}
+                  scopeKey={shareScopeKey}
+                  defaultLinkMode="direct"
+                  onClose={() => setWaQueueSession(null)}
+                />
               )}
             </section>
           ) : (

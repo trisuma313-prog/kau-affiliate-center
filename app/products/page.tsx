@@ -68,6 +68,78 @@ const DEMAND_STYLE: Record<string, string> = {
 
 const DEMAND_ORDER: Record<string, number> = { high: 3, medium: 2, low: 1 };
 
+function getMarketplaceButtonStyle(marketplace?: string | null): {
+  background: string;
+  color: string;
+  border: string;
+} {
+  const mp = (marketplace || "shopee").trim().toLowerCase();
+  if (mp.includes("tokopedia")) {
+    return {
+      background: "linear-gradient(135deg, #03ac0e 0%, #028a0b 100%)",
+      color: "#ffffff",
+      border: "1px solid #027a0a",
+    };
+  }
+  if (mp.includes("shopee")) {
+    return {
+      background: "linear-gradient(135deg, #ee4d2d 0%, #d93e20 100%)",
+      color: "#ffffff",
+      border: "1px solid #c73519",
+    };
+  }
+  if (mp.includes("tiktok")) {
+    return {
+      background: "linear-gradient(135deg, #18181b 0%, #09090b 100%)",
+      color: "#ffffff",
+      border: "1px solid #fe2c55",
+    };
+  }
+  if (mp.includes("lazada")) {
+    return {
+      background: "linear-gradient(135deg, #1d4ed8 0%, #0f146d 100%)",
+      color: "#ffffff",
+      border: "1px solid #1e3a8a",
+    };
+  }
+  if (mp.includes("blibli")) {
+    return {
+      background: "linear-gradient(135deg, #0095da 0%, #0072a8 100%)",
+      color: "#ffffff",
+      border: "1px solid #006696",
+    };
+  }
+  if (mp.includes("bukalapak")) {
+    return {
+      background: "linear-gradient(135deg, #e31e52 0%, #b91541 100%)",
+      color: "#ffffff",
+      border: "1px solid #9f1239",
+    };
+  }
+  return {
+    background: "linear-gradient(135deg, #d97706 0%, #b45309 100%)",
+    color: "#ffffff",
+    border: "1px solid #92400e",
+  };
+}
+
+function getMarketplaceBadgeClass(marketplace?: string | null): string {
+  const mp = (marketplace || "").trim().toLowerCase();
+  if (mp.includes("tokopedia")) {
+    return "border border-emerald-500/35 bg-emerald-500/15 text-emerald-300 font-semibold";
+  }
+  if (mp.includes("shopee")) {
+    return "border border-orange-500/35 bg-orange-500/15 text-orange-300 font-semibold";
+  }
+  if (mp.includes("tiktok")) {
+    return "border border-rose-500/35 bg-rose-500/15 text-rose-300 font-semibold";
+  }
+  if (mp.includes("lazada") || mp.includes("blibli")) {
+    return "border border-blue-500/35 bg-blue-500/15 text-blue-300 font-semibold";
+  }
+  return "border border-slate-600/40 bg-slate-500/10 text-slate-300";
+}
+
 const fieldClass =
   "w-full rounded-xl border border-slate-800 bg-slate-950/80 px-3.5 py-2.5 text-sm text-slate-100 placeholder:text-slate-500 transition focus:border-amber-400/60 focus:outline-none";
 
@@ -470,7 +542,7 @@ export default function ProductsPage() {
       markShared(p.id, channel);
       flash(
         source === "wa"
-          ? `Status WA "${p.name}" tersalin (${text.length}/${WA_STATUS_HARD_LIMIT} karakter) & ditandai Sudah Di-share!`
+          ? `Draf WA "${p.name}" tersalin (${text.length}/${WA_STATUS_HARD_LIMIT} karakter, otomatis aman) & ditandai Sudah Di-share!`
           : `Paket WA/Sosmed "${p.name}" berhasil disalin & ditandai Sudah Di-share!`
       );
     } catch {
@@ -879,7 +951,11 @@ export default function ProductsPage() {
                               </span>
                             )}
                             {p.marketplace && (
-                              <span className="rounded-full bg-slate-800/60 px-2.5 py-1 text-slate-400">
+                              <span
+                                className={`rounded-full px-2.5 py-1 ${getMarketplaceBadgeClass(
+                                  p.marketplace
+                                )}`}
+                              >
                                 {p.marketplace}
                               </span>
                             )}
@@ -973,21 +1049,20 @@ export default function ProductsPage() {
                       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-800/70 pt-4">
                         <button
                           type="button"
-                          onClick={() => openQueue([p])}
-                          className="rounded-xl bg-emerald-500 px-3.5 py-2 text-xs font-bold text-slate-950 transition hover:bg-emerald-400"
-                        >
-                          {`\u{1F680} Status WA (\u2264${WA_STATUS_HARD_LIMIT})`}
-                        </button>
-                        <button
-                          type="button"
                           onClick={() => void copyDirectLink(p)}
-                          className="rounded-xl bg-gradient-to-r from-amber-400 to-amber-500 px-3.5 py-2 text-xs font-semibold text-slate-950 transition hover:from-amber-300 hover:to-amber-400"
+                          style={getMarketplaceButtonStyle(p.marketplace)}
+                          className="rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm transition hover:brightness-110 active:scale-[0.99]"
                         >
                           {`Salin link (${p.marketplace || "Shopee"})`}
                         </button>
                         <button
                           type="button"
                           onClick={() => void copyReadyPackage(p)}
+                          title={
+                            source === "wa"
+                              ? `Salin Draf Status WA (otomatis aman <= ${WA_STATUS_HARD_LIMIT} karakter & link tetap utuh)`
+                              : "Salin paket promosi siap posting"
+                          }
                           className="rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-3 py-2 text-xs font-semibold text-emerald-300 transition hover:bg-emerald-500/25"
                         >
                           {source === "wa"

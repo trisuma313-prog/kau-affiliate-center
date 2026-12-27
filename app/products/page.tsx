@@ -888,7 +888,7 @@ export default function ProductsPage() {
                         setSelectedIds([]);
                         setShowSelectedPanel(false);
                       }}
-                      className="rounded-lg border border-rose-400/50 bg-rose-500/15 px-3 py-1.5 font-semibold text-rose-200 transition hover:bg-rose-500/25"
+                      style={{ backgroundColor: "#e11d48", color: "#ffffff", borderColor: "#be123c" }} className="rounded-lg border px-3 py-1.5 font-semibold shadow-sm transition hover:brightness-110"
                     >
                       {`\u2715 Uncheck Semua (${selectedIds.length})`}
                     </button>
@@ -1185,7 +1185,8 @@ export default function ProductsPage() {
                     setSelectedIds([]);
                     setShowSelectedPanel(false);
                   }}
-                  className="rounded-xl border border-rose-400/50 bg-rose-500/15 px-3 py-2 text-xs font-bold text-rose-200 hover:bg-rose-500/25"
+                  style={{ backgroundColor: "#e11d48", color: "#ffffff", borderColor: "#be123c" }}
+                  className="rounded-xl border px-3 py-2 text-xs font-bold shadow-sm transition hover:brightness-110 active:scale-[0.99]"
                 >
                   {"\u2715 Uncheck Semua"}
                 </button>

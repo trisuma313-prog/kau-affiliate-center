@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 const DEFAULT_SITE_URL = "https://kau-affiliate-center.vercel.app";
 const CLICK_MILESTONES = [10, 25, 50, 100, 250, 500];
-const OG_IMAGE_VERSION = "3";
+const OG_IMAGE_VERSION = "4";
 
 function parseProductId(rawId: string): number {
   const match = rawId.trim().match(/^(\d+)/);

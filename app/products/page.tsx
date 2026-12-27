@@ -729,26 +729,33 @@ export default function ProductsPage() {
 
           <div className="grid grid-cols-3 gap-3 sm:gap-4">
             {[
-              { label: "Total Produk", value: stats.total, color: "text-white" },
+              { label: "Total Produk", value: stats.total, color: "#0f172a" },
               {
                 label: "Produk Aktif",
                 value: stats.active,
-                color: "text-emerald-400",
+                color: "#059669",
               },
               {
                 label: "Total Klik",
                 value: stats.clicks,
-                color: "text-amber-400",
+                color: "#d97706",
               },
             ].map((s) => (
               <div
                 key={s.label}
-                className="rounded-2xl border border-slate-800/80 bg-gradient-to-b from-slate-900/80 to-slate-950/80 p-4 sm:p-5"
+                style={{ backgroundColor: "#ffffff", borderColor: "#cbd5e1" }}
+                className="rounded-2xl border p-4 shadow-sm sm:p-5"
               >
-                <p className="text-[11px] font-medium uppercase tracking-wider text-slate-400 sm:text-xs">
+                <p
+                  style={{ color: "#475569" }}
+                  className="text-[11px] font-semibold uppercase tracking-wider sm:text-xs"
+                >
                   {s.label}
                 </p>
-                <p className={`mt-1 text-2xl font-bold sm:text-3xl ${s.color}`}>
+                <p
+                  style={{ color: s.color }}
+                  className="mt-1 text-2xl font-bold sm:text-3xl"
+                >
                   {s.value.toLocaleString("id-ID")}
                 </p>
               </div>

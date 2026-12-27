@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { cache } from "react";
 import { headers } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 import GoRedirectClient from "../../../src/components/GoRedirectClient";
@@ -7,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 const DEFAULT_SITE_URL = "https://kau-affiliate-center.vercel.app";
 const CLICK_MILESTONES = [10, 25, 50, 100, 250, 500];
-const OG_IMAGE_VERSION = "2";
+const OG_IMAGE_VERSION = "3";
 
 function parseProductId(rawId: string): number {
   const match = rawId.trim().match(/^(\d+)/);
@@ -28,6 +29,22 @@ function getSupabaseServerClient() {
     auth: { persistSession: false },
   });
 }
+
+// Deduplikasi query produk antara generateMetadata & GoProductPage dalam 1 request
+const getProductById = cache(async (productId: number) => {
+  const supabase = getSupabaseServerClient();
+  if (!supabase) return null;
+
+  const { data } = await supabase
+    .from("products")
+    .select(
+      "id, user_id, name, marketplace, description, image_url, video_url, price, affiliate_url, click_count"
+    )
+    .eq("id", productId)
+    .maybeSingle();
+
+  return data || null;
+});
 
 function resolveBaseUrl(reqHeaders: Headers): string {
   const rawSiteUrl = process.env.NEXT_PUBLIC_SITE_URL || "";
@@ -79,14 +96,13 @@ function isPreviewBot(userAgent: string): boolean {
   if (!ua) return false;
 
   if (
-    /facebookexternalhit|facebot|twitterbot|telegrambot|slackbot|linkedinbot|discordbot|pinterest|googlebot|bingbot|applebot|embedly|vkshare|qwantify|skypeuripreview|crawler|spider|headlesschrome|curl\/|wget\/|python-requests|go-http-client/i.test(
+    /facebookexternalhit|facebookplatform|facebot|meta-externalagent|meta-externalfetcher|twitterbot|telegrambot|slackbot|linkedinbot|discordbot|pinterest|googlebot|bingbot|applebot|embedly|vkshare|qwantify|skypeuripreview|crawler|spider|headlesschrome|curl\/|wget\/|python-requests|go-http-client/i.test(
       ua
     )
   ) {
     return true;
   }
 
-  // Pisahkan crawler WhatsApp dari browser mobile/WebView asli yang menyertakan kata WhatsApp
   if (/whatsapp/i.test(ua)) {
     const looksLikeRealMobileBrowser =
       /(applewebkit|chrome\/|crios\/|fxios\/|safari\/)/i.test(ua) &&
@@ -95,6 +111,16 @@ function isPreviewBot(userAgent: string): boolean {
   }
 
   return false;
+}
+
+function formatMetaTitle(rawName?: string | null, store = "Shopee"): string {
+  const suffix = ` - Resmi ${store}`;
+  const clean = (rawName || "").replace(/\s+/g, " ").trim();
+  if (!clean) return `Cek Promo & Voucher Resmi ${store}`;
+  const maxNameLen = Math.max(24, 90 - suffix.length);
+  const shortName =
+    clean.length > maxNameLen ? `${clean.slice(0, maxNameLen - 3).trim()}...` : clean;
+  return `${shortName}${suffix}`;
 }
 
 function buildHookDescription(
@@ -236,22 +262,10 @@ export async function generateMetadata({
     return { title: "Rekomendasi Produk Pilihan" };
   }
 
-  const supabase = getSupabaseServerClient();
-  const { data: product } = supabase
-    ? await supabase
-        .from("products")
-        .select("id, name, marketplace, description, video_url, image_url")
-        .eq("id", productId)
-        .maybeSingle()
-    : { data: null };
-
+  const product = await getProductById(productId);
   const store = String(product?.marketplace || "Shopee");
-  const title = product?.name
-    ? `${product.name} - Resmi ${store}`
-    : `Cek Promo & Voucher Resmi ${store}`;
+  const title = formatMetaTitle(product?.name, store);
   const description = buildHookDescription(product?.description, store);
-
-  // Selalu gunakan kartu PNG 1200x630 dari /go/og/[id].png agar tidak terkena WebP/hotlink CDN
   const ogImageUrl = `${baseUrl}/go/og/${productId}.png?v=${OG_IMAGE_VERSION}`;
 
   const videoUrl =
@@ -321,13 +335,7 @@ export default async function GoProductPage({
     );
   }
 
-  const { data: product } = await supabase
-    .from("products")
-    .select(
-      "id, user_id, name, marketplace, image_url, video_url, price, affiliate_url, click_count"
-    )
-    .eq("id", productId)
-    .maybeSingle();
+  const product = await getProductById(productId);
 
   if (!product || !product.affiliate_url) {
     return (
@@ -347,21 +355,19 @@ export default async function GoProductPage({
     const initialCount =
       typeof product.click_count === "number" ? product.click_count : null;
 
-    const updatedClickCount = await incrementClickCountSafe(
-      supabase,
-      productId,
-      initialCount
-    );
+    const [updatedClickCount, clickInsertRes] = await Promise.all([
+      incrementClickCountSafe(supabase, productId, initialCount),
+      supabase.from("clicks").insert({
+        product_id: productId,
+        source: clickSource,
+      }),
+    ]);
 
-    const { error: clickInsertErr } = await supabase.from("clicks").insert({
-      product_id: productId,
-      source: clickSource,
-    });
-    if (clickInsertErr) {
+    if (clickInsertRes.error) {
       console.error("[go/click] Gagal insert tabel clicks:", {
         productId,
-        message: clickInsertErr.message,
-        code: clickInsertErr.code,
+        message: clickInsertRes.error.message,
+        code: clickInsertRes.error.code,
         usingServiceRole,
       });
     }

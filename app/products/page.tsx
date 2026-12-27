@@ -83,9 +83,9 @@ function getMarketplaceButtonStyle(marketplace?: string | null): {
   }
   if (mp.includes("shopee")) {
     return {
-      background: "linear-gradient(135deg, #ee4d2d 0%, #d93e20 100%)",
+      background: "linear-gradient(135deg, #ff7a00 0%, #e65c00 100%)",
       color: "#ffffff",
-      border: "1px solid #c73519",
+      border: "1px solid #cc5200",
     };
   }
   if (mp.includes("tiktok")) {
@@ -129,7 +129,7 @@ function getMarketplaceBadgeClass(marketplace?: string | null): string {
     return "border border-emerald-500/35 bg-emerald-500/15 text-emerald-300 font-semibold";
   }
   if (mp.includes("shopee")) {
-    return "border border-orange-500/35 bg-orange-500/15 text-orange-300 font-semibold";
+    return "border border-orange-500/45 bg-orange-500/15 text-orange-500 font-semibold";
   }
   if (mp.includes("tiktok")) {
     return "border border-rose-500/35 bg-rose-500/15 text-rose-300 font-semibold";

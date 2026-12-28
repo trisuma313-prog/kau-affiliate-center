@@ -54,7 +54,7 @@ function buildAutoCompleteDescription(params: {
       : `Tersedia promo & voucher diskon terbaru langsung di toko resmi ${store}.`;
 
   return [
-    `${params.name.trim()} merupakan pilihan unggulan di kategori ${cat} yang dirancang praktis untuk pemakaian sehari-hari.`,
+    `${params.name.trim()} — pilihan praktis kategori ${cat} untuk kebutuhan harian.`,
     cleanExisting ? cleanExisting : `Kualitas terkurasi dengan ulasan pembeli positif dan pengiriman aman melalui ${store}.`,
     priceLine,
     `Klik tautan resmi untuk melihat detail spesifikasi lengkap, varian warna/ukuran, serta ulasan pembeli asli.`,

@@ -349,7 +349,7 @@ export default function BulkImportProductsPage() {
                         prev.map((it) => ({ ...it, selected: false }))
                       )
                     }
-                    className="rounded-lg border border-rose-400/50 bg-rose-500/15 px-3 py-1.5 font-semibold text-rose-200 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+                    style={{ backgroundColor: "#e11d48", color: "#ffffff", borderColor: "#be123c" }} className="rounded-lg border px-3 py-1.5 font-semibold shadow-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {`\u2715 Uncheck Semua (${selectedCount})`}
                   </button>
@@ -371,12 +371,12 @@ export default function BulkImportProductsPage() {
                           disabled={saving || processing}
                           onClick={() => updateItem(it.id, { selected: false })}
                           title={`Uncheck ${it.name.trim() || it.affiliate_url}`}
-                          className="inline-flex max-w-[230px] items-center gap-1 rounded-lg border border-white/15 bg-slate-950/80 px-2 py-1 text-[11px] font-medium text-slate-100 transition hover:border-rose-400/60 hover:bg-rose-500/15 hover:text-rose-200 disabled:opacity-40"
+                          className="inline-flex max-w-[230px] items-center gap-1 rounded-lg border border-slate-300 bg-slate-950/80 px-2 py-1 text-[11px] font-medium text-slate-100 transition hover:border-rose-500 hover:bg-rose-500/15 hover:text-rose-600 disabled:opacity-40"
                         >
                           <span className="truncate">
                             {it.name.trim() || it.affiliate_url}
                           </span>
-                          <span className="shrink-0 font-bold text-rose-300">
+                          <span style={{ color: "#e11d48" }} className="shrink-0 font-bold">
                             {"\u2715"}
                           </span>
                         </button>

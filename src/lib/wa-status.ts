@@ -24,10 +24,83 @@ export interface WaStatusQueueItem extends WaStatusResult {
 }
 
 export const WA_STATUS_HARD_LIMIT = 700;
-export const WA_STATUS_SAFE_LIMIT = 680; // margin aman 20 karakter dari batas 700 WA
+export const WA_STATUS_SAFE_LIMIT = 680;
+// Target aman agar Status WA tidak terpotong & link preview gambar selalu terpicu
+export const WA_STATUS_PREVIEW_SAFE_LIMIT = 340;
+const MAX_SINGLE_DESC_CHARS = 135;
+
+const BOILERPLATE_PATTERNS: RegExp[] = [
+  /merupakan pilihan unggulan di kategori/i,
+  /dirancang praktis untuk pemakaian sehari-hari/i,
+  /kualitas terkurasi dengan ulasan pembeli positif/i,
+  /pengiriman aman melalui\s+(shopee|tokopedia|tiktok|lazada|blibli)/i,
+  /estimasi harga mulai rp/i,
+  /harga\s*&\s*voucher promo dapat berubah sewaktu-waktu/i,
+  /cek di link resmi untuk melihat detail spesifikasi/i,
+  /tautan afiliasi\s*[\u2022\u00B7\-]/i,
+];
 
 function normalizeText(text: string): string {
-  return text.replace(/\s+/g, " ").trim();
+  return text.replace(/\uFFFD/g, "").replace(/\s+/g, " ").trim();
+}
+
+/** Hilangkan frasa panjang (3-10 kata) yang berulang berurutan pada judul */
+function dedupeTitle(raw: string): string {
+  const clean = normalizeText(raw);
+  if (!clean) return "";
+  const words = clean.split(" ");
+  for (let k = Math.min(10, Math.floor(words.length / 2)); k >= 3; k--) {
+    for (let i = 0; i <= words.length - k * 2; i++) {
+      const first = words
+        .slice(i, i + k)
+        .join(" ")
+        .toLowerCase()
+        .replace(/^[\-\u2013\u2014\u2022,:\s]+|[\-\u2013\u2014\u2022,:\s]+$/g, "");
+      const second = words
+        .slice(i + k, i + k * 2)
+        .join(" ")
+        .toLowerCase()
+        .replace(/^[\-\u2013\u2014\u2022,:\s]+|[\-\u2013\u2014\u2022,:\s]+$/g, "");
+      if (first && first === second) {
+        words.splice(i + k, k);
+        return dedupeTitle(words.join(" "));
+      }
+    }
+  }
+  return clean;
+}
+
+/** Buang kalimat boilerplate template & pengulangan judul agar Status WA tetap ringkas */
+function cleanDescriptionForWaStatus(
+  rawDesc: string | undefined,
+  cleanTitle: string
+): string {
+  if (!rawDesc) return "";
+  const clean = normalizeText(rawDesc);
+  if (!clean) return "";
+
+  const sentences = clean.split(/(?<=[.!?])\s+/);
+  const kept = sentences.filter((s) => {
+    const trimmed = s.trim();
+    if (!trimmed) return false;
+    return !BOILERPLATE_PATTERNS.some((re) => re.test(trimmed));
+  });
+
+  let result = normalizeText(kept.join(" "));
+  if (!result) return "";
+
+  const titlePrefix = cleanTitle.toLowerCase().slice(0, 32);
+  if (
+    titlePrefix.length >= 16 &&
+    result.toLowerCase().startsWith(titlePrefix)
+  ) {
+    if (result.length <= cleanTitle.length + 25) return "";
+    result = normalizeText(
+      result.slice(cleanTitle.length).replace(/^[\-\u2013\u2014:,.|\s]+/, "")
+    );
+  }
+
+  return result;
 }
 
 /** Potong teks rapi per kata tanpa memutus kata di tengah */
@@ -49,31 +122,46 @@ function truncateWords(
 
 /**
  * Buat draf Status WA untuk 1 produk:
- * - Panjang aman <= 680 karakter (batas WA 700)
- * - Link /go/[id] SELALU utuh dan tidak pernah terpotong
- * - Deskripsi dipotong rapi per kata jika melebihi sisa ruang
+ * - Target ringkas <= 340 karakter (aman dari pemotongan WA & selalu memicu preview gambar link)
+ * - Link affiliate/pelacak SELALU dihitung duluan sehingga tidak pernah terpotong
+ * - Bebas emoji 4-byte agar tidak berubah menjadi tanda tanya hitam di HP/Android
  */
 export function buildSingleProductWaStatus(
   item: WaProductItem,
   options?: { badge?: string; maxLength?: number }
 ): WaStatusResult {
-  const limit = options?.maxLength ?? WA_STATUS_SAFE_LIMIT;
-  const label = item.marketplaceLabel?.trim() || "Shopee (Resmi)";
-  const badgeLine = options?.badge ? `${options.badge}\n` : "";
-  const titleObj = truncateWords(item.title, 90);
-  const priceLine = item.price ? `\n\u{1F4B0} ${item.price}` : "";
-  const footer = `\n\nCek di ${label}:\n${item.goUrl}`;
+  const limit = options?.maxLength ?? WA_STATUS_PREVIEW_SAFE_LIMIT;
+  const label = normalizeText(item.marketplaceLabel || "") || "Shopee (Resmi)";
+  const cleanBadge = options?.badge ? normalizeText(options.badge) : "";
+  const badgeLine = cleanBadge ? `${cleanBadge}\n` : "";
+  const cleanUrl = (item.goUrl || "").trim();
+  const priceText = item.price ? normalizeText(item.price) : "";
+  const priceLine = priceText ? `\nHarga: ${priceText}` : "";
+  const footer = `\n\nCek di ${label}:\n${cleanUrl}`;
+
+  const cleanTitle = dedupeTitle(item.title);
+  const maxTitleBudget = Math.min(
+    82,
+    Math.max(20, limit - badgeLine.length - priceLine.length - footer.length - 1)
+  );
+  const titleObj = truncateWords(cleanTitle, maxTitleBudget);
 
   const fixedBase = `${badgeLine}${titleObj.value}${priceLine}${footer}`;
-  const availableForDesc = Math.max(0, limit - fixedBase.length - 2);
+  const availableForDesc = Math.min(
+    MAX_SINGLE_DESC_CHARS,
+    Math.max(0, limit - fixedBase.length - 2)
+  );
 
+  const cleanedDesc = cleanDescriptionForWaStatus(item.shortDesc, cleanTitle);
   let descLine = "";
   let descTruncated = false;
 
-  if (item.shortDesc && availableForDesc > 20) {
-    const descObj = truncateWords(item.shortDesc, availableForDesc);
-    descLine = `\n\n${descObj.value}`;
-    descTruncated = descObj.truncated;
+  if (cleanedDesc && availableForDesc > 24) {
+    const descObj = truncateWords(cleanedDesc, availableForDesc);
+    if (descObj.value) {
+      descLine = `\n\n${descObj.value}`;
+      descTruncated = descObj.truncated;
+    }
   }
 
   const text = `${badgeLine}${titleObj.value}${priceLine}${descLine}${footer}`;
@@ -88,7 +176,7 @@ export function buildSingleProductWaStatus(
 
 /**
  * Ubah hasil Multi-Select menjadi ANTREAN Status WA terpisah (1 produk = 1 status).
- * Digunakan untuk alur kirim bertahap: #1 terkirim -> lanjut #2 -> dst.
+ * Label "Rekomendasi X/Y" hanya muncul bila antrean lebih dari 1 produk.
  */
 export function buildWaStatusQueue(
   items: WaProductItem[],
@@ -97,15 +185,16 @@ export function buildWaStatusQueue(
   const total = items.length;
   return items.map((item, idx) => {
     const order = idx + 1;
-    const badge = options?.includeCounterBadge
-      ? `\u{1F4CC} Rekomendasi ${order}/${total}`
-      : undefined;
+    const badge =
+      options?.includeCounterBadge && total > 1
+        ? `Rekomendasi ${order}/${total}`
+        : undefined;
     const result = buildSingleProductWaStatus(item, { badge });
 
     return {
       ...result,
       id: item.id || String(order),
-      title: item.title,
+      title: dedupeTitle(item.title),
       goUrl: item.goUrl,
       order,
       total,
@@ -120,9 +209,10 @@ export function buildMultiProductWaStatus(
   items: WaProductItem[],
   catalogUrl?: string
 ): WaStatusResult & { includedCount: number } {
-  const header = "\u{1F525} Rekomendasi Pilihan Hari Ini:\n";
+  const maxMultiLimit = 450;
+  const header = "Rekomendasi Pilihan Hari Ini:\n";
   const footer = catalogUrl
-    ? `\nLihat semua promo di Shopee:\n${catalogUrl}`
+    ? `\nLihat semua promo:\n${catalogUrl}`
     : "";
 
   let body = "";
@@ -130,11 +220,11 @@ export function buildMultiProductWaStatus(
 
   for (let i = 0; i < items.length; i++) {
     const item = items[i];
-    const shortTitle = truncateWords(item.title, 48).value;
-    const price = item.price ? ` (${item.price})` : "";
-    const entry = `\n${i + 1}. ${shortTitle}${price}\n${item.goUrl}\n`;
+    const shortTitle = truncateWords(dedupeTitle(item.title), 46).value;
+    const price = item.price ? ` (${normalizeText(item.price)})` : "";
+    const entry = `\n${i + 1}. ${shortTitle}${price}\n${(item.goUrl || "").trim()}\n`;
 
-    if ((header + body + entry + footer).length <= WA_STATUS_SAFE_LIMIT) {
+    if ((header + body + entry + footer).length <= maxMultiLimit) {
       body += entry;
       includedCount++;
     } else {
@@ -157,10 +247,12 @@ export function buildMultiProductWaStatus(
  * Draf lengkap tanpa batas 700 karakter (untuk Facebook / WA Chat / Grup).
  */
 export function buildLongCaptionForChatOrFb(item: WaProductItem): string {
-  const label = item.marketplaceLabel?.trim() || "Shopee (Resmi)";
-  const parts = [item.title.trim()];
-  if (item.price) parts.push(`\u{1F4B0} Harga: ${item.price}`);
-  if (item.shortDesc?.trim()) parts.push(`\n${item.shortDesc.trim()}`);
-  parts.push(`\n\u{1F6D2} Cek detail & promo di ${label}:\n${item.goUrl}`);
+  const label = normalizeText(item.marketplaceLabel || "") || "Shopee (Resmi)";
+  const cleanTitle = dedupeTitle(item.title);
+  const parts = [cleanTitle];
+  if (item.price) parts.push(`Harga: ${normalizeText(item.price)}`);
+  const cleanedDesc = cleanDescriptionForWaStatus(item.shortDesc, cleanTitle);
+  if (cleanedDesc) parts.push(`\n${cleanedDesc}`);
+  parts.push(`\nCek detail & promo di ${label}:\n${(item.goUrl || "").trim()}`);
   return parts.join("\n").trim();
 }

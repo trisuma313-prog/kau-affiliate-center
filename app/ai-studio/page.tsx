@@ -199,7 +199,7 @@ function buildAutoBuyerDescription(params: {
       : `Tersedia promo & voucher diskon terbaru langsung di toko resmi ${pStore}.`;
 
   return [
-    `${pName} merupakan pilihan unggulan di kategori ${pCat} yang dirancang praktis untuk pemakaian sehari-hari.`,
+    `${pName} — pilihan praktis kategori ${pCat} untuk kebutuhan harian.`,
     clean || `Kualitas terkurasi dengan ulasan pembeli positif dan pengiriman aman melalui ${pStore}.`,
     priceLine,
     `Klik tautan resmi untuk melihat detail spesifikasi lengkap, varian, serta ulasan pembeli asli.`,
@@ -1359,7 +1359,7 @@ export default function AiStudioPage() {
                     type="button"
                     disabled={multiSelectedIds.length === 0}
                     onClick={() => setMultiSelectedIds([])}
-                    className="rounded-lg border border-rose-400/50 bg-rose-500/15 px-3 py-1.5 text-xs font-semibold text-rose-200 transition hover:bg-rose-500/25 disabled:cursor-not-allowed disabled:opacity-40"
+                    style={{ backgroundColor: "#e11d48", color: "#ffffff", borderColor: "#be123c" }} className="rounded-lg border px-3 py-1.5 text-xs font-semibold shadow-sm transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-40"
                   >
                     {`\u2715 Uncheck Semua (${multiSelectedIds.length})`}
                   </button>
@@ -1413,7 +1413,7 @@ export default function AiStudioPage() {
                     <button
                       type="button"
                       onClick={() => setMultiSelectedIds([])}
-                      className="rounded-lg border border-rose-400/50 bg-rose-500/15 px-2.5 py-1 text-[11px] font-semibold text-rose-200 transition hover:bg-rose-500/25"
+                      style={{ backgroundColor: "#e11d48", color: "#ffffff", borderColor: "#be123c" }} className="rounded-lg border px-2.5 py-1 text-[11px] font-semibold shadow-sm transition hover:brightness-110"
                     >
                       {`\u2715 Uncheck Semua (${multiSelectedIds.length})`}
                     </button>
@@ -1429,10 +1429,10 @@ export default function AiStudioPage() {
                           )
                         }
                         title={`Uncheck ${item.name}`}
-                        className="inline-flex max-w-[200px] items-center gap-1 rounded-lg border border-white/15 bg-slate-950/80 px-2 py-1 text-[11px] font-medium text-slate-100 transition hover:border-rose-400/60 hover:bg-rose-500/15 hover:text-rose-200"
+                        className="inline-flex max-w-[200px] items-center gap-1 rounded-lg border border-slate-300 bg-slate-950/80 px-2 py-1 text-[11px] font-medium text-slate-100 transition hover:border-rose-500 hover:bg-rose-500/15 hover:text-rose-600"
                       >
                         <span className="truncate">{item.name}</span>
-                        <span className="shrink-0 font-bold text-rose-300">{"\u2715"}</span>
+                        <span style={{ color: "#e11d48" }} className="shrink-0 font-bold">{"\u2715"}</span>
                       </button>
                     ))}
                     {multiSelectedProducts.length > 16 && (

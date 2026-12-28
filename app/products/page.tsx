@@ -806,7 +806,7 @@ export default function ProductsPage() {
               placeholder="Link untuk Platform"
               options={SOURCES.map((s) => ({
                 value: s.key,
-                label: `Link untuk: ${s.label}`,
+                label: `Untuk: ${s.label}`,
               }))}
             />
           </div>

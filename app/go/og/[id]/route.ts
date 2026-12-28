@@ -11,6 +11,12 @@ const FETCH_TIMEOUT_MS = 5000;
 const OG_CACHE_CONTROL =
   "public, max-age=3600, s-maxage=86400, stale-while-revalidate=86400";
 
+interface NormalizedPhotoResult {
+  dataUri: string;
+  cropped: boolean;
+  dims: string;
+}
+
 function parseProductId(rawId: string): number {
   const match = rawId.trim().match(/^(\d+)/);
   if (!match?.[1]) return NaN;
@@ -58,9 +64,9 @@ function truncateText(text: string, maxLen: number): string {
   return `${clean.slice(0, maxLen - 3).trim()}...`;
 }
 
-async function fetchAndNormalizePhotoDataUri(
+async function fetchAndNormalizePhoto(
   rawUrl: string
-): Promise<string | null> {
+): Promise<NormalizedPhotoResult | null> {
   let rawBytes: Uint8Array | null = null;
 
   if (rawUrl.startsWith("data:image/")) {
@@ -86,7 +92,11 @@ async function fetchAndNormalizePhotoDataUri(
       if (!upstream.ok) return null;
 
       const ctype = (upstream.headers.get("content-type") || "").toLowerCase();
-      if (ctype.startsWith("text/") || ctype.includes("json") || ctype.includes("html")) {
+      if (
+        ctype.startsWith("text/") ||
+        ctype.includes("json") ||
+        ctype.includes("html")
+      ) {
         return null;
       }
 
@@ -106,11 +116,130 @@ async function fetchAndNormalizePhotoDataUri(
 
   if (!rawBytes) return null;
 
-  // Konversi WebP / PNG / JPEG / GIF apa pun menjadi JPEG 416x416 agar Satori selalu bisa merender foto asli
   try {
-    const jpegBuf = await sharp(Buffer.from(rawBytes))
+    // Normalisasi ke buffer sRGB raw agar pemindai letterbox kebal terhadap alpha/WebP/EXIF
+    const { data, info } = await sharp(Buffer.from(rawBytes))
       .rotate()
+      .toColorspace("srgb")
       .flatten({ background: { r: 255, g: 255, b: 255 } })
+      .removeAlpha()
+      .raw()
+      .toBuffer({ resolveWithObject: true });
+
+    const { width, height, channels } = info;
+    if (width < 20 || height < 20 || channels < 3) {
+      const fallbackBuf = await sharp(Buffer.from(rawBytes))
+        .rotate()
+        .flatten({ background: { r: 255, g: 255, b: 255 } })
+        .resize(416, 416, {
+          fit: "contain",
+          background: { r: 255, g: 255, b: 255, alpha: 1 },
+        })
+        .jpeg({ quality: 86, progressive: false })
+        .toBuffer();
+      return {
+        dataUri: `data:image/jpeg;base64,${fallbackBuf.toString("base64")}`,
+        cropped: false,
+        dims: `${width}x${height}->nocrop`,
+      };
+    }
+
+    const stepX = Math.max(1, Math.floor(width / 120));
+    const stepY = Math.max(1, Math.floor(height / 120));
+
+    const isBarRow = (y: number): boolean => {
+      let sampled = 0;
+      let darkCount = 0;
+      let whiteCount = 0;
+      const rowOffset = y * width * channels;
+      for (let x = 0; x < width; x += stepX) {
+        const idx = rowOffset + x * channels;
+        const r = data[idx] ?? 0;
+        const g = data[idx + 1] ?? 0;
+        const b = data[idx + 2] ?? 0;
+        sampled++;
+        if (r <= 34 && g <= 34 && b <= 34) {
+          darkCount++;
+        } else if (r >= 242 && g >= 242 && b >= 242) {
+          whiteCount++;
+        }
+      }
+      if (sampled === 0) return false;
+      return darkCount / sampled >= 0.94 || whiteCount / sampled >= 0.96;
+    };
+
+    const isBarCol = (x: number, yStart: number, yEnd: number): boolean => {
+      let sampled = 0;
+      let darkCount = 0;
+      let whiteCount = 0;
+      for (let y = yStart; y <= yEnd; y += stepY) {
+        const idx = (y * width + x) * channels;
+        const r = data[idx] ?? 0;
+        const g = data[idx + 1] ?? 0;
+        const b = data[idx + 2] ?? 0;
+        sampled++;
+        if (r <= 34 && g <= 34 && b <= 34) {
+          darkCount++;
+        } else if (r >= 242 && g >= 242 && b >= 242) {
+          whiteCount++;
+        }
+      }
+      if (sampled === 0) return false;
+      return darkCount / sampled >= 0.94 || whiteCount / sampled >= 0.96;
+    };
+
+    // Batas aman potong: maksimal 35% atas/bawah & 30% kiri/kanan agar produk gelap asli aman
+    const maxCropY = Math.floor(height * 0.35);
+    let top = 0;
+    while (top < maxCropY && isBarRow(top)) top++;
+
+    let bottom = height - 1;
+    while (
+      bottom > height - 1 - maxCropY &&
+      bottom > top &&
+      isBarRow(bottom)
+    ) {
+      bottom--;
+    }
+
+    const maxCropX = Math.floor(width * 0.3);
+    let left = 0;
+    while (left < maxCropX && isBarCol(left, top, bottom)) left++;
+
+    let right = width - 1;
+    while (
+      right > width - 1 - maxCropX &&
+      right > left &&
+      isBarCol(right, top, bottom)
+    ) {
+      right--;
+    }
+
+    const cropWidth = right - left + 1;
+    const cropHeight = bottom - top + 1;
+    const hasMeaningfulCrop =
+      top >= 4 ||
+      height - 1 - bottom >= 4 ||
+      left >= 4 ||
+      width - 1 - right >= 4;
+    const shouldCrop =
+      hasMeaningfulCrop &&
+      cropWidth >= Math.floor(width * 0.35) &&
+      cropHeight >= Math.floor(height * 0.25);
+
+    const basePipe = sharp(data, {
+      raw: { width, height, channels },
+    });
+
+    const jpegBuf = await (shouldCrop
+      ? basePipe.extract({
+          left,
+          top,
+          width: cropWidth,
+          height: cropHeight,
+        })
+      : basePipe
+    )
       .resize(416, 416, {
         fit: "contain",
         background: { r: 255, g: 255, b: 255, alpha: 1 },
@@ -118,9 +247,15 @@ async function fetchAndNormalizePhotoDataUri(
       .jpeg({ quality: 86, progressive: false })
       .toBuffer();
 
-    return `data:image/jpeg;base64,${jpegBuf.toString("base64")}`;
+    return {
+      dataUri: `data:image/jpeg;base64,${jpegBuf.toString("base64")}`,
+      cropped: shouldCrop,
+      dims: shouldCrop
+        ? `${width}x${height}->${cropWidth}x${cropHeight}`
+        : `${width}x${height}`,
+    };
   } catch (err) {
-    console.error("[go/og] Gagal konversi gambar dengan sharp:", err);
+    console.error("[go/og] Gagal konversi/crop gambar dengan sharp:", err);
     return null;
   }
 }
@@ -129,11 +264,11 @@ function renderPngBanner(
   title: string,
   store: string,
   price?: number | null,
-  photoDataUri?: string | null
+  photo?: NormalizedPhotoResult | null
 ) {
   const safeTitle = truncateText(
     title || "Rekomendasi Produk",
-    photoDataUri ? 72 : 84
+    photo ? 72 : 84
   );
   const safeStore = truncateText(store || "Shopee", 24);
   const priceLine =
@@ -141,12 +276,14 @@ function renderPngBanner(
       ? `Kisaran Rp ${Number(price).toLocaleString("id-ID")}`
       : "Cek Harga Promo & Ulasan Resmi";
 
-  const responseHeaders = {
+  const responseHeaders: Record<string, string> = {
     "Cache-Control": OG_CACHE_CONTROL,
-    "X-OG-Has-Photo": photoDataUri ? "1" : "0",
+    "X-OG-Has-Photo": photo ? "1" : "0",
+    "X-OG-Cropped": photo?.cropped ? "1" : "0",
+    "X-OG-Dims": photo?.dims || "none",
   };
 
-  if (photoDataUri) {
+  if (photo) {
     return new ImageResponse(
       React.createElement(
         "div",
@@ -180,7 +317,7 @@ function renderPngBanner(
             },
           },
           React.createElement("img", {
-            src: photoDataUri,
+            src: photo.dataUri,
             width: 416,
             height: 416,
             style: {
@@ -384,6 +521,6 @@ export async function GET(
     return renderPngBanner(prodName, prodStore, prodPrice);
   }
 
-  const photoDataUri = await fetchAndNormalizePhotoDataUri(rawImage);
-  return renderPngBanner(prodName, prodStore, prodPrice, photoDataUri);
+  const photo = await fetchAndNormalizePhoto(rawImage);
+  return renderPngBanner(prodName, prodStore, prodPrice, photo);
 }

@@ -1,9 +1,10 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { useParams, useRouter } from "next/navigation";
 import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { supabase } from "../lib/supabase";
+import { authorizedFetch } from "../lib/auth-fetch";
 import { uploadProductImage } from "../lib/uploadProductImage";
 
 interface ProductRecord {
@@ -109,7 +110,7 @@ export default function EditProductForm() {
     setCategoryHint(null);
 
     try {
-      const res = await fetch("/api/ai/detect-category", {
+      const res = await authorizedFetch("/api/ai/detect-category", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: targetName, description }),

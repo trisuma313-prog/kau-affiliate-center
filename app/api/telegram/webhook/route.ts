@@ -1,4 +1,5 @@
 import { NextResponse } from 'next/server';
+import { timingSafeEquals } from '../../../../src/lib/server-security';
 import { createClient } from '@supabase/supabase-js';
 import { pickRotatedHook } from '@/src/lib/hookRotator';
 
@@ -40,12 +41,18 @@ async function getUserSettingsByChatId(chatId: string | number) {
 
 async function kirimDaftarProduk(chatId: number) {
   const { data: settings } = await getUserSettingsByChatId(chatId);
-  let query = supabase
+  if (!settings?.user_id) {
+    return tg('sendMessage', {
+      chat_id: chatId,
+      text: `ℹ️ Akun Telegram ini belum terhubung.\nKetik /myid lalu masukkan Chat ID kamu (${chatId}) di pengaturan akun KAU Affiliate Center.`,
+    });
+  }
+  const query = supabase
     .from('products')
     .select('id, name, marketplace, price, ai_hook, ai_caption')
+    .eq('user_id', settings.user_id)
     .order('id', { ascending: false })
     .limit(5);
-  if (settings?.user_id) query = query.eq('user_id', settings.user_id);
 
   const { data } = await query;
   if (!data || data.length === 0) {
@@ -69,14 +76,36 @@ async function kirimDaftarProduk(chatId: number) {
 }
 
 async function kirimPromosiProduk(chatId: number, productId: string) {
-  const link = `${BASE_URL}/go/${encodeURIComponent(productId)}?src=tg`;
+  const { data: settings } = await getUserSettingsByChatId(chatId);
+  if (!settings?.user_id) {
+    return tg('sendMessage', {
+      chat_id: chatId,
+      text: `ℹ️ Akun Telegram ini belum terhubung.\nKetik /myid lalu masukkan Chat ID kamu (${chatId}) di pengaturan akun KAU Affiliate Center.`,
+    });
+  }
+  const cleanId = String(productId || '').trim();
+  if (!/^\d+$/.test(cleanId)) {
+    return tg('sendMessage', {
+      chat_id: chatId,
+      text: 'ℹ️ ID produk harus berupa angka. Contoh: /go 12',
+    });
+  }
   const { data } = await supabase
     .from('products')
     .select('id, name, marketplace, price, description, ai_hook, ai_description, ai_caption')
-    .eq('id', productId)
+    .eq('id', Number(cleanId))
+    .eq('user_id', settings.user_id)
     .maybeSingle();
 
-  const text = data ? buildPromoText(data, 'tg') : `🔗 Link Cepat Produk:\n${link}`;
+  if (!data) {
+    return tg('sendMessage', {
+      chat_id: chatId,
+      text: `ℹ️ Produk #${cleanId} tidak ditemukan pada akun Telegram ini.`,
+    });
+  }
+
+  const link = `${BASE_URL}/go/${encodeURIComponent(String(data.id))}?src=tg`;
+  const text = buildPromoText(data, 'tg');
   await tg('sendMessage', {
     chat_id: chatId,
     text,
@@ -201,7 +230,13 @@ async function kirimRekap(chatId: number, filterRoom = '') {
 
 async function kirimMenuMode(chatId: number) {
   const { data: settings } = await getUserSettingsByChatId(chatId);
-  const current = settings?.distribution_mode || 'round_robin';
+  if (!settings?.user_id) {
+    return tg('sendMessage', {
+      chat_id: chatId,
+      text: `ℹ️ Akun Telegram ini belum terhubung.\nKetik /myid lalu masukkan Chat ID kamu (${chatId}) di pengaturan akun KAU Affiliate Center.`,
+    });
+  }
+  const current = settings.distribution_mode || 'round_robin';
   await tg('sendMessage', {
     chat_id: chatId,
     text: `⚙️ Pilih Mode Distribusi Produk:\nMode saat ini: *${current === 'round_robin' ? '🔄 Rotasi Merata' : '🎲 Acak'}*`,
@@ -218,12 +253,23 @@ async function kirimMenuMode(chatId: number) {
 }
 
 export async function POST(req: Request) {
+  const webhookSecret = process.env.TELEGRAM_WEBHOOK_SECRET?.trim();
+  if (webhookSecret) {
+    const incoming = req.headers.get('x-telegram-bot-api-secret-token')?.trim() || '';
+    if (!timingSafeEquals(incoming, webhookSecret)) {
+      return NextResponse.json({ error: 'Unauthorized webhook' }, { status: 401 });
+    }
+  }
   try {
     const update = await req.json();
 
     if (update.callback_query) {
       const q = update.callback_query;
-      const chatId = q.message.chat.id;
+      const chatId = q.message?.chat?.id;
+      if (!chatId) {
+        if (q.id) await tg('answerCallbackQuery', { callback_query_id: q.id });
+        return NextResponse.json({ ok: true });
+      }
       if (q.data === 'status') {
         await tg('sendMessage', { chat_id: chatId, text: '✅ Bot Online 24 Jam di Vercel (Webhook Multi-User Aktif)' });
       } else if (q.data === 'produk') {
@@ -236,16 +282,25 @@ export async function POST(req: Request) {
       } else if (q.data === 'menu_mode') {
         await kirimMenuMode(chatId);
       } else if (q.data === 'setmode_round_robin' || q.data === 'setmode_random') {
-        const newMode = q.data === 'setmode_round_robin' ? 'round_robin' : 'random';
-        await supabase
-          .from('user_settings')
-          .update({ distribution_mode: newMode })
-          .eq('telegram_chat_id', String(chatId));
-        await tg('sendMessage', {
-          chat_id: chatId,
-          text: `✅ Mode distribusi diubah ke: *${newMode === 'round_robin' ? '🔄 Rotasi Merata' : '🎲 Acak'}*`,
-          parse_mode: 'Markdown',
-        });
+        const { data: settings } = await getUserSettingsByChatId(chatId);
+        if (!settings?.user_id) {
+          await tg('sendMessage', {
+            chat_id: chatId,
+            text: `ℹ️ Akun Telegram ini belum terhubung.\nKetik /myid lalu masukkan Chat ID kamu (${chatId}) di pengaturan akun KAU Affiliate Center.`,
+          });
+        } else {
+          const newMode = q.data === 'setmode_round_robin' ? 'round_robin' : 'random';
+          await supabase
+            .from('user_settings')
+            .update({ distribution_mode: newMode })
+            .eq('user_id', settings.user_id)
+            .eq('telegram_chat_id', String(chatId));
+          await tg('sendMessage', {
+            chat_id: chatId,
+            text: `✅ Mode distribusi diubah ke: *${newMode === 'round_robin' ? '🔄 Rotasi Merata' : '🎲 Acak'}*`,
+            parse_mode: 'Markdown',
+          });
+        }
       } else if (q.data === 'bantuan_go') {
         await tg('sendMessage', { chat_id: chatId, text: 'ℹ️ Ketik /go <id_produk>\nContoh: /go 12' });
       } else if (q.data?.startsWith('promosi_')) {
@@ -311,13 +366,19 @@ export async function POST(req: Request) {
       }
     } else if (text.startsWith('/tesauto')) {
       const { data: settings } = await getUserSettingsByChatId(chatId);
-      let q = supabase
+      if (!settings?.user_id) {
+        await tg('sendMessage', {
+          chat_id: chatId,
+          text: `ℹ️ Akun Telegram ini belum terhubung.\nKetik /myid lalu masukkan Chat ID kamu (${chatId}) di pengaturan akun KAU Affiliate Center.`,
+        });
+        return NextResponse.json({ ok: true });
+      }
+      const { data } = await supabase
         .from('products')
         .select('id, name, marketplace, price, description, ai_hook, ai_description, ai_caption')
+        .eq('user_id', settings.user_id)
         .order('last_shared_at', { ascending: true, nullsFirst: true })
         .limit(1);
-      if (settings?.user_id) q = q.eq('user_id', settings.user_id);
-      const { data } = await q;
       if (data && data.length > 0) {
         const chosen = data[0];
         const link = `${BASE_URL}/go/${encodeURIComponent(chosen.id)}?src=wa`;

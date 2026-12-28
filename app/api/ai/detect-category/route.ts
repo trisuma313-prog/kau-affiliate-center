@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAuthUser } from "../../../../src/lib/server-security";
 
 const ALLOWED_CATEGORIES = [
   "Kesehatan & Kecantikan",
@@ -13,6 +14,8 @@ const ALLOWED_CATEGORIES = [
 ];
 
 export async function POST(req: Request) {
+  const auth = await requireAuthUser(req);
+  if (!auth.ok) return auth.response;
   try {
     const { name, description } = await req.json();
     const productText = `${name || ""} ${description || ""}`.trim();
@@ -22,9 +25,7 @@ export async function POST(req: Request) {
     }
 
     const apiKey =
-      process.env.GEMINI_API_KEY ||
-      process.env.GOOGLE_GENERATIVE_AI_API_KEY ||
-      process.env.NEXT_PUBLIC_GEMINI_API_KEY;
+      process.env.GEMINI_API_KEY || process.env.GOOGLE_GENERATIVE_AI_API_KEY;
 
     if (!apiKey) {
       return NextResponse.json(

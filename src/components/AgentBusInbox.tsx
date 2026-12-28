@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { authorizedFetch } from "../lib/auth-fetch";
 
 interface BusMessage {
   id: string;
@@ -17,19 +18,29 @@ export default function AgentBusInbox() {
 
   useEffect(() => {
     let active = true;
+    let timer: ReturnType<typeof setInterval> | null = null;
     const load = () => {
-      fetch("/api/agent-bus?to=kau-affiliate-center")
-        .then((r) => (r.ok ? r.json() : null))
+      authorizedFetch("/api/agent-bus?to=kau-affiliate-center")
+        .then((r) => {
+          if (r.status === 401 || r.status === 403 || r.status === 404) {
+            if (timer) {
+              clearInterval(timer);
+              timer = null;
+            }
+            return null;
+          }
+          return r.ok ? r.json() : null;
+        })
         .then((json) => {
           if (active && json?.ok) setMessages(json.messages || []);
         })
         .catch(() => {});
     };
     load();
-    const t = setInterval(load, 5000);
+    timer = setInterval(load, 5000);
     return () => {
       active = false;
-      clearInterval(t);
+      if (timer) clearInterval(timer);
     };
   }, []);
 

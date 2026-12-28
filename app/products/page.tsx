@@ -4,6 +4,7 @@ import { MobileSelect } from "@/src/components/MobileSelect";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { supabase } from "../../src/lib/supabase";
+import { authorizedFetch } from "../../src/lib/auth-fetch";
 import AuthGuard from "../../src/components/AuthGuard";
 import ControlNav from "../../src/components/ControlNav";
 import OnboardingChecklist from "@/src/components/OnboardingChecklist";
@@ -278,7 +279,7 @@ export default function ProductsPage() {
         url: p.affiliate_url || "",
       }));
       try {
-        const res = await fetch("/api/check-links", {
+        const res = await authorizedFetch("/api/check-links", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ links: batch }),

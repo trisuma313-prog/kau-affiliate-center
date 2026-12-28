@@ -1,4 +1,7 @@
 import { NextResponse } from 'next/server';
+import { timingSafeEquals } from '../../../../src/lib/server-security';
+
+export const dynamic = 'force-dynamic';
 import { createClient } from '@supabase/supabase-js';
 import { pickRotatedHook } from '@/src/lib/hookRotator';
 
@@ -23,7 +26,21 @@ function buildPromoText(p: any, source = 'wa') {
   return `${hook}${harga}${desc ? `\n\n${desc}` : ''}\n\nLihat foto & harga promonya:\n${link}`;
 }
 
-export async function GET() {
+export async function GET(req: Request) {
+  const cronSecret = process.env.CRON_SECRET?.trim();
+  if (cronSecret) {
+    const authHeader = req.headers.get('authorization') || '';
+    const bearer = authHeader.toLowerCase().startsWith('bearer ')
+      ? authHeader.slice(7).trim()
+      : '';
+    const customHeader = req.headers.get('x-cron-secret')?.trim() || '';
+    if (!timingSafeEquals(bearer, cronSecret) && !timingSafeEquals(customHeader, cronSecret)) {
+      return NextResponse.json({ error: 'Unauthorized cron' }, { status: 401 });
+    }
+  }
+  if (!BOT_TOKEN) {
+    return NextResponse.json({ ok: false, error: 'BOT_TOKEN belum dikonfigurasi.' }, { status: 503 });
+  }
   const { data: users } = await supabase
     .from('user_settings')
     .select('user_id, telegram_chat_id, distribution_mode')
@@ -77,7 +94,8 @@ export async function GET() {
         last_shared_at: nowIso,
         share_count: (chosen.share_count || 0) + 1,
       })
-      .eq('id', chosen.id);
+      .eq('id', chosen.id)
+      .eq('user_id', user.user_id);
 
     // Hitung progres bulan ini
     const { count: totalCount } = await supabase

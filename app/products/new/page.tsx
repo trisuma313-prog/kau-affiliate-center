@@ -5,6 +5,7 @@ import { useEffect, useState, type ChangeEvent, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "../../../src/lib/supabase";
+import { authorizedFetch } from "../../../src/lib/auth-fetch";
 import { uploadProductImage } from "../../../src/lib/uploadProductImage";
 import AuthGuard from "../../../src/components/AuthGuard";
 import ControlNav from "../../../src/components/ControlNav";
@@ -237,7 +238,7 @@ export default function NewProductPage() {
 
     setDetectingCategoryAi(true);
     try {
-      const res = await fetch("/api/ai/detect-category", {
+      const res = await authorizedFetch("/api/ai/detect-category", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ name: targetName, description }),
@@ -284,7 +285,7 @@ if (existing) {
 }
 
     try {
-      const res = await fetch("/api/extract-product", {
+      const res = await authorizedFetch("/api/extract-product", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: clean }),

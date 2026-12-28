@@ -1,5 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import { createClient, type SupabaseClient } from "@supabase/supabase-js";
 
 export const dynamic = "force-dynamic";
 
@@ -101,79 +101,66 @@ function getWibContext() {
   };
 }
 
-async function getLiveOfficeStats() {
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey =
-    process.env.SUPABASE_SERVICE_ROLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!supabaseUrl || !supabaseKey) {
-    return "Database Supabase belum terhubung.";
-  }
-
+async function getLiveOfficeStats(supabase: SupabaseClient, userId: string) {
   try {
-    const supabase = createClient(supabaseUrl, supabaseKey, {
-      auth: { persistSession: false },
-    });
+    const { data: products } = await supabase
+      .from("products")
+      .select("id, name, category, marketplace, demand_level, click_count, commission_note, status")
+      .eq("user_id", userId)
+      .order("click_count", { ascending: false })
+      .limit(15);
 
-    const [{ data: products }, { data: recentClicks }, { data: sales }] =
-      await Promise.all([
-        supabase
-          .from("products")
-          .select(
-            "id, name, category, marketplace, demand_level, click_count, commission_note, status"
-          )
-          .order("click_count", { ascending: false })
-          .limit(15),
+    const productIds = (products ?? [])
+      .map((p) => Number(p.id))
+      .filter((n) => Number.isFinite(n) && n > 0);
+
+    let recentClicks: Array<{ source: string | null; created_at: string | null }> = [];
+    let sales: Array<{ commission: number | null; quantity: number | null }> = [];
+
+    if (productIds.length > 0) {
+      const [clickRes, saleRes] = await Promise.all([
         supabase
           .from("clicks")
           .select("source, created_at")
+          .in("product_id", productIds)
           .order("created_at", { ascending: false })
           .limit(100),
         supabase
-          .from("sales")
+          .from("sales_logs")
           .select("commission, quantity")
-          .order("created_at", { ascending: false })
+          .in("product_id", productIds)
+          .order("id", { ascending: false })
           .limit(50),
       ]);
+      recentClicks = (clickRes.data as typeof recentClicks) ?? [];
+      sales = (saleRes.data as typeof sales) ?? [];
+    }
 
-    const activeProducts = (products ?? []).filter(
-      (p) => (p.status ?? "active") === "active"
-    );
+    const activeProducts = (products ?? []).filter((p) => (p.status ?? "active") === "active");
     const totalProducts = products?.length ?? 0;
-    const totalClicks =
-      products?.reduce((acc, p) => acc + (Number(p.click_count) || 0), 0) ?? 0;
+    const totalClicks = (products ?? []).reduce((acc, p) => acc + (Number(p.click_count) || 0), 0);
 
     const productListSummary =
       activeProducts.length > 0
         ? activeProducts
             .slice(0, 6)
-            .map(
-              (p) =>
-                `• ${p.name} [${p.marketplace || "Shopee"}] (${
-                  p.click_count ?? 0
-                } klik${p.commission_note ? `, ${p.commission_note}` : ""})`
-            )
+            .map((p) => `• ${p.name} [${p.marketplace || "Shopee"}] (${p.click_count ?? 0} klik${p.commission_note ? `, ${p.commission_note}` : ""})`)
             .join("\n")
         : "• Belum ada produk aktif.";
 
     const sourceBreakdown: Record<string, number> = {};
-    (recentClicks ?? []).forEach((c) => {
+    recentClicks.forEach((c) => {
       const s = c.source || "direct";
       sourceBreakdown[s] = (sourceBreakdown[s] || 0) + 1;
     });
 
-    const totalCommission = (sales ?? []).reduce(
-      (sum, s) => sum + (Number(s.commission) || 0),
-      0
-    );
+    const totalCommission = sales.reduce((sum, s) => sum + (Number(s.commission) || 0), 0);
 
     return [
       `[TARGET 1 - PENJUALAN PRODUK AFFILIATE]: ${totalProducts} total produk (${activeProducts.length} aktif), ${totalClicks} total klik, estimasi komisi tercatat Rp ${totalCommission.toLocaleString("id-ID")}.`,
       `Daftar Produk Teratas:\n${productListSummary}`,
       `Distribusi Sumber Klik: ${JSON.stringify(sourceBreakdown)}`,
-      `[TARGET 2 - MONETISASI FB PRO 'Tri SuMa']: Target mingguan dasar 8 Postingan, 14 Cerita, 10 Komentar. Konten animasi edukasi/hiburan murni DILARANG ditempeli link afiliasi agar jangkauan organik FB Pro maksimal.`,
+      "[TARGET 2 - MONETISASI FB PRO 'Tri SuMa']: Target mingguan dasar 8 Postingan, 14 Cerita, 10 Komentar. Konten animasi edukasi/hiburan murni DILARANG ditempeli link afiliasi agar jangkauan organik FB Pro maksimal.",
     ].join("\n");
   } catch {
     return "Data statistik sedang disinkronkan.";
@@ -181,6 +168,44 @@ async function getLiveOfficeStats() {
 }
 
 export async function POST(req: NextRequest) {
+  const authHeader = req.headers.get("authorization") || "";
+  const token = authHeader.toLowerCase().startsWith("bearer ")
+    ? authHeader.slice(7).trim()
+    : "";
+  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
+  const supabaseKey =
+    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
+
+  if (!token || !supabaseUrl || !supabaseKey) {
+    return NextResponse.json(
+      { error: "Sesi login diperlukan." },
+      { status: 401 }
+    );
+  }
+
+  const supabase = createClient(supabaseUrl, supabaseKey, {
+    auth: { persistSession: false, autoRefreshToken: false },
+    global: { headers: { Authorization: `Bearer ${token}` } },
+  });
+
+  const { data: userData, error: authError } = await supabase.auth.getUser(token);
+  if (authError || !userData?.user) {
+    return NextResponse.json(
+      { error: "Token login tidak valid atau kedaluwarsa." },
+      { status: 401 }
+    );
+  }
+
+  const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.trim().toLowerCase();
+  const userEmail = (userData.user.email ?? "").trim().toLowerCase();
+  if (!adminEmail || userEmail !== adminEmail) {
+    return NextResponse.json(
+      { error: "Akses API Office dikunci khusus admin." },
+      { status: 403 }
+    );
+  }
+
   try {
     const body = await req.json();
     const staffId = (body?.staffId as StaffId) || "kau";
@@ -196,7 +221,7 @@ export async function POST(req: NextRequest) {
 
     const staff = STAFF_PERSONAS[staffId] || STAFF_PERSONAS.kau;
     const wib = getWibContext();
-    const liveStats = await getLiveOfficeStats();
+    const liveStats = await getLiveOfficeStats(supabase, userData.user.id);
     const geminiKey = process.env.GEMINI_API_KEY;
 
     if (!geminiKey) {

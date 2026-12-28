@@ -2310,9 +2310,14 @@ export default function WebGL3DOfficePage() {
     setBubbleLoading(true);
 
     try {
+      const { data: bubbleSess } = await supabase.auth.getSession();
+      const bubbleToken = bubbleSess.session?.access_token || "";
       const res = await fetch("/api/office-chat", {
         method: "POST",
-        headers: { "Content-Type": "application/json" },
+        headers: {
+          "Content-Type": "application/json",
+          ...(bubbleToken ? { Authorization: `Bearer ${bubbleToken}` } : {}),
+        },
         body: JSON.stringify({
           staffId: staff.id,
           message: q,
@@ -2365,9 +2370,14 @@ export default function WebGL3DOfficePage() {
       const results = await Promise.all(
         STAFF_3D.map(async (st) => {
           try {
+            const { data: staffSess } = await supabase.auth.getSession();
+            const staffToken = staffSess.session?.access_token || "";
             const res = await fetch("/api/office-chat", {
               method: "POST",
-              headers: { "Content-Type": "application/json" },
+              headers: {
+                "Content-Type": "application/json",
+                ...(staffToken ? { Authorization: `Bearer ${staffToken}` } : {}),
+              },
               body: JSON.stringify({
                 staffId: st.id,
                 message: `${trackDirective}\nPerintah dari MAS KU: "${cmd}". Berikan jawaban/laporan singkat dan siap aksi dari sudut pandang divisimu (${st.division}) maksimal 2-3 kalimat.`,

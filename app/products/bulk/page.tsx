@@ -4,6 +4,7 @@ import { useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { supabase } from "../../../src/lib/supabase";
+import { authorizedFetch } from "../../../src/lib/auth-fetch";
 import AuthGuard from "../../../src/components/AuthGuard";
 import ControlNav from "../../../src/components/ControlNav";
 
@@ -118,7 +119,7 @@ export default function BulkImportProductsPage() {
       let extractedDesc = "";
 
       try {
-        const res = await fetch("/api/extract-product", {
+        const res = await authorizedFetch("/api/extract-product", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({ url: target.affiliate_url }),
@@ -137,7 +138,7 @@ export default function BulkImportProductsPage() {
       let detectedCategory = "Umum";
       if (extractedName.length >= 3) {
         try {
-          const catRes = await fetch("/api/ai/detect-category", {
+          const catRes = await authorizedFetch("/api/ai/detect-category", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({

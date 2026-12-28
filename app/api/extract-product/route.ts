@@ -1,4 +1,5 @@
-﻿import { NextResponse } from "next/server";
+import { NextResponse } from "next/server";
+import { assertSafeExternalUrl, readTextLimited, requireAuthUser, safeFetchExternal, UnsafeUrlError } from "../../../src/lib/server-security";
 
 export const dynamic = "force-dynamic";
 
@@ -96,6 +97,8 @@ function extractMetaTag(html: string, propertyName: string): string {
 }
 
 export async function POST(req: Request) {
+  const auth = await requireAuthUser(req);
+  if (!auth.ok) return auth.response;
   try {
     const body = await req.json();
     const rawUrl = String(body?.url || "").trim();
@@ -103,23 +106,34 @@ export async function POST(req: Request) {
       return NextResponse.json({ ok: false, message: "URL tidak valid." }, { status: 400 });
     }
 
+    try {
+      await assertSafeExternalUrl(rawUrl);
+    } catch (err) {
+      const msg = err instanceof UnsafeUrlError ? err.message : "URL tidak diizinkan.";
+      return NextResponse.json({ ok: false, message: msg }, { status: 400 });
+    }
+
     const marketplace = detectMarketplace(rawUrl);
     let finalUrl = rawUrl;
     let html = "";
 
     try {
-      const res = await fetch(rawUrl, {
-        redirect: "follow",
+      const { response: res, finalUrl: resolved } = await safeFetchExternal(rawUrl, {
+        method: "GET",
+        timeoutMs: 7000,
+        maxRedirects: 5,
         headers: {
           "User-Agent":
             "Mozilla/5.0 (compatible; Googlebot/2.1; +http://www.google.com/bot.html)",
           "Accept-Language": "id-ID,id;q=0.9,en-US;q=0.8",
         },
-        signal: AbortSignal.timeout(7000),
       });
-      finalUrl = res.url || rawUrl;
-      html = await res.text();
-    } catch {
+      finalUrl = resolved || rawUrl;
+      html = await readTextLimited(res, 512 * 1024, 6000);
+    } catch (err) {
+      if (err instanceof UnsafeUrlError) {
+        return NextResponse.json({ ok: false, message: err.message }, { status: 400 });
+      }
       // Tetap lanjutkan ekstraksi dari slug URL jika marketplace memblokir fetch server
     }
 

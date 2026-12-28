@@ -5,6 +5,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import ControlNav from "../../src/components/ControlNav";
 import AuthGuard from "../../src/components/AuthGuard";
 import { supabase } from "../../src/lib/supabase";
+import { authorizedFetch } from "../../src/lib/auth-fetch";
 import { uploadProductImage } from "../../src/lib/uploadProductImage";
 import {
   useShareTracker,
@@ -476,7 +477,7 @@ export default function AiStudioPage() {
     lastDetectedNameRef.current = clean.toLowerCase();
     setDetectingCategory(true);
     try {
-      const res = await fetch("/api/ai/detect-category", {
+      const res = await authorizedFetch("/api/ai/detect-category", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({
@@ -612,7 +613,7 @@ export default function AiStudioPage() {
     setStudioError(null);
     setStudioNotice("🔍 Membaca info produk & foto dari link...");
     try {
-      const res = await fetch("/api/extract-product", {
+      const res = await authorizedFetch("/api/extract-product", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ url: clean }),

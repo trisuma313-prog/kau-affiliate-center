@@ -1,4 +1,5 @@
 import { NextResponse } from "next/server";
+import { requireAuthUser, safeFetchExternal, UnsafeUrlError } from "../../../src/lib/server-security";
 
 interface LinkInput {
   id: number;
@@ -18,22 +19,18 @@ async function checkSingleUrl(item: LinkInput): Promise<LinkResult> {
     return { id: item.id, status: "broken", message: "Format URL tidak valid" };
   }
 
-  const controller = new AbortController();
-  const timer = setTimeout(() => controller.abort(), 6000);
-
   try {
-    const res = await fetch(cleanUrl, {
+    const { response: res } = await safeFetchExternal(cleanUrl, {
       method: "GET",
-      redirect: "follow",
-      signal: controller.signal,
+      timeoutMs: 6000,
+      maxRedirects: 5,
       headers: {
         "User-Agent":
           "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
         Accept: "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
       },
     });
-
-    clearTimeout(timer);
+    res.body?.cancel().catch(() => {});
 
     // 404 / 410 = benar-benar hilang atau dihapus penjual
     if (res.status === 404 || res.status === 410) {
@@ -71,7 +68,9 @@ async function checkSingleUrl(item: LinkInput): Promise<LinkResult> {
       message: `Status ${res.status}`,
     };
   } catch (err: unknown) {
-    clearTimeout(timer);
+    if (err instanceof UnsafeUrlError) {
+      return { id: item.id, status: "broken", message: err.message };
+    }
     if (err instanceof Error && err.name === "AbortError") {
       return { id: item.id, status: "timeout", message: "Respon lambat (timeout)" };
     }
@@ -80,6 +79,8 @@ async function checkSingleUrl(item: LinkInput): Promise<LinkResult> {
 }
 
 export async function POST(req: Request) {
+  const auth = await requireAuthUser(req);
+  if (!auth.ok) return auth.response;
   try {
     const body = (await req.json()) as { links?: LinkInput[] };
     const links = Array.isArray(body?.links) ? body.links.slice(0, 15) : [];

@@ -86,7 +86,12 @@ function dedupeTitle(raw: string): string {
 function truncateText(text: string, maxLen: number): string {
   const clean = text.replace(/\s+/g, " ").trim();
   if (clean.length <= maxLen) return clean;
-  return `${clean.slice(0, maxLen - 3).trim()}...`;
+  const sliced = clean.slice(0, Math.max(1, maxLen - 3));
+  const lastSpace = sliced.lastIndexOf(" ");
+  const cut =
+    lastSpace > Math.floor(maxLen * 0.55) ? sliced.slice(0, lastSpace) : sliced;
+  const trimmed = cut.replace(/[\s\-\u2013\u2014\u2022,:;|/.]+$/g, "").trim();
+  return `${trimmed || sliced.trim()}...`;
 }
 
 async function fetchAndNormalizePhoto(

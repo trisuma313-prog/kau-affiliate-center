@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 const DEFAULT_SITE_URL = "https://kau-affiliate-center.vercel.app";
 const CLICK_MILESTONES = [10, 25, 50, 100, 250, 500];
-const OG_IMAGE_VERSION = "6";
+const OG_IMAGE_VERSION = "7";
 
 function parseProductId(rawId: string): number {
   const match = rawId.trim().match(/^(\d+)/);
@@ -143,8 +143,14 @@ function formatMetaTitle(rawName?: string | null, store = "Shopee"): string {
   const clean = dedupeTitle(rawName || "");
   if (!clean) return `Cek Promo & Voucher Resmi ${store}`;
   const maxNameLen = Math.max(24, 90 - suffix.length);
-  const shortName =
-    clean.length > maxNameLen ? `${clean.slice(0, maxNameLen - 3).trim()}...` : clean;
+  let shortName = clean;
+  if (clean.length > maxNameLen) {
+    const sliced = clean.slice(0, Math.max(1, maxNameLen - 3));
+    const lastSpace = sliced.lastIndexOf(" ");
+    const cut =
+      lastSpace > Math.floor(maxNameLen * 0.55) ? sliced.slice(0, lastSpace) : sliced;
+    shortName = `${cut.replace(/[\s\-\u2013\u2014\u2022,:;|/.]+$/g, "").trim() || sliced.trim()}...`;
+  }
   return `${shortName}${suffix}`;
 }
 

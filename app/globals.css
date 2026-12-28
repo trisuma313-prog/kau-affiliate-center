@@ -607,3 +607,185 @@ html[data-kau-theme="dark"] .kau-queue-btn-fb:hover {
   color: #ffffff !important;
 }
 /* === END KAU QUEUE MODAL === */
+
+/* === KAU REPORTS ANALYTICS (LIGHT + DARK) === */
+html:not([data-kau-theme="dark"]) .kau-rep-page {
+  background-color: #f8fafc !important;
+  color: #0f172a !important;
+}
+html:not([data-kau-theme="dark"]) .kau-rep-header {
+  border-bottom: 1px solid #cbd5e1 !important;
+}
+html:not([data-kau-theme="dark"]) .kau-rep-title {
+  color: #0f172a !important;
+}
+html:not([data-kau-theme="dark"]) .kau-rep-muted {
+  color: #475569 !important;
+}
+html:not([data-kau-theme="dark"]) .kau-rep-card,
+html:not([data-kau-theme="dark"]) .kau-rep-subcard {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+html:not([data-kau-theme="dark"]) .kau-rep-eval-card,
+html:not([data-kau-theme="dark"]) .kau-rep-eval-summary {
+  background-color: #fffbeb !important;
+  border-color: #fcd34d !important;
+}
+html:not([data-kau-theme="dark"]) .kau-rep-pill-badge {
+  background-color: #fef3c7 !important;
+  border-color: #f59e0b !important;
+  color: #92400e !important;
+}
+html:not([data-kau-theme="dark"]) .kau-rep-btn-subtle {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+}
+html:not([data-kau-theme="dark"]) .kau-rep-btn-subtle:hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+html:not([data-kau-theme="dark"]) .kau-rep-btn-accent {
+  background-color: #0f172a !important;
+  border-color: #0f172a !important;
+  color: #ffffff !important;
+}
+html:not([data-kau-theme="dark"]) .kau-rep-btn-accent:hover {
+  background-color: #1e293b !important;
+}
+html:not([data-kau-theme="dark"]) .kau-rep-chip-active {
+  background-color: #0284c7 !important;
+  border-color: #0369a1 !important;
+  color: #ffffff !important;
+}
+html:not([data-kau-theme="dark"]) .kau-rep-chip-warn {
+  background-color: #d97706 !important;
+  border-color: #b45309 !important;
+  color: #ffffff !important;
+}
+html:not([data-kau-theme="dark"]) .kau-rep-badge-warn {
+  background-color: #fde68a !important;
+  border-color: #f59e0b !important;
+  color: #78350f !important;
+}
+html:not([data-kau-theme="dark"]) .kau-rep-badge-ok {
+  background-color: #d1fae5 !important;
+  border-color: #34d399 !important;
+  color: #065f46 !important;
+}
+html:not([data-kau-theme="dark"]) .kau-rep-track {
+  background-color: #e2e8f0 !important;
+}
+html:not([data-kau-theme="dark"]) .kau-rep-notice {
+  background-color: #d1fae5 !important;
+  border-color: #34d399 !important;
+  color: #065f46 !important;
+}
+html:not([data-kau-theme="dark"]) .kau-rep-error {
+  background-color: #ffe4e6 !important;
+  border-color: #fb7185 !important;
+  color: #9f1239 !important;
+}
+html:not([data-kau-theme="dark"]) .kau-rep-warn {
+  background-color: #fef3c7 !important;
+  border-color: #fbbf24 !important;
+  color: #92400e !important;
+}
+html:not([data-kau-theme="dark"]) .kau-rep-link {
+  color: #0369a1 !important;
+}
+
+html[data-kau-theme="dark"] .kau-rep-page {
+  background-color: #020617 !important;
+  color: #f1f5f9 !important;
+}
+html[data-kau-theme="dark"] .kau-rep-header {
+  border-bottom: 1px solid rgba(148, 163, 184, 0.2) !important;
+}
+html[data-kau-theme="dark"] .kau-rep-title {
+  color: #f8fafc !important;
+}
+html[data-kau-theme="dark"] .kau-rep-muted {
+  color: #94a3b8 !important;
+}
+html[data-kau-theme="dark"] .kau-rep-card {
+  background-color: rgba(15, 23, 42, 0.78) !important;
+  border-color: rgba(148, 163, 184, 0.22) !important;
+  color: #f1f5f9 !important;
+}
+html[data-kau-theme="dark"] .kau-rep-subcard {
+  background-color: rgba(2, 6, 23, 0.72) !important;
+  border-color: rgba(251, 191, 36, 0.28) !important;
+  color: #f1f5f9 !important;
+}
+html[data-kau-theme="dark"] .kau-rep-eval-card,
+html[data-kau-theme="dark"] .kau-rep-eval-summary {
+  background-color: rgba(120, 53, 15, 0.2) !important;
+  border-color: rgba(251, 191, 36, 0.38) !important;
+}
+html[data-kau-theme="dark"] .kau-rep-pill-badge {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(251, 191, 36, 0.4) !important;
+  color: #fcd34d !important;
+}
+html[data-kau-theme="dark"] .kau-rep-btn-subtle {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #e2e8f0 !important;
+}
+html[data-kau-theme="dark"] .kau-rep-btn-subtle:hover {
+  background-color: rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
+}
+html[data-kau-theme="dark"] .kau-rep-btn-accent {
+  background-color: #f59e0b !important;
+  border-color: #d97706 !important;
+  color: #0f172a !important;
+}
+html[data-kau-theme="dark"] .kau-rep-btn-accent:hover {
+  background-color: #fbbf24 !important;
+}
+html[data-kau-theme="dark"] .kau-rep-chip-active {
+  background-color: #0ea5e9 !important;
+  border-color: #38bdf8 !important;
+  color: #020617 !important;
+}
+html[data-kau-theme="dark"] .kau-rep-chip-warn {
+  background-color: #f59e0b !important;
+  border-color: #fbbf24 !important;
+  color: #020617 !important;
+}
+html[data-kau-theme="dark"] .kau-rep-badge-warn {
+  background-color: rgba(245, 158, 11, 0.2) !important;
+  border-color: rgba(251, 191, 36, 0.45) !important;
+  color: #fde68a !important;
+}
+html[data-kau-theme="dark"] .kau-rep-badge-ok {
+  background-color: rgba(16, 185, 129, 0.18) !important;
+  border-color: rgba(52, 211, 153, 0.45) !important;
+  color: #a7f3d0 !important;
+}
+html[data-kau-theme="dark"] .kau-rep-track {
+  background-color: rgba(255, 255, 255, 0.14) !important;
+}
+html[data-kau-theme="dark"] .kau-rep-notice {
+  background-color: rgba(16, 185, 129, 0.16) !important;
+  border-color: rgba(52, 211, 153, 0.4) !important;
+  color: #a7f3d0 !important;
+}
+html[data-kau-theme="dark"] .kau-rep-error {
+  background-color: rgba(244, 63, 94, 0.16) !important;
+  border-color: rgba(251, 113, 133, 0.4) !important;
+  color: #fecdd3 !important;
+}
+html[data-kau-theme="dark"] .kau-rep-warn {
+  background-color: rgba(245, 158, 11, 0.14) !important;
+  border-color: rgba(251, 191, 36, 0.4) !important;
+  color: #fde68a !important;
+}
+html[data-kau-theme="dark"] .kau-rep-link {
+  color: #7dd3fc !important;
+}
+/* === END KAU REPORTS ANALYTICS === */

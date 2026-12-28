@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
@@ -9,6 +9,7 @@ const NAV_ITEMS = [
   { href: "/products", label: "Produk" },
   { href: "/sales", label: "Penjualan" },
   { href: "/ranking", label: "Ranking" },
+  { href: "/reports", label: "Analitik" },
   { href: "/ai-studio", label: "AI Studio" },
   { href: "/laporan-wa", label: "Laporan WA" },
 ];

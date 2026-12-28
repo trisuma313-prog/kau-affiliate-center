@@ -101,7 +101,7 @@ function getWibContext() {
   };
 }
 
-async function getLiveOfficeStats(supabase: SupabaseClient, userId: string) {
+async function getLiveOfficeStats(supabase: SupabaseClient, userId: string, isOwnerAdmin: boolean) {
   try {
     const { data: products } = await supabase
       .from("products")
@@ -160,7 +160,9 @@ async function getLiveOfficeStats(supabase: SupabaseClient, userId: string) {
       `[TARGET 1 - PENJUALAN PRODUK AFFILIATE]: ${totalProducts} total produk (${activeProducts.length} aktif), ${totalClicks} total klik, estimasi komisi tercatat Rp ${totalCommission.toLocaleString("id-ID")}.`,
       `Daftar Produk Teratas:\n${productListSummary}`,
       `Distribusi Sumber Klik: ${JSON.stringify(sourceBreakdown)}`,
-      "[TARGET 2 - MONETISASI FB PRO 'Tri SuMa']: Target mingguan dasar 8 Postingan, 14 Cerita, 10 Komentar. Konten animasi edukasi/hiburan murni DILARANG ditempeli link afiliasi agar jangkauan organik FB Pro maksimal.",
+      isOwnerAdmin
+        ? "[TARGET 2 - MONETISASI FB PRO 'Tri SuMa']: Target mingguan dasar 8 Postingan, 14 Cerita, 10 Komentar. Konten animasi edukasi/hiburan murni DILARANG ditempeli link afiliasi agar jangkauan organik FB Pro maksimal."
+        : "[TARGET 2 - FOKUS AKUN VIP]: Bantu pengguna merancang strategi promosi produk afiliasi, meningkatkan klik link /go/, dan memaksimalkan komisi harian secara rapi.",
     ].join("\n");
   } catch {
     return "Data statistik sedang disinkronkan.";
@@ -199,18 +201,47 @@ export async function POST(req: NextRequest) {
 
   const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.trim().toLowerCase();
   const userEmail = (userData.user.email ?? "").trim().toLowerCase();
-  if (!adminEmail || userEmail !== adminEmail) {
-    return NextResponse.json(
-      { error: "Akses API Office dikunci khusus admin." },
-      { status: 403 }
-    );
+  const isOwnerAdmin = Boolean(adminEmail && userEmail === adminEmail);
+
+  if (!isOwnerAdmin) {
+    const { data: access } = await supabase
+      .from("user_access")
+      .select("is_approved, expires_at, access_type, plan_name")
+      .eq("user_id", userData.user.id)
+      .maybeSingle();
+
+    const notExpired =
+      !access?.expires_at ||
+      new Date(access.expires_at).getTime() > Date.now();
+    const accessType = String(access?.access_type ?? "").trim().toLowerCase();
+    const planName = String(access?.plan_name ?? "").trim().toLowerCase();
+    const isVipTier =
+      accessType === "vip" ||
+      accessType === "paid" ||
+      planName.includes("vip");
+
+    if (!access?.is_approved || !notExpired || !isVipTier) {
+      return NextResponse.json(
+        {
+          error: "Fitur AI Office khusus untuk akun VIP aktif. Silakan upgrade paket atau masukkan kode VIP di menu /sewa.",
+          code: "VIP_REQUIRED",
+        },
+        { status: 403 }
+      );
+    }
   }
 
   try {
     const body = await req.json();
     const staffId = (body?.staffId as StaffId) || "kau";
-    const message = String(body?.message || "").trim();
-    const history = Array.isArray(body?.history) ? body.history.slice(-6) : [];
+    const rawMessage = String(body?.message || "").trim();
+    const message = rawMessage.slice(0, 1200);
+    const history = Array.isArray(body?.history)
+      ? body.history.slice(-6).map((h: { sender?: string; text?: string }) => ({
+          sender: h?.sender === "user" ? "user" : "model",
+          text: String(h?.text ?? "").trim().slice(0, 600),
+        }))
+      : [];
 
     if (!message) {
       return NextResponse.json(
@@ -221,16 +252,18 @@ export async function POST(req: NextRequest) {
 
     const staff = STAFF_PERSONAS[staffId] || STAFF_PERSONAS.kau;
     const wib = getWibContext();
-    const liveStats = await getLiveOfficeStats(supabase, userData.user.id);
+    const liveStats = await getLiveOfficeStats(supabase, userData.user.id, isOwnerAdmin);
     const geminiKey = process.env.GEMINI_API_KEY;
 
     if (!geminiKey) {
       return NextResponse.json({
-        reply: `${wib.greeting}, MAS KU! Ini ${staff.name} (${staff.division}). Sekarang pukul ${wib.timeLabel}. Siap jalankan tugas sesuai jalur target MAS KU!`,
+        reply: `${wib.greeting}, ${isOwnerAdmin ? "MAS KU" : "Kak"}! Ini ${staff.name} (${staff.division}). Sekarang pukul ${wib.timeLabel}. Siap bantu optimalkan promosi afiliasi hari ini!`,
       });
     }
 
-    const systemPrompt = `Kamu adalah "${staff.name}", menjabat sebagai ${staff.role} (${staff.division}) di KAU Corporation milik pimpinan yang selalu dipanggil "MAS KU".
+    const addressee = isOwnerAdmin ? "MAS KU" : "Kak";
+    const systemPrompt = isOwnerAdmin
+      ? `Kamu adalah "${staff.name}", menjabat sebagai ${staff.role} (${staff.division}) di KAU Corporation milik pimpinan yang selalu dipanggil "MAS KU".
 Rekan satu tim: Kau (Kepala Kantor), Kami (KAU-Core/Teknologi), Dia (KAU-Konten/Animasi & Hiburan), Kamu (KAU-Ads/FB Pro & Meta Ads), dan Saya (KAU-Pantau/Data & Riset).
 
 Fokus Tugas Divisimu: ${staff.focusAreas}
@@ -245,7 +278,17 @@ ATURAN PEMISAHAN TARGET (WAJIB DIPATUHI):
 2. Bedakan dengan tegas dua jalur kerja MAS KU:
    - JALUR FB PRO ORGANIK / ANIMASI EDUKASI / HIBURAN: Jika perintah membahas konten animasi edukasi, cerita anak/keluarga, hiburan, atau kejar monetisasi FB Pro, JANGAN PERNAH menyertakan atau memaksakan link afiliasi / jualan produk! Fokus murni pada kualitas cerita, retensi tonton (watch time), interaksi komentar, dan share organik.
    - JALUR PENJUALAN PRODUK / AFFILIATE: Hanya bahas produk, link /go/, ?src=fb, atau iklan konversi produk jika perintah MAS KU memang tentang penjualan/promosi produk atau laporan keseluruhan.
-3. Jawab padat, bernas, dan langsung ke inti (2-3 kalimat) agar nyaman dibaca di balon obrolan maupun papan briefing.`;
+3. Jawab padat, bernas, dan langsung ke inti (2-3 kalimat) agar nyaman dibaca di balon obrolan maupun papan briefing.`
+      : `Kamu adalah "${staff.name}", asisten AI divisi ${staff.division} di KAU Affiliate Center untuk pengguna paket VIP.
+Panggil pengguna dengan ramah memakai sebutan "Kak" (jangan sebut nama pribadi orang lain atau proyek di luar akun ini).
+Waktu Sekarang: ${wib.timeLabel} (${wib.phase}).
+
+Data Real-Time Akun Pengguna Ini:
+${liveStats}
+
+ATURAN JAWABAN:
+1. Fokus membantu strategi promosi produk afiliasi, peningkatan klik, konversi, dan copywriting berdasarkan data akun pengguna ini saja.
+2. Jawab padat, ramah, dan langsung bisa dipraktikkan (2-3 kalimat).`;
 
     const contents = [
       ...history.map((h: { sender: string; text: string }) => ({
@@ -278,21 +321,21 @@ ATURAN PEMISAHAN TARGET (WAJIB DIPATUHI):
 
     if (!res.ok) {
       return NextResponse.json({
-        reply: `${wib.greeting}, MAS KU! Ini ${staff.name} (${staff.division}). Jalur AI sedang padat sebentar, siap lanjutkan perintah berikutnya!`,
+        reply: `${wib.greeting}, ${addressee}! Ini ${staff.name} (${staff.division}). Jalur AI sedang padat sebentar, siap lanjutkan perintah berikutnya!`,
       });
     }
 
     const data = await res.json();
     const reply =
       data?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() ||
-      `${wib.greeting}, MAS KU! Siap laksanakan tugas di divisi ${staff.division}.`;
+      `${wib.greeting}, ${addressee}! Siap laksanakan tugas di divisi ${staff.division}.`;
 
     return NextResponse.json({ reply });
   } catch {
     return NextResponse.json(
       {
         reply:
-          "Maaf MAS KU, koneksi ruang kantor sempat tersendat sebentar. Silakan coba kirim ulang perintahnya!",
+          "Maaf, koneksi ruang kantor sempat tersendat sebentar. Silakan coba kirim ulang perintahnya!",
       },
       { status: 200 }
     );

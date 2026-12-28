@@ -667,12 +667,17 @@ export default function WebGL3DOfficePage() {
 
       const { data: access } = await supabase
         .from("user_access")
-        .select("is_approved, expires_at, last_free_office_at")
+        .select("is_approved, expires_at, access_type, plan_name, last_free_office_at")
         .eq("user_id", user.id)
         .maybeSingle();
 
+      const accType = String(access?.access_type ?? "").trim().toLowerCase();
+      const accPlan = String(access?.plan_name ?? "").trim().toLowerCase();
+      const isVipTier =
+        accType === "vip" || accType === "paid" || accPlan.includes("vip");
       const validPaid =
         access?.is_approved &&
+        isVipTier &&
         (!access.expires_at || new Date(access.expires_at).getTime() > Date.now());
 
       if (validPaid) {
@@ -2325,6 +2330,13 @@ export default function WebGL3DOfficePage() {
         }),
       });
       const data = await res.json();
+      if (!res.ok) {
+        setBubbleCustomReply((prev) => ({
+          ...prev,
+          [staff.id]: data?.error || "Fitur AI Office khusus akun VIP aktif. Silakan upgrade di /sewa.",
+        }));
+        return;
+      }
       setBubbleCustomReply((prev) => ({
         ...prev,
         [staff.id]: data.reply || staff.quickReplies[0],
@@ -2390,7 +2402,7 @@ export default function WebGL3DOfficePage() {
               name: st.name,
               division: st.division,
               accessory: st.accessory,
-              text: data.reply || st.quickReplies[0],
+              text: res.ok ? (data.reply || st.quickReplies[0]) : (data?.error || "Fitur AI Office khusus akun VIP aktif. Silakan upgrade di /sewa."),
             };
           } catch {
             return {

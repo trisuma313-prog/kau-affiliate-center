@@ -229,9 +229,9 @@ export default function WaStatusQueueModal({
       aria-modal="true"
       aria-label={heading}
     >
-      <div className="flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border border-white/15 bg-slate-900 shadow-2xl sm:rounded-3xl">
+      <div className="kau-queue-shell flex max-h-[92vh] w-full max-w-xl flex-col overflow-hidden rounded-t-3xl border shadow-2xl sm:rounded-3xl">
         {/* Header */}
-        <div className="flex items-start justify-between gap-3 border-b border-white/10 px-5 py-4">
+        <div className="kau-queue-header flex items-start justify-between gap-3 px-5 py-4">
           <div className="min-w-0">
             <h2 className="text-base font-bold text-white">{heading}</h2>
             <p className="mt-0.5 text-xs text-slate-300">
@@ -243,7 +243,7 @@ export default function WaStatusQueueModal({
           <button
             type="button"
             onClick={onClose}
-            className="shrink-0 rounded-xl border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 hover:bg-white/10"
+            className="kau-queue-btn-subtle shrink-0 rounded-xl border px-3 py-1.5 text-xs font-semibold transition"
           >
             Tutup
           </button>
@@ -259,7 +259,7 @@ export default function WaStatusQueueModal({
                 {doneCount}/{queue.length} ({percentDone}%)
               </span>
             </div>
-            <div className="h-2 w-full overflow-hidden rounded-full bg-white/10">
+            <div className="kau-queue-track h-2 w-full overflow-hidden rounded-full">
               <div
                 className={`h-full rounded-full transition-all duration-300 ${
                   allDone ? "bg-emerald-400" : "bg-amber-400"
@@ -284,7 +284,7 @@ export default function WaStatusQueueModal({
                       ? "border-amber-400 bg-amber-400 text-slate-950"
                       : isSent
                         ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
-                        : "border-white/15 bg-white/5 text-slate-300 hover:bg-white/10"
+                        : "kau-queue-pill-idle"
                   }`}
                 >
                   #{q.order} {isSent ? "\u2713" : ""}
@@ -294,26 +294,26 @@ export default function WaStatusQueueModal({
           </div>
 
           {/* Controls */}
-          <div className="flex flex-wrap items-center justify-between gap-2 rounded-2xl border border-white/10 bg-slate-950/50 p-3">
+          <div className="kau-queue-controls flex flex-wrap items-center justify-between gap-2 rounded-2xl border p-3">
             <div className="flex items-center gap-1.5">
               <button
                 type="button"
                 onClick={() => setLinkMode("direct")}
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                   linkMode === "direct"
-                    ? "bg-orange-500 text-white"
-                    : "bg-white/5 text-slate-300 hover:bg-white/10"
+                    ? "kau-queue-mode-direct border"
+                    : "kau-queue-pill-idle border"
                 }`}
               >
-                Link Asli Shopee
+                Link Asli Toko
               </button>
               <button
                 type="button"
                 onClick={() => setLinkMode("track")}
                 className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
                   linkMode === "track"
-                    ? "bg-indigo-500 text-white"
-                    : "bg-white/5 text-slate-300 hover:bg-white/10"
+                    ? "kau-queue-mode-track border"
+                    : "kau-queue-pill-idle border"
                 }`}
               >
                 Link /go/ (Klik)
@@ -326,7 +326,7 @@ export default function WaStatusQueueModal({
               className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
                 includeCounterBadge
                   ? "border-amber-400/50 bg-amber-500/15 text-amber-200"
-                  : "border-white/15 bg-white/5 text-slate-300"
+                  : "kau-queue-pill-idle"
               }`}
             >
               {includeCounterBadge ? `Label ${active.order}/${active.total}: ON` : "Label Nomor: OFF"}
@@ -334,7 +334,7 @@ export default function WaStatusQueueModal({
           </div>
 
           {/* Active Card */}
-          <div className="space-y-3 rounded-2xl border border-white/15 bg-slate-950/70 p-4">
+          <div className="kau-queue-card space-y-3 rounded-2xl border p-4">
             <div className="flex items-center gap-3">
               {activeImg ? (
                 // eslint-disable-next-line @next/next/no-img-element
@@ -351,7 +351,7 @@ export default function WaStatusQueueModal({
 
               <div className="min-w-0 flex-1">
                 <div className="flex flex-wrap items-center gap-1.5">
-                  <span className="rounded-md bg-white/10 px-2 py-0.5 text-[10px] font-bold text-slate-200">
+                  <span className="kau-queue-badge-meta rounded-md border px-2 py-0.5 text-[10px] font-bold">
                     Item {active.order} dari {active.total}
                   </span>
                   <span
@@ -365,7 +365,7 @@ export default function WaStatusQueueModal({
                   </span>
                   {sentSet.has(active.id) && (
                     <span className="rounded-md bg-emerald-500/25 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
-                      Terkirim \u2713
+                      {"Terkirim \u2713"}
                     </span>
                   )}
                 </div>
@@ -380,7 +380,7 @@ export default function WaStatusQueueModal({
               value={active.text}
               rows={7}
               aria-label={`Pratinjau Status WA #${active.order}`}
-              className="w-full resize-none rounded-xl border border-white/10 bg-slate-900 p-3 font-sans text-xs leading-relaxed text-slate-100 focus:outline-none"
+              className="kau-queue-textarea w-full resize-none rounded-xl border p-3 font-sans text-xs leading-relaxed focus:outline-none"
             />
 
             {active.isTruncated && (
@@ -417,14 +417,14 @@ export default function WaStatusQueueModal({
               <button
                 type="button"
                 onClick={() => void handleCopyOnly()}
-                className="flex-1 rounded-xl border border-white/15 bg-white/5 px-3 py-2 text-xs font-semibold text-slate-200 hover:bg-white/10"
+                className="kau-queue-btn-subtle flex-1 rounded-xl border px-3 py-2 text-xs font-semibold transition"
               >
                 Salin Teks Status WA
               </button>
               <button
                 type="button"
                 onClick={() => void handleCopyLongCaption()}
-                className="flex-1 rounded-xl border border-indigo-400/40 bg-indigo-500/15 px-3 py-2 text-xs font-semibold text-indigo-200 hover:bg-indigo-500/25"
+                className="kau-queue-btn-fb flex-1 rounded-xl border px-3 py-2 text-xs font-semibold transition"
               >
                 Salin Lengkap (FB/Chat)
               </button>
@@ -433,13 +433,13 @@ export default function WaStatusQueueModal({
         </div>
 
         {/* Footer nav */}
-        <div className="flex flex-wrap items-center justify-between gap-2 border-t border-white/10 bg-slate-950/60 px-5 py-3">
+        <div className="kau-queue-footer flex flex-wrap items-center justify-between gap-2 px-5 py-3">
           <div className="flex items-center gap-2">
             <button
               type="button"
               disabled={safeIndex === 0}
               onClick={() => setCurrentIndex((i) => Math.max(0, i - 1))}
-              className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 disabled:opacity-40"
+              className="kau-queue-btn-subtle rounded-lg border px-3 py-1.5 text-xs font-semibold transition disabled:opacity-40"
             >
               {`\u2190 Sebelumnya`}
             </button>
@@ -449,7 +449,7 @@ export default function WaStatusQueueModal({
               onClick={() =>
                 setCurrentIndex((i) => Math.min(queue.length - 1, i + 1))
               }
-              className="rounded-lg border border-white/15 bg-white/5 px-3 py-1.5 text-xs font-semibold text-slate-200 disabled:opacity-40"
+              className="kau-queue-btn-subtle rounded-lg border px-3 py-1.5 text-xs font-semibold transition disabled:opacity-40"
             >
               {`Berikutnya \u2192`}
             </button>

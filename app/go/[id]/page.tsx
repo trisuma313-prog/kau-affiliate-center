@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 const DEFAULT_SITE_URL = "https://kau-affiliate-center.vercel.app";
 const CLICK_MILESTONES = [10, 25, 50, 100, 250, 500];
-const OG_IMAGE_VERSION = "5";
+const OG_IMAGE_VERSION = "6";
 
 function parseProductId(rawId: string): number {
   const match = rawId.trim().match(/^(\d+)/);
@@ -113,9 +113,34 @@ function isPreviewBot(userAgent: string): boolean {
   return false;
 }
 
+function dedupeTitle(raw: string): string {
+  const clean = raw.replace(/\uFFFD/g, "").replace(/\s+/g, " ").trim();
+  if (!clean) return "";
+  const words = clean.split(" ");
+  for (let k = Math.min(10, Math.floor(words.length / 2)); k >= 3; k--) {
+    for (let i = 0; i <= words.length - k * 2; i++) {
+      const first = words
+        .slice(i, i + k)
+        .join(" ")
+        .toLowerCase()
+        .replace(/^[\-\u2013\u2014\u2022,:\s]+|[\-\u2013\u2014\u2022,:\s]+$/g, "");
+      const second = words
+        .slice(i + k, i + k * 2)
+        .join(" ")
+        .toLowerCase()
+        .replace(/^[\-\u2013\u2014\u2022,:\s]+|[\-\u2013\u2014\u2022,:\s]+$/g, "");
+      if (first && first === second) {
+        words.splice(i + k, k);
+        return dedupeTitle(words.join(" "));
+      }
+    }
+  }
+  return clean;
+}
+
 function formatMetaTitle(rawName?: string | null, store = "Shopee"): string {
   const suffix = ` - Resmi ${store}`;
-  const clean = (rawName || "").replace(/\s+/g, " ").trim();
+  const clean = dedupeTitle(rawName || "");
   if (!clean) return `Cek Promo & Voucher Resmi ${store}`;
   const maxNameLen = Math.max(24, 90 - suffix.length);
   const shortName =

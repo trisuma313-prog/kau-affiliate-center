@@ -58,6 +58,31 @@ function extractImageField(record: Record<string, unknown>): string | null {
   return null;
 }
 
+function dedupeTitle(raw: string): string {
+  const clean = raw.replace(/\uFFFD/g, "").replace(/\s+/g, " ").trim();
+  if (!clean) return "";
+  const words = clean.split(" ");
+  for (let k = Math.min(10, Math.floor(words.length / 2)); k >= 3; k--) {
+    for (let i = 0; i <= words.length - k * 2; i++) {
+      const first = words
+        .slice(i, i + k)
+        .join(" ")
+        .toLowerCase()
+        .replace(/^[\-\u2013\u2014\u2022,:\s]+|[\-\u2013\u2014\u2022,:\s]+$/g, "");
+      const second = words
+        .slice(i + k, i + k * 2)
+        .join(" ")
+        .toLowerCase()
+        .replace(/^[\-\u2013\u2014\u2022,:\s]+|[\-\u2013\u2014\u2022,:\s]+$/g, "");
+      if (first && first === second) {
+        words.splice(i + k, k);
+        return dedupeTitle(words.join(" "));
+      }
+    }
+  }
+  return clean;
+}
+
 function truncateText(text: string, maxLen: number): string {
   const clean = text.replace(/\s+/g, " ").trim();
   if (clean.length <= maxLen) return clean;
@@ -260,14 +285,70 @@ async function fetchAndNormalizePhoto(
   }
 }
 
-function renderPngBanner(
+async function finalizeOgPngResponse(
+  imgRes: ImageResponse,
+  responseHeaders: Record<string, string>
+): Promise<NextResponse> {
+  try {
+    const rawBuf = Buffer.from(await imgRes.arrayBuffer());
+    let finalBytes = new Uint8Array(rawBuf);
+    let compressed = false;
+    try {
+      const optBuf = await sharp(rawBuf)
+        .png({
+          palette: true,
+          quality: 80,
+          effort: 7,
+          compressionLevel: 9,
+        })
+        .toBuffer();
+      if (
+        optBuf.byteLength > 1024 &&
+        optBuf.byteLength < rawBuf.byteLength &&
+        optBuf[0] === 0x89 &&
+        optBuf[1] === 0x50 &&
+        optBuf[2] === 0x4e &&
+        optBuf[3] === 0x47
+      ) {
+        finalBytes = new Uint8Array(optBuf);
+        compressed = true;
+      }
+    } catch (optErr) {
+      console.error("[go/og] Kompresi PNG palet dilewati:", optErr);
+    }
+    const outAb = new ArrayBuffer(finalBytes.byteLength);
+    new Uint8Array(outAb).set(finalBytes);
+    return new NextResponse(outAb, {
+      status: 200,
+      headers: {
+        ...responseHeaders,
+        "Content-Type": "image/png",
+        "Content-Length": String(finalBytes.byteLength),
+        "X-OG-Raw-Bytes": String(rawBuf.byteLength),
+        "X-OG-Final-Bytes": String(finalBytes.byteLength),
+        "X-OG-Compressed": compressed ? "1" : "0",
+      },
+    });
+  } catch (err) {
+    console.error("[go/og] Gagal membaca buffer ImageResponse:", err);
+    return new NextResponse(imgRes.body, {
+      status: 200,
+      headers: {
+        ...responseHeaders,
+        "Content-Type": "image/png",
+      },
+    });
+  }
+}
+
+async function renderPngBanner(
   title: string,
   store: string,
   price?: number | null,
   photo?: NormalizedPhotoResult | null
 ) {
   const safeTitle = truncateText(
-    title || "Rekomendasi Produk",
+    dedupeTitle(title || "Rekomendasi Produk"),
     photo ? 72 : 84
   );
   const safeStore = truncateText(store || "Shopee", 24);
@@ -284,7 +365,7 @@ function renderPngBanner(
   };
 
   if (photo) {
-    return new ImageResponse(
+    const imgRes = new ImageResponse(
       React.createElement(
         "div",
         {
@@ -406,9 +487,10 @@ function renderPngBanner(
         headers: responseHeaders,
       }
     );
+    return await finalizeOgPngResponse(imgRes, responseHeaders);
   }
 
-  return new ImageResponse(
+  const fallbackRes = new ImageResponse(
     React.createElement(
       "div",
       {
@@ -474,6 +556,7 @@ function renderPngBanner(
       headers: responseHeaders,
     }
   );
+  return await finalizeOgPngResponse(fallbackRes, responseHeaders);
 }
 
 export async function HEAD() {

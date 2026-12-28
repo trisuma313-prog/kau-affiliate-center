@@ -494,3 +494,116 @@ html[data-kau-theme="dark"] .kau-share-btn-reset:hover {
   background-color: #f43f5e !important;
 }
 /* === END KAU SHARE BANNER === */
+
+/* === KAU QUEUE MODAL (LIGHT + DARK) === */
+html:not([data-kau-theme="dark"]) div.kau-queue-shell {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+html:not([data-kau-theme="dark"]) .kau-queue-header {
+  border-bottom: 1px solid #e2e8f0 !important;
+}
+html:not([data-kau-theme="dark"]) .kau-queue-footer {
+  border-top: 1px solid #e2e8f0 !important;
+  background-color: #f8fafc !important;
+}
+html:not([data-kau-theme="dark"]) .kau-queue-track {
+  background-color: #e2e8f0 !important;
+}
+html:not([data-kau-theme="dark"]) .kau-queue-controls,
+html:not([data-kau-theme="dark"]) .kau-queue-card {
+  background-color: #f8fafc !important;
+  border-color: #cbd5e1 !important;
+}
+html:not([data-kau-theme="dark"]) .kau-queue-textarea {
+  background-color: #ffffff !important;
+  border-color: #cbd5e1 !important;
+  color: #0f172a !important;
+}
+html:not([data-kau-theme="dark"]) .kau-queue-badge-meta {
+  background-color: #e2e8f0 !important;
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+}
+html:not([data-kau-theme="dark"]) .kau-queue-pill-idle,
+html:not([data-kau-theme="dark"]) .kau-queue-btn-subtle {
+  background-color: #f1f5f9 !important;
+  border-color: #cbd5e1 !important;
+  color: #1e293b !important;
+}
+html:not([data-kau-theme="dark"]) .kau-queue-pill-idle:hover,
+html:not([data-kau-theme="dark"]) .kau-queue-btn-subtle:hover {
+  background-color: #e2e8f0 !important;
+  color: #0f172a !important;
+}
+html:not([data-kau-theme="dark"]) .kau-queue-btn-fb {
+  background-color: #e0e7ff !important;
+  border-color: #818cf8 !important;
+  color: #312e81 !important;
+}
+html:not([data-kau-theme="dark"]) .kau-queue-btn-fb:hover {
+  background-color: #c7d2fe !important;
+}
+
+html[data-kau-theme="dark"] div.kau-queue-shell {
+  background-color: #0f172a !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #f1f5f9 !important;
+}
+html[data-kau-theme="dark"] .kau-queue-header {
+  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
+}
+html[data-kau-theme="dark"] .kau-queue-footer {
+  border-top: 1px solid rgba(255, 255, 255, 0.12) !important;
+  background-color: rgba(2, 6, 23, 0.72) !important;
+}
+html[data-kau-theme="dark"] .kau-queue-track {
+  background-color: rgba(255, 255, 255, 0.16) !important;
+}
+html[data-kau-theme="dark"] .kau-queue-controls,
+html[data-kau-theme="dark"] .kau-queue-card {
+  background-color: rgba(2, 6, 23, 0.6) !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+}
+html[data-kau-theme="dark"] .kau-queue-textarea {
+  background-color: #0f172a !important;
+  border-color: rgba(255, 255, 255, 0.14) !important;
+  color: #f1f5f9 !important;
+}
+html[data-kau-theme="dark"] .kau-queue-badge-meta {
+  background-color: rgba(255, 255, 255, 0.12) !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+  color: #e2e8f0 !important;
+}
+html[data-kau-theme="dark"] .kau-queue-pill-idle,
+html[data-kau-theme="dark"] .kau-queue-btn-subtle {
+  background-color: rgba(255, 255, 255, 0.08) !important;
+  border-color: rgba(255, 255, 255, 0.16) !important;
+  color: #e2e8f0 !important;
+}
+html[data-kau-theme="dark"] .kau-queue-pill-idle:hover,
+html[data-kau-theme="dark"] .kau-queue-btn-subtle:hover {
+  background-color: rgba(255, 255, 255, 0.16) !important;
+  color: #ffffff !important;
+}
+html[data-kau-theme="dark"] .kau-queue-btn-fb {
+  background-color: rgba(99, 102, 241, 0.18) !important;
+  border-color: rgba(129, 140, 248, 0.45) !important;
+  color: #c7d2fe !important;
+}
+html[data-kau-theme="dark"] .kau-queue-btn-fb:hover {
+  background-color: rgba(99, 102, 241, 0.28) !important;
+}
+
+.kau-queue-mode-direct {
+  background-color: #ea580c !important;
+  border-color: #c2410c !important;
+  color: #ffffff !important;
+}
+.kau-queue-mode-track {
+  background-color: #4f46e5 !important;
+  border-color: #4338ca !important;
+  color: #ffffff !important;
+}
+/* === END KAU QUEUE MODAL === */

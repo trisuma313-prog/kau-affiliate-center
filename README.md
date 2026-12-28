@@ -47,6 +47,11 @@ npx tsc --noEmit
 npm run build
 `
 
+## Screenshots
+
+| Storefront & Categories | Catalog & Sharing | Click Analytics |
+| --- | --- | --- |
+| ![Storefront](docs/catalog-storefront.png) | ![Catalog](docs/catalog-management.png) | ![Analytics](docs/click-analytics.png) |
 ## Author
 
 Built and maintained by **Tri Sudarmawan** — [GitHub](https://github.com/trisuma313-prog)

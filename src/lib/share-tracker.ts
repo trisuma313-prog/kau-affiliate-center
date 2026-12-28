@@ -15,6 +15,7 @@ export type ShareChannel =
 export interface ShareRecord {
   sharedAt: string;
   shareCount: number;
+  syncedCount?: number;
   lastChannel: ShareChannel;
   channels: ShareChannel[];
 }
@@ -85,6 +86,72 @@ function writeShareMap(map: ShareMap, scopeKey?: string | null): void {
   }
 }
 
+const SYNC_CHUNK_SIZE = 40;
+
+function recordSyncedIds(syncedIds: string[], scopeKey?: string | null): void {
+  if (syncedIds.length === 0 || typeof window === "undefined") return;
+  const current = readShareMap(scopeKey);
+  const next: ShareMap = { ...current };
+  let changed = false;
+  for (const rawId of syncedIds) {
+    const id = String(rawId);
+    const rec = next[id];
+    if (!rec) continue;
+    const prevSynced = Number(rec.syncedCount ?? 0);
+    const maxShare = Number(rec.shareCount ?? 0);
+    const nextSynced = Math.min(maxShare, prevSynced + 1);
+    if (nextSynced !== prevSynced) {
+      next[id] = { ...rec, syncedCount: nextSynced };
+      changed = true;
+    }
+  }
+  if (changed) writeShareMap(next, scopeKey);
+}
+
+async function syncSharesToServer(
+  productIds: Array<string | number>,
+  channel: ShareChannel,
+  scopeKey?: string | null
+): Promise<void> {
+  if (typeof window === "undefined") return;
+  const numericIds = Array.from(
+    new Set(
+      productIds
+        .map((v) => String(v).trim())
+        .filter((s) => /^\d+$/.test(s))
+        .map((s) => Number(s))
+        .filter((n) => Number.isFinite(n) && n > 0)
+    )
+  );
+  if (numericIds.length === 0) return;
+  try {
+    const { supabase } = await import("./supabase");
+    const { data } = await supabase.auth.getSession();
+    const token = data.session?.access_token;
+    if (!token) return;
+
+    for (let i = 0; i < numericIds.length; i += SYNC_CHUNK_SIZE) {
+      const chunk = numericIds.slice(i, i + SYNC_CHUNK_SIZE);
+      const res = await fetch("/api/track-share", {
+        method: "POST",
+        headers: {
+          "Content-Type": "application/json",
+          Authorization: `Bearer ${token}`,
+        },
+        body: JSON.stringify({ productIds: chunk, channel }),
+        keepalive: true,
+      });
+      if (!res.ok) continue;
+      const json = (await res.json()) as { updatedIds?: Array<number | string> };
+      if (Array.isArray(json.updatedIds) && json.updatedIds.length > 0) {
+        recordSyncedIds(json.updatedIds.map(String), scopeKey);
+      }
+    }
+  } catch {
+    // Offline atau WebView diblokir: tetap aman tersimpan di localStorage
+  }
+}
+
 export function markProductShared(
   productId: string | number,
   channel: ShareChannel = "wa_status",
@@ -103,11 +170,13 @@ export function markProductShared(
     [id]: {
       sharedAt: new Date().toISOString(),
       shareCount: (prev?.shareCount ?? 0) + 1,
+      syncedCount: Number(prev?.syncedCount ?? 0),
       lastChannel: channel,
       channels: nextChannels,
     },
   };
   writeShareMap(next, scopeKey);
+  void syncSharesToServer([id], channel, scopeKey);
   return next;
 }
 
@@ -127,6 +196,7 @@ export function markManyProductsShared(
     next[id] = {
       sharedAt: now,
       shareCount: (prev?.shareCount ?? 0) + 1,
+      syncedCount: Number(prev?.syncedCount ?? 0),
       lastChannel: channel,
       channels: prevChannels.includes(channel)
         ? prevChannels
@@ -134,6 +204,7 @@ export function markManyProductsShared(
     };
   }
   writeShareMap(next, scopeKey);
+  void syncSharesToServer(productIds, channel, scopeKey);
   return next;
 }
 

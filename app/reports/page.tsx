@@ -53,6 +53,7 @@ function mergeShareRecord(
   return {
     sharedAt: pickNext ? next.sharedAt : prev.sharedAt,
     shareCount: Math.max(Number(prev.shareCount || 0), Number(next.shareCount || 0)),
+    syncedCount: Math.max(Number(prev.syncedCount || 0), Number(next.syncedCount || 0)),
     lastChannel: pickNext ? next.lastChannel : prev.lastChannel,
     channels: mergedChannels,
   };
@@ -148,7 +149,6 @@ export default function ReportsAnalyticsPage() {
   const [products, setProducts] = useState<ProductRow[]>([]);
   const [clicks, setClicks] = useState<ClickRow[]>([]);
   const [localShares, setLocalShares] = useState<ShareMap>({});
-  const [localKeyCount, setLocalKeyCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [clickWarning, setClickWarning] = useState<string | null>(null);
@@ -174,7 +174,6 @@ export default function ReportsAnalyticsPage() {
         const user = userRes.user;
         const ownLocal = readOwnLocalShareMap(user?.id, user?.email);
         setLocalShares(ownLocal.map);
-        setLocalKeyCount(ownLocal.matchedKeys.length);
 
         // Query products via session client (isolasi multi-tenant mengikuti RLS)
         const { data: prodData, error: prodErr } = await supabase
@@ -246,7 +245,9 @@ export default function ReportsAnalyticsPage() {
     return products.map((p) => {
       const dbShares = Number(p.share_count || 0);
       const localRec = localShares[String(p.id)];
-      const manualShares = Number(localRec?.shareCount || 0);
+      const rawManualShares = Number(localRec?.shareCount || 0);
+      const syncedLocal = Number(localRec?.syncedCount || 0);
+      const manualShares = Math.max(0, rawManualShares - syncedLocal);
       const totalShares = dbShares + manualShares;
       const totalClicks = Number(p.click_count || 0);
       return {
@@ -374,7 +375,7 @@ export default function ReportsAnalyticsPage() {
     const lines: string[] = [
       `REKAP ANALITIK AFFILIATE (${periodLabel})`,
       `Total Klik Produk: ${totalProductClicks}`,
-      `Total Sebar: ${totalBotShares + totalManualShares}x (Bot: ${totalBotShares}x | Manual perangkat ini: ${totalManualShares}x)`,
+      `Total Sebar: ${totalBotShares + totalManualShares}x (Tersinkron DB: ${totalBotShares}x${totalManualShares > 0 ? ` | Lokal belum sinkron: ${totalManualShares}x` : ""})`,
       `Log Klik Periode Ini: ${filteredClicks.length}`,
     ];
     if (analytics.bestSource) {
@@ -527,7 +528,7 @@ export default function ReportsAnalyticsPage() {
                     {totalBotShares + totalManualShares}x
                   </p>
                   <p className="kau-rep-muted mt-1 text-[11px]">
-                    Bot: {totalBotShares}x &bull; Manual: {totalManualShares}x
+                    {totalManualShares > 0 ? `DB: ${totalBotShares}x • Lokal: ${totalManualShares}x` : `Tersinkron DB: ${totalBotShares}x`}
                   </p>
                 </div>
 
@@ -567,9 +568,9 @@ export default function ReportsAnalyticsPage() {
                       Perlu Evaluasi: Di-share &ge; {threshold}x tapi 0 Klik
                     </h2>
                     <p className="kau-rep-muted mt-0.5 text-xs">
-                      Gabungan hitungan bot Telegram dan share manual dari perangkat ini
-                      {localKeyCount === 0
-                        ? " (belum ada riwayat share manual tersimpan di browser ini)."
+                      Tersinkron lintas perangkat (Web, HP .apk, &amp; Bot Telegram)
+                      {totalManualShares > 0
+                        ? ` ditambah ${totalManualShares}x catatan lokal belum tersinkron.`
                         : "."}
                     </p>
                   </div>
@@ -614,9 +615,9 @@ export default function ReportsAnalyticsPage() {
                               </span>
                               <span className="kau-rep-muted">
                                 {p.marketplace || "Shopee"}
-                                {p.dbShares > 0 ? ` • Bot ${p.dbShares}x` : ""}
+                                {p.dbShares > 0 ? ` • DB ${p.dbShares}x` : ""}
                                 {p.manualShares > 0
-                                  ? ` • Manual ${p.manualShares}x (${getChannelLabel(p.lastChannel)})`
+                                  ? ` • Lokal ${p.manualShares}x (${getChannelLabel(p.lastChannel)})`
                                   : ""}
                               </span>
                             </div>

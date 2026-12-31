@@ -3,12 +3,12 @@ import { cache } from "react";
 import { headers } from "next/headers";
 import { createClient } from "@supabase/supabase-js";
 import GoRedirectClient from "../../../src/components/GoRedirectClient";
+import { OG_IMAGE_VERSION } from "../../../src/lib/og-config";
 
 export const dynamic = "force-dynamic";
 
 const DEFAULT_SITE_URL = "https://kau-affiliate-center.vercel.app";
 const CLICK_MILESTONES = [10, 25, 50, 100, 250, 500];
-const OG_IMAGE_VERSION = "8";
 
 function parseProductId(rawId: string): number {
   const match = rawId.trim().match(/^(\d+)/);

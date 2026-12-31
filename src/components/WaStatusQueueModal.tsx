@@ -1,5 +1,6 @@
 "use client";
 
+import { OG_IMAGE_VERSION } from "../lib/og-config";
 import { useMemo, useState } from "react";
 import {
   buildLongCaptionForChatOrFb,
@@ -369,7 +370,7 @@ export default function WaStatusQueueModal({
                     {active.length}/{WA_STATUS_HARD_LIMIT} karakter
                   </span>
                   <a
-                    href={`${origin}/go/og/${active.id}.png?v=8`}
+                    href={`${origin}/go/og/${active.id}.png?v=${OG_IMAGE_VERSION}`}
                     target="_blank"
                     rel="noopener noreferrer"
                     className={`rounded-md px-2 py-0.5 text-[10px] font-bold transition hover:opacity-90 ${

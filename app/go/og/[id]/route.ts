@@ -418,111 +418,128 @@ async function renderPngBanner(
             width: "1200px",
             height: "630px",
             display: "flex",
-            flexDirection: "row",
             alignItems: "center",
-            justifyContent: "space-between",
-            background: "linear-gradient(135deg, #070b14 0%, #172033 100%)",
+            justifyContent: "center",
+            background: "linear-gradient(135deg, #060911 0%, #0f172a 55%, #172033 100%)",
             color: "#ffffff",
-            padding: "56px",
-            border: "12px solid #f59e0b",
           },
         },
         React.createElement(
           "div",
           {
             style: {
-              width: "448px",
-              height: "448px",
+              width: "900px",
+              height: "510px",
               display: "flex",
+              flexDirection: "row",
               alignItems: "center",
-              justifyContent: "center",
-              backgroundColor: "#ffffff",
-              borderRadius: "28px",
-              padding: "16px",
-              flexShrink: 0,
-            },
-          },
-          React.createElement("img", {
-            src: photo.dataUri,
-            width: 416,
-            height: 416,
-            style: {
-              width: "416px",
-              height: "416px",
-              objectFit: "contain",
-              borderRadius: "18px",
-            },
-          })
-        ),
-        React.createElement(
-          "div",
-          {
-            style: {
-              width: "576px",
-              display: "flex",
-              flexDirection: "column",
-              justifyContent: "center",
-              paddingLeft: "40px",
+              justifyContent: "space-between",
+              background: "linear-gradient(135deg, #0b1222 0%, #162238 100%)",
+              border: "6px solid #f59e0b",
+              borderRadius: "32px",
+              padding: "36px",
             },
           },
           React.createElement(
             "div",
             {
               style: {
+                width: "356px",
+                height: "356px",
                 display: "flex",
                 alignItems: "center",
-                alignSelf: "flex-start",
-                backgroundColor: "rgba(245, 158, 11, 0.18)",
-                border: "2px solid rgba(251, 191, 36, 0.65)",
-                borderRadius: "999px",
-                padding: "10px 22px",
-                fontSize: "22px",
-                fontWeight: "bold",
-                color: "#fbbf24",
-                letterSpacing: "1.5px",
-                textTransform: "uppercase",
-                marginBottom: "24px",
+                justifyContent: "center",
+                backgroundColor: "#ffffff",
+                borderRadius: "24px",
+                padding: "14px",
+                flexShrink: 0,
               },
             },
-            `RESMI ${safeStore}`
+            React.createElement("img", {
+              src: photo.dataUri,
+              width: 328,
+              height: 328,
+              style: {
+                width: "328px",
+                height: "328px",
+                objectFit: "contain",
+                borderRadius: "16px",
+              },
+            })
           ),
           React.createElement(
             "div",
             {
               style: {
+                width: "428px",
                 display: "flex",
-                fontSize: "42px",
-                fontWeight: "bold",
-                lineHeight: 1.24,
-                color: "#ffffff",
-                marginBottom: "24px",
+                flexDirection: "column",
+                justifyContent: "center",
+                marginLeft: "32px",
               },
             },
-            safeTitle
-          ),
-          React.createElement(
-            "div",
-            {
-              style: {
-                display: "flex",
-                fontSize: "30px",
-                fontWeight: "bold",
-                color: "#34d399",
-                marginBottom: "18px",
+            React.createElement(
+              "div",
+              {
+                style: {
+                  display: "flex",
+                  alignItems: "center",
+                  alignSelf: "flex-start",
+                  backgroundColor: "rgba(245, 158, 11, 0.18)",
+                  border: "2px solid rgba(251, 191, 36, 0.7)",
+                  borderRadius: "999px",
+                  padding: "8px 18px",
+                  fontSize: "19px",
+                  fontWeight: "bold",
+                  color: "#fbbf24",
+                  letterSpacing: "1.4px",
+                  textTransform: "uppercase",
+                  marginBottom: "18px",
+                },
               },
-            },
-            priceLine
-          ),
-          React.createElement(
-            "div",
-            {
-              style: {
-                display: "flex",
-                fontSize: "20px",
-                color: "#cbd5e1",
+              `RESMI ${safeStore}`
+            ),
+            React.createElement(
+              "div",
+              {
+                style: {
+                  display: "flex",
+                  width: "428px",
+                  fontSize: "32px",
+                  fontWeight: "bold",
+                  lineHeight: 1.24,
+                  color: "#ffffff",
+                  marginBottom: "18px",
+                },
               },
-            },
-            "Ketuk tautan untuk lihat detail asli & checkout resmi"
+              safeTitle
+            ),
+            React.createElement(
+              "div",
+              {
+                style: {
+                  display: "flex",
+                  width: "428px",
+                  fontSize: "27px",
+                  fontWeight: "bold",
+                  color: "#34d399",
+                  marginBottom: "14px",
+                },
+              },
+              priceLine
+            ),
+            React.createElement(
+              "div",
+              {
+                style: {
+                  display: "flex",
+                  width: "428px",
+                  fontSize: "17px",
+                  color: "#cbd5e1",
+                },
+              },
+              "Ketuk untuk lihat detail & checkout resmi"
+            )
           )
         )
       ),
@@ -543,56 +560,70 @@ async function renderPngBanner(
           width: "1200px",
           height: "630px",
           display: "flex",
-          flexDirection: "column",
           alignItems: "center",
           justifyContent: "center",
-          background: "linear-gradient(135deg, #090d16 0%, #1e293b 100%)",
+          background: "linear-gradient(135deg, #060911 0%, #0f172a 55%, #172033 100%)",
           color: "#ffffff",
-          padding: "56px 72px",
-          textAlign: "center",
-          border: "14px solid #f59e0b",
         },
       },
       React.createElement(
         "div",
         {
           style: {
+            width: "900px",
+            height: "510px",
             display: "flex",
-            fontSize: "26px",
-            fontWeight: "bold",
-            color: "#fbbf24",
-            marginBottom: "20px",
-            letterSpacing: "2px",
-            textTransform: "uppercase",
+            flexDirection: "column",
+            alignItems: "center",
+            justifyContent: "center",
+            background: "linear-gradient(135deg, #0b1222 0%, #1e293b 100%)",
+            border: "6px solid #f59e0b",
+            borderRadius: "32px",
+            padding: "44px 56px",
+            textAlign: "center",
           },
         },
-        `REKOMENDASI PILIHAN \u2022 ${safeStore}`
-      ),
-      React.createElement(
-        "div",
-        {
-          style: {
-            display: "flex",
-            fontSize: "48px",
-            fontWeight: "bold",
-            lineHeight: 1.25,
-            color: "#ffffff",
-            marginBottom: "28px",
+        React.createElement(
+          "div",
+          {
+            style: {
+              display: "flex",
+              fontSize: "22px",
+              fontWeight: "bold",
+              color: "#fbbf24",
+              marginBottom: "18px",
+              letterSpacing: "1.8px",
+              textTransform: "uppercase",
+            },
           },
-        },
-        safeTitle
-      ),
-      React.createElement(
-        "div",
-        {
-          style: {
-            display: "flex",
-            fontSize: "28px",
-            fontWeight: "bold",
-            color: "#34d399",
+          `REKOMENDASI PILIHAN \u2022 ${safeStore}`
+        ),
+        React.createElement(
+          "div",
+          {
+            style: {
+              display: "flex",
+              fontSize: "40px",
+              fontWeight: "bold",
+              lineHeight: 1.24,
+              color: "#ffffff",
+              marginBottom: "24px",
+            },
           },
-        },
-        priceLine
+          safeTitle
+        ),
+        React.createElement(
+          "div",
+          {
+            style: {
+              display: "flex",
+              fontSize: "27px",
+              fontWeight: "bold",
+              color: "#34d399",
+            },
+          },
+          priceLine
+        )
       )
     ),
     {

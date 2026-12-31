@@ -52,34 +52,29 @@ export default function CopyLinkButtons({
   const record = isHydrated ? getRecord(productId) : null;
   const isShared = Boolean(record);
 
-  function resolveLink(src: string, bust = "9"): string {
+  function resolveLink(src: string): string {
     const cleanDirect = (affiliateUrl || "").trim();
-    const rawBase =
+    if (cleanDirect) return cleanDirect;
+    const base =
       process.env.NEXT_PUBLIC_SITE_URL ||
-      (typeof window !== "undefined"
-        ? window.location.origin
-        : "https://kau-affiliate-center.vercel.app");
-    const base = rawBase.trim().replace(/\/+$/, "");
-    if (Number.isFinite(productId) && productId > 0 && base) {
-      return `${base}/go/${productId}?src=${encodeURIComponent(src)}&campaign=${encodeURIComponent(campaign)}&v=${encodeURIComponent(bust)}`;
-    }
-    return cleanDirect;
+      (typeof window !== "undefined" ? window.location.origin : "");
+    return `${base}/go/${productId}?src=${src}&campaign=${campaign}`;
   }
 
-  function getWaDraft(bust?: string) {
+  function getWaDraft() {
     if (!title || !title.trim()) return null;
     return buildSingleProductWaStatus({
       id: String(productId),
       title: title.trim(),
       price,
       shortDesc: description,
-      goUrl: resolveLink("wa", bust),
+      goUrl: resolveLink("wa"),
       marketplaceLabel,
     });
   }
 
   async function copy(src: string, channel: ShareChannel) {
-    const link = resolveLink(src, Date.now().toString(36).slice(-4));
+    const link = resolveLink(src);
     try {
       await navigator.clipboard.writeText(link);
       markShared(productId, channel);
@@ -96,7 +91,7 @@ export default function CopyLinkButtons({
   }
 
   async function copyWaCaption() {
-    const draft = getWaDraft(Date.now().toString(36).slice(-4));
+    const draft = getWaDraft();
     if (!draft) return;
     try {
       await navigator.clipboard.writeText(draft.text);

@@ -461,14 +461,13 @@ export default function ProductsPage() {
         ? window.location.origin
         : "https://kau-affiliate-center.vercel.app";
     const srcParam = encodeURIComponent(source || "wa");
-    const freshTag = Date.now().toString(36).slice(-4);
-    const trackedUrl = `${origin}/go/${p.id}?src=${srcParam}&v=${freshTag}`;
+    const trackedUrl = `${origin}/go/${p.id}?src=${srcParam}`;
     const channel = sourceToChannel(source);
     try {
       await navigator.clipboard.writeText(trackedUrl);
       markShared(p.id, channel);
       flash(
-        `Link ${p.marketplace || "Shopee"} (+ Foto WA /go/) "${p.name}" tersalin & ditandai Sudah Di-share!`
+        `Link Pantau + Gambar "${p.name}" tersalin & ditandai Sudah Di-share!`
       );
     } catch {
       const fallback = window.prompt("Salin link pantau ini:", trackedUrl);
@@ -487,7 +486,7 @@ export default function ProductsPage() {
       await navigator.clipboard.writeText(link);
       markShared(p.id, channel);
       flash(
-        `Link mentah ${p.marketplace || "Shopee"} tersalin (tanpa foto WA & tanpa hitung klik).`
+        `Link langsung ${p.marketplace || "Shopee"} tersalin & ditandai Sudah Di-share.`
       );
     } catch {
       const fallback = window.prompt("Salin link ini:", link);
@@ -505,7 +504,7 @@ export default function ProductsPage() {
       typeof window !== "undefined"
         ? window.location.origin
         : "https://kau-affiliate-center.vercel.app";
-    const trackedUrl = `${origin}/go/${p.id}?src=${encodeURIComponent(source || "wa")}&v=${Date.now().toString(36).slice(-4)}`;
+    const trackedUrl = `${origin}/go/${p.id}?src=${encodeURIComponent(source || "wa")}`;
     const channel = sourceToChannel(source);
 
     const descRaw = (
@@ -525,7 +524,7 @@ export default function ProductsPage() {
                 ? "Rp" + new Intl.NumberFormat("id-ID").format(p.price)
                 : undefined,
             shortDesc: descRaw || undefined,
-            goUrl: trackedUrl,
+            goUrl: link,
             marketplaceLabel: p.marketplace?.trim()
               ? `${p.marketplace.trim()} (Resmi)`
               : "Shopee (Resmi)",
@@ -540,7 +539,7 @@ export default function ProductsPage() {
       markShared(p.id, channel);
       flash(
         source === "wa"
-          ? `Draf WA "${p.name}" (link /go/) tersalin (${text.length}/${WA_STATUS_HARD_LIMIT} karakter) & ditandai Sudah Di-share!`
+          ? `Draf WA "${p.name}" tersalin (${text.length}/${WA_STATUS_HARD_LIMIT} karakter, otomatis aman) & ditandai Sudah Di-share!`
           : `Paket WA/Sosmed "${p.name}" berhasil disalin & ditandai Sudah Di-share!`
       );
     } catch {
@@ -1054,12 +1053,11 @@ export default function ProductsPage() {
                       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-800/70 pt-4">
                         <button
                           type="button"
-                          onClick={() => void copyTrackedPreviewLink(p)}
-                          title={`Salin link pintar /go/ (${p.marketplace || "Shopee"}) agar foto produk tampil di WA & klik tercatat`}
+                          onClick={() => void copyDirectLink(p)}
                           style={getMarketplaceButtonStyle(p.marketplace)}
                           className="rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm transition hover:brightness-110 active:scale-[0.99]"
                         >
-                          {`Salin link (${p.marketplace || "Shopee"} + Foto)`}
+                          {`Salin link (${p.marketplace || "Shopee"})`}
                         </button>
                         <button
                           type="button"
@@ -1077,11 +1075,10 @@ export default function ProductsPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => void copyDirectLink(p)}
-                          title="Salin link mentah toko langsung (tanpa foto preview WA & tanpa hitung klik)"
-                          className="rounded-xl border border-slate-700/80 bg-slate-900/70 px-3 py-2 text-xs font-medium text-slate-400 transition hover:border-amber-500/40 hover:text-amber-300"
+                          onClick={() => void copyTrackedPreviewLink(p)}
+                          className="rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/25"
                         >
-                          {"\u{1F517} Link Mentah (Tanpa Foto)"}
+                          {"\u{1F517} Link Pantau + Gambar"}
                         </button>
                         <Link
                           href={`/products/edit/${p.id}`}
@@ -1207,7 +1204,7 @@ export default function ProductsPage() {
             key={queueSession.sessionId}
             items={queueSession.items}
             scopeKey={shareScopeKey}
-            defaultLinkMode="track"
+            defaultLinkMode="direct"
             onClose={() => setQueueSession(null)}
           />
         )}

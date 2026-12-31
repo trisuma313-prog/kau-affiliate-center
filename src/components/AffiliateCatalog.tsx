@@ -270,7 +270,7 @@ export default function AffiliateCatalog({
             const available = hasUrl(product.affiliate_url);
             const directUrl = directAffiliateLink(product);
             const trackUrl = `${getSiteOrigin()}/go/${product.id}`;
-            const waLink = `${trackUrl}${trackUrl.includes("?") ? "&" : "?"}src=wa&v=9`;
+            const waLink = directUrl || trackUrl;
             const waDraft = buildWaStatusCaption(extras, waLink);
             const img = safeImage(product.image_url);
             const clicks = getClickCount(product);
@@ -407,7 +407,7 @@ export default function AffiliateCatalog({
           key={queueSession.sessionId}
           items={queueSession.items}
           scopeKey={scopeKey}
-          defaultLinkMode="track"
+          defaultLinkMode="direct"
           onClose={() => setQueueSession(null)}
         />
       )}

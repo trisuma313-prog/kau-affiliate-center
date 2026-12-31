@@ -594,17 +594,16 @@ export default function AiStudioPage() {
   }, [products, productQuery]);
 
   const activeLink = useMemo(() => {
-    const idNum = Number(selectedId);
-    if (Number.isFinite(idNum) && idNum > 0) {
-      return buildCatalogSlugUrl({
-        origin: shareBase,
-        productId: idNum,
-        name: formName || "produk",
-        marketplace: formMarketplace || "Shopee",
-        source: channel,
-      });
-    }
-    return cleanPlainUrl(formAffiliateUrl);
+    const direct = cleanPlainUrl(formAffiliateUrl);
+    if (direct) return direct;
+    const idNum = Number(selectedId) || 1;
+    return buildCatalogSlugUrl({
+      origin: shareBase,
+      productId: idNum,
+      name: formName || "produk",
+      marketplace: formMarketplace || "Shopee",
+      source: channel,
+    });
   }, [formAffiliateUrl, selectedId, shareBase, formName, formMarketplace, channel]);
 
   async function handleExtractLinkInfo(targetUrl: string) {
@@ -1596,7 +1595,7 @@ export default function AiStudioPage() {
                   key={waQueueSession.sessionId}
                   items={waQueueSession.items}
                   scopeKey={shareScopeKey}
-                  defaultLinkMode="track"
+                  defaultLinkMode="direct"
                   onClose={() => setWaQueueSession(null)}
                 />
               )}

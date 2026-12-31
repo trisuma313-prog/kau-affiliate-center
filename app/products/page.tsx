@@ -410,11 +410,7 @@ export default function ProductsPage() {
     const srcParam = encodeURIComponent(source || "wa");
 
     const lines = chosen.map((p, idx) => {
-      const direct = (p.affiliate_url || "").trim();
-      const targetUrl =
-        mode === "package" && source === "wa" && direct
-          ? direct
-          : `${origin}/go/${p.id}?src=${srcParam}`;
+      const targetUrl = `${origin}/go/${p.id}?src=${srcParam}`;
       if (mode === "links") {
         return `${idx + 1}. ${p.name}\n${targetUrl}`;
       }
@@ -528,7 +524,7 @@ export default function ProductsPage() {
                 ? "Rp" + new Intl.NumberFormat("id-ID").format(p.price)
                 : undefined,
             shortDesc: descRaw || undefined,
-            goUrl: link,
+            goUrl: trackedUrl,
             marketplaceLabel: p.marketplace?.trim()
               ? `${p.marketplace.trim()} (Resmi)`
               : "Shopee (Resmi)",
@@ -543,7 +539,7 @@ export default function ProductsPage() {
       markShared(p.id, channel);
       flash(
         source === "wa"
-          ? `Draf WA "${p.name}" tersalin (${text.length}/${WA_STATUS_HARD_LIMIT} karakter, otomatis aman) & ditandai Sudah Di-share!`
+          ? `Draf WA "${p.name}" (link /go/) tersalin (${text.length}/${WA_STATUS_HARD_LIMIT} karakter) & ditandai Sudah Di-share!`
           : `Paket WA/Sosmed "${p.name}" berhasil disalin & ditandai Sudah Di-share!`
       );
     } catch {
@@ -1208,7 +1204,7 @@ export default function ProductsPage() {
             key={queueSession.sessionId}
             items={queueSession.items}
             scopeKey={shareScopeKey}
-            defaultLinkMode="direct"
+            defaultLinkMode="track"
             onClose={() => setQueueSession(null)}
           />
         )}

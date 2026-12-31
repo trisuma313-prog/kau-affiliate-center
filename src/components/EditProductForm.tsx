@@ -497,7 +497,7 @@ export default function EditProductForm() {
                 required
               />
               <p className="text-xs text-slate-400">
-                Link ini disimpan &amp; dibagikan apa adanya tanpa diubah ke /go/ agar gambar pratinjau Shopee muncul di Status WA.
+                Link ini disimpan sebagai tujuan asli dan otomatis dibungkus link pintar /go/[id] saat dibagikan agar foto produk &amp; pelacakan klik selalu aktif di WhatsApp.
               </p>
             </div>
           </div>

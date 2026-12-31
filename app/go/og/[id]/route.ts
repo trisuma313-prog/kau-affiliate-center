@@ -3,6 +3,7 @@ import { ImageResponse } from "next/og";
 import { createClient } from "@supabase/supabase-js";
 import React from "react";
 import sharp from "sharp";
+import { assertSafeExternalUrl } from "../../../../src/lib/server-security";
 
 export const dynamic = "force-dynamic";
 
@@ -110,16 +111,30 @@ async function fetchAndNormalizePhoto(
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
     try {
-      const upstream = await fetch(rawUrl, {
-        signal: controller.signal,
-        redirect: "follow",
-        headers: {
-          "User-Agent":
-            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
-          Accept: "image/jpeg,image/png,image/webp,image/*,*/*;q=0.8",
-        },
-      });
-      if (!upstream.ok) return null;
+      let currentUrl = rawUrl;
+      let upstream: Response | null = null;
+      for (let hop = 0; hop < 4; hop++) {
+        await assertSafeExternalUrl(currentUrl);
+        const res = await fetch(currentUrl, {
+          signal: controller.signal,
+          redirect: "manual",
+          headers: {
+            "User-Agent":
+              "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36",
+            Accept: "image/jpeg,image/png,image/webp,image/*,*/*;q=0.8",
+          },
+        });
+        if (res.status >= 300 && res.status < 400) {
+          const loc = res.headers.get("location");
+          res.body?.cancel().catch(() => {});
+          if (!loc) return null;
+          currentUrl = new URL(loc, currentUrl).toString();
+          continue;
+        }
+        upstream = res;
+        break;
+      }
+      if (!upstream || !upstream.ok) return null;
 
       const ctype = (upstream.headers.get("content-type") || "").toLowerCase();
       if (
@@ -127,15 +142,39 @@ async function fetchAndNormalizePhoto(
         ctype.includes("json") ||
         ctype.includes("html")
       ) {
+        upstream.body?.cancel().catch(() => {});
         return null;
       }
 
       const declaredLen = Number(upstream.headers.get("content-length") || "0");
-      if (declaredLen > MAX_FETCH_BYTES) return null;
+      if (declaredLen > MAX_FETCH_BYTES) {
+        upstream.body?.cancel().catch(() => {});
+        return null;
+      }
 
-      const ab = await upstream.arrayBuffer();
-      if (ab.byteLength === 0 || ab.byteLength > MAX_FETCH_BYTES) return null;
-      rawBytes = new Uint8Array(ab);
+      if (!upstream.body) return null;
+      const reader = upstream.body.getReader();
+      const chunks: Uint8Array[] = [];
+      let total = 0;
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        if (!value) continue;
+        total += value.byteLength;
+        if (total > MAX_FETCH_BYTES) {
+          await reader.cancel().catch(() => {});
+          return null;
+        }
+        chunks.push(value);
+      }
+      if (total === 0) return null;
+      const merged = new Uint8Array(total);
+      let offset = 0;
+      for (const c of chunks) {
+        merged.set(c, offset);
+        offset += c.byteLength;
+      }
+      rawBytes = merged;
     } catch (err) {
       console.error("[go/og] Gagal fetch gambar produk:", err);
       return null;
@@ -364,6 +403,7 @@ async function renderPngBanner(
 
   const responseHeaders: Record<string, string> = {
     "Cache-Control": OG_CACHE_CONTROL,
+    "X-Content-Type-Options": "nosniff",
     "X-OG-Has-Photo": photo ? "1" : "0",
     "X-OG-Cropped": photo?.cropped ? "1" : "0",
     "X-OG-Dims": photo?.dims || "none",
@@ -570,6 +610,7 @@ export async function HEAD() {
     headers: {
       "Content-Type": "image/png",
       "Cache-Control": OG_CACHE_CONTROL,
+      "X-Content-Type-Options": "nosniff",
     },
   });
 }

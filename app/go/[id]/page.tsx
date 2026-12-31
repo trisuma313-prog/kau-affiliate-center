@@ -8,7 +8,7 @@ export const dynamic = "force-dynamic";
 
 const DEFAULT_SITE_URL = "https://kau-affiliate-center.vercel.app";
 const CLICK_MILESTONES = [10, 25, 50, 100, 250, 500];
-const OG_IMAGE_VERSION = "7";
+const OG_IMAGE_VERSION = "8";
 
 function parseProductId(rawId: string): number {
   const match = rawId.trim().match(/^(\d+)/);
@@ -113,8 +113,31 @@ function isPreviewBot(userAgent: string): boolean {
   return false;
 }
 
+function fixMojibake(raw: string): string {
+  return raw
+    .replace(/\u0393\u00C7\u00F6/g, "\u2014")
+    .replace(/\u0393\u00C7\u00F4/g, "\u2013")
+    .replace(/\u0393\u00C7\u00F3/g, "\u2022")
+    .replace(/\u0393\u00C7\u00D6/g, "'")
+    .replace(/\u0393\u00C7\u00FF/g, "'")
+    .replace(/\u0393\u00C7\u00A3/g, '"')
+    .replace(/\u0393\u00C7\u00A5/g, '"')
+    .replace(/\u0393\u00C7\u00AA/g, "...")
+    .replace(/\u00E2\u20AC\u201D/g, "\u2014")
+    .replace(/\u00E2\u20AC\u201C/g, "\u2013")
+    .replace(/\u00E2\u20AC\u00A2/g, "\u2022")
+    .replace(/\u00E2\u20AC\u00A6/g, "...")
+    .replace(/\u00E2\u20AC\u2122/g, "'")
+    .replace(/\u00E2\u20AC\u0153/g, '"')
+    .replace(/\u00E2\u20AC\u009D/g, '"')
+    .replace(/\uFFFD/g, "");
+}
+
 function dedupeTitle(raw: string): string {
-  const clean = raw.replace(/\uFFFD/g, "").replace(/\s+/g, " ").trim();
+  const clean = fixMojibake(raw)
+    .replace(/\s+/g, " ")
+    .replace(/[\s|,\-\u2013\u2014]+$/g, "")
+    .trim();
   if (!clean) return "";
   const words = clean.split(" ");
   for (let k = Math.min(10, Math.floor(words.length / 2)); k >= 3; k--) {
@@ -158,7 +181,7 @@ function buildHookDescription(
   rawDesc?: string | null,
   store = "Shopee"
 ): string {
-  const cleaned = (rawDesc || "").replace(/\s+/g, " ").trim();
+  const cleaned = fixMojibake(rawDesc || "").replace(/\s+/g, " ").replace(/[\s|]+$/g, "").trim();
   if (cleaned.length >= 20) {
     const short =
       cleaned.length > 105 ? `${cleaned.slice(0, 102).trim()}...` : cleaned;
@@ -415,7 +438,7 @@ export default async function GoProductPage({
 
   return (
     <GoRedirectClient
-      productName={String(product.name || "Produk Pilihan")}
+      productName={fixMojibake(String(product.name || "Produk Pilihan")).replace(/[\s|]+$/g, "").trim() || "Produk Pilihan"}
       marketplace={String(product.marketplace || "Shopee")}
       imageUrl={product.image_url ? String(product.image_url) : null}
       videoUrl={product.video_url ? String(product.video_url) : null}

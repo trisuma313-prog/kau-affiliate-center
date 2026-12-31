@@ -356,15 +356,15 @@ function composeMultiProductCopy(params: {
 
   const blocks = params.items.map((item, idx) => {
     const store = (item.marketplace || "Shopee").trim();
-    const url =
-      cleanPlainUrl(item.affiliate_url || "") ||
-      buildCatalogSlugUrl({
-        origin: base,
-        productId: item.id,
-        name: item.name,
-        marketplace: store,
-        source: params.source,
-      });
+    const url = item.id
+      ? buildCatalogSlugUrl({
+          origin: base,
+          productId: item.id,
+          name: item.name,
+          marketplace: store,
+          source: params.source,
+        })
+      : cleanPlainUrl(item.affiliate_url || "");
     const pricePart =
       item.price && item.price > 0
         ? ` — Rp ${item.price.toLocaleString("id-ID")}`
@@ -1235,7 +1235,18 @@ export default function AiStudioPage() {
     const selectedIdsOnly = multiSelectedProducts.map((p) => p.id);
     if (multiShareAction === "multi-links") {
       const links = multiSelectedProducts
-        .map((p, i) => `${i + 1}. ${p.name}: ${p.affiliate_url || ""}`)
+        .map((p, i) => {
+          const smartUrl = p.id
+            ? buildCatalogSlugUrl({
+                origin: shareBase,
+                productId: p.id,
+                name: p.name,
+                marketplace: (p.marketplace || "Shopee").trim(),
+                source: "wa",
+              })
+            : cleanPlainUrl(p.affiliate_url || "");
+          return `${i + 1}. ${p.name}: ${smartUrl}`;
+        })
         .join("\n");
       await copyText("multi", links);
       markManyProductsAsShared(selectedIdsOnly, "copy_link");
@@ -1584,7 +1595,7 @@ export default function AiStudioPage() {
                   key={waQueueSession.sessionId}
                   items={waQueueSession.items}
                   scopeKey={shareScopeKey}
-                  defaultLinkMode="direct"
+                  defaultLinkMode="track"
                   onClose={() => setWaQueueSession(null)}
                 />
               )}

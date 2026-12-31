@@ -107,7 +107,7 @@ export default function WaStatusQueueModal({
   items,
   onClose,
   scopeKey,
-  defaultLinkMode = "direct",
+  defaultLinkMode = "track",
   heading = "Antrean Status WA (1 per 1)",
 }: WaStatusQueueModalProps) {
   const { markShared, markManyShared } = useShareTracker(scopeKey);
@@ -295,7 +295,18 @@ export default function WaStatusQueueModal({
 
           {/* Controls */}
           <div className="kau-queue-controls flex flex-wrap items-center justify-between gap-2 rounded-2xl border p-3">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setLinkMode("track")}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                  linkMode === "track"
+                    ? "kau-queue-mode-track border"
+                    : "kau-queue-pill-idle border"
+                }`}
+              >
+                Link /go/ (Foto &amp; Klik)
+              </button>
               <button
                 type="button"
                 onClick={() => setLinkMode("direct")}
@@ -306,17 +317,6 @@ export default function WaStatusQueueModal({
                 }`}
               >
                 Link Asli Toko
-              </button>
-              <button
-                type="button"
-                onClick={() => setLinkMode("track")}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                  linkMode === "track"
-                    ? "kau-queue-mode-track border"
-                    : "kau-queue-pill-idle border"
-                }`}
-              >
-                Link /go/ (Klik)
               </button>
             </div>
 
@@ -331,6 +331,11 @@ export default function WaStatusQueueModal({
             >
               {includeCounterBadge ? `Label ${active.order}/${active.total}: ON` : "Label Nomor: OFF"}
             </button>
+            {linkMode === "direct" && (
+              <p className="w-full text-[11px] text-amber-300">
+                ⚠️ Link toko langsung sering tanpa foto di WA &amp; klik tidak tercatat. Disarankan pakai Link /go/.
+              </p>
+            )}
           </div>
 
           {/* Active Card */}
@@ -363,6 +368,19 @@ export default function WaStatusQueueModal({
                   >
                     {active.length}/{WA_STATUS_HARD_LIMIT} karakter
                   </span>
+                  <a
+                    href={`${origin}/go/og/${active.id}.png?v=8`}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className={`rounded-md px-2 py-0.5 text-[10px] font-bold transition hover:opacity-90 ${
+                      activeImg
+                        ? "bg-sky-500/20 text-sky-300"
+                        : "bg-amber-500/20 text-amber-300"
+                    }`}
+                    title="Lihat gambar pratinjau WhatsApp untuk produk ini"
+                  >
+                    {activeImg ? "Kartu OG Siap ↗" : "Kartu Teks OG ↗"}
+                  </a>
                   {sentSet.has(active.id) && (
                     <span className="rounded-md bg-emerald-500/25 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
                       {"Terkirim \u2713"}

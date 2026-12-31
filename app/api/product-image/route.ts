@@ -1,5 +1,10 @@
 import { NextResponse, type NextRequest } from "next/server";
-import { createClient } from "@supabase/supabase-js";
+import {
+  assertSafeExternalUrl,
+  readTextLimited,
+  requireAuthUser,
+  UnsafeUrlError,
+} from "../../../src/lib/server-security";
 
 const ALLOWED_HOSTS = [
   "shopee.co.id",
@@ -7,7 +12,11 @@ const ALLOWED_HOSTS = [
   "shp.ee",
   "tokopedia.com",
   "tokopedia.link",
+  "tokoped.link",
   "tiktok.com",
+  "lazada.co.id",
+  "lzd.co",
+  "blibli.com",
 ];
 
 function isAllowed(url: URL): boolean {
@@ -30,30 +39,8 @@ function extractImage(html: string): string | null {
 }
 
 export async function POST(request: NextRequest) {
-  const token = request.headers.get("authorization")?.replace("Bearer ", "");
-  const supabaseUrl = process.env.NEXT_PUBLIC_SUPABASE_URL;
-  const supabaseKey =
-    process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY ||
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY;
-
-  if (!token || !supabaseUrl || !supabaseKey) {
-    return NextResponse.json({ error: "Tidak diizinkan" }, { status: 401 });
-  }
-
-  const supabase = createClient(supabaseUrl, supabaseKey, {
-    auth: { persistSession: false },
-  });
-  const { data: userData, error: authError } =
-    await supabase.auth.getUser(token);
-  const adminEmail = process.env.NEXT_PUBLIC_ADMIN_EMAIL?.trim().toLowerCase();
-
-  if (
-    authError ||
-    !userData.user ||
-    (adminEmail && userData.user.email?.toLowerCase() !== adminEmail)
-  ) {
-    return NextResponse.json({ error: "Tidak diizinkan" }, { status: 401 });
-  }
+  const auth = await requireAuthUser(request);
+  if (!auth.ok) return auth.response;
 
   const body = await request.json().catch(() => null);
   let current: URL;
@@ -68,6 +55,7 @@ export async function POST(request: NextRequest) {
 
   try {
     for (let hop = 0; hop < 5; hop++) {
+      await assertSafeExternalUrl(current.toString());
       const res = await fetch(current, {
         redirect: "manual",
         signal: AbortSignal.timeout(8000),
@@ -79,13 +67,14 @@ export async function POST(request: NextRequest) {
 
       if (res.status >= 300 && res.status < 400) {
         const loc = res.headers.get("location");
+        res.body?.cancel().catch(() => {});
         if (!loc) break;
         current = new URL(loc, current);
         if (!isAllowed(current)) break;
         continue;
       }
 
-      const html = (await res.text()).slice(0, 500_000);
+      const html = await readTextLimited(res, 512 * 1024, 6000);
       const image = extractImage(html);
       if (!image) break;
 
@@ -93,8 +82,10 @@ export async function POST(request: NextRequest) {
       if (imgUrl.protocol !== "https:") break;
       return NextResponse.json({ image: imgUrl.toString() });
     }
-  } catch {
-    // jatuh ke respons gagal di bawah
+  } catch (err) {
+    if (err instanceof UnsafeUrlError) {
+      return NextResponse.json({ error: err.message }, { status: 400 });
+    }
   }
 
   return NextResponse.json(

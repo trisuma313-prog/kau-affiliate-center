@@ -382,6 +382,14 @@ export default function WaStatusQueueModal({
                   >
                     {activeImg ? "Kartu OG Siap ↗" : "Kartu Teks OG ↗"}
                   </a>
+                  <a
+                    href={`${origin}/go/og/${active.id}.png?v=${OG_IMAGE_VERSION}`}
+                    download={`kartu-produk-${active.id}.png`}
+                    className="rounded-md bg-emerald-500/20 px-2 py-0.5 text-[10px] font-bold text-emerald-300 transition hover:bg-emerald-500/30"
+                    title="Unduh gambar kartu OG v9 untuk diunggah langsung ke Status WA"
+                  >
+                    {"Unduh PNG \u2B07"}
+                  </a>
                   {sentSet.has(active.id) && (
                     <span className="rounded-md bg-emerald-500/25 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
                       {"Terkirim \u2713"}

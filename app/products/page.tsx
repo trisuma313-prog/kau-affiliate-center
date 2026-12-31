@@ -467,7 +467,7 @@ export default function ProductsPage() {
       await navigator.clipboard.writeText(trackedUrl);
       markShared(p.id, channel);
       flash(
-        `Link Pantau + Gambar "${p.name}" tersalin & ditandai Sudah Di-share!`
+        `Link ${p.marketplace || "Shopee"} (/go/ + lacak klik) "${p.name}" tersalin & ditandai Sudah Di-share!`
       );
     } catch {
       const fallback = window.prompt("Salin link pantau ini:", trackedUrl);
@@ -486,7 +486,7 @@ export default function ProductsPage() {
       await navigator.clipboard.writeText(link);
       markShared(p.id, channel);
       flash(
-        `Link langsung ${p.marketplace || "Shopee"} tersalin & ditandai Sudah Di-share.`
+        `Link mentah ${p.marketplace || "Shopee"} tersalin (tanpa pelacakan klik).`
       );
     } catch {
       const fallback = window.prompt("Salin link ini:", link);
@@ -524,7 +524,7 @@ export default function ProductsPage() {
                 ? "Rp" + new Intl.NumberFormat("id-ID").format(p.price)
                 : undefined,
             shortDesc: descRaw || undefined,
-            goUrl: link,
+            goUrl: trackedUrl,
             marketplaceLabel: p.marketplace?.trim()
               ? `${p.marketplace.trim()} (Resmi)`
               : "Shopee (Resmi)",
@@ -539,7 +539,7 @@ export default function ProductsPage() {
       markShared(p.id, channel);
       flash(
         source === "wa"
-          ? `Draf WA "${p.name}" tersalin (${text.length}/${WA_STATUS_HARD_LIMIT} karakter, otomatis aman) & ditandai Sudah Di-share!`
+          ? `Draf WA "${p.name}" (link /go/ + lacak klik) tersalin (${text.length}/${WA_STATUS_HARD_LIMIT} karakter) & ditandai Sudah Di-share!`
           : `Paket WA/Sosmed "${p.name}" berhasil disalin & ditandai Sudah Di-share!`
       );
     } catch {
@@ -1053,11 +1053,12 @@ export default function ProductsPage() {
                       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-800/70 pt-4">
                         <button
                           type="button"
-                          onClick={() => void copyDirectLink(p)}
+                          onClick={() => void copyTrackedPreviewLink(p)}
+                          title={`Salin link pelacak /go/ (${p.marketplace || "Shopee"}) agar klik tercatat & kartu OG siap`}
                           style={getMarketplaceButtonStyle(p.marketplace)}
                           className="rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm transition hover:brightness-110 active:scale-[0.99]"
                         >
-                          {`Salin link (${p.marketplace || "Shopee"})`}
+                          {`Salin link (${p.marketplace || "Shopee"} + Lacak)`}
                         </button>
                         <button
                           type="button"
@@ -1075,10 +1076,11 @@ export default function ProductsPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => void copyTrackedPreviewLink(p)}
-                          className="rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/25"
+                          onClick={() => void copyDirectLink(p)}
+                          title="Salin link mentah toko langsung (tanpa pelacakan klik)"
+                          className="rounded-xl border border-slate-700/80 bg-slate-900/70 px-3 py-2 text-xs font-medium text-slate-400 transition hover:border-amber-500/40 hover:text-amber-300"
                         >
-                          {"\u{1F517} Link Pantau + Gambar"}
+                          {"\u{1F517} Link Mentah Toko"}
                         </button>
                         <Link
                           href={`/products/edit/${p.id}`}
@@ -1204,7 +1206,7 @@ export default function ProductsPage() {
             key={queueSession.sessionId}
             items={queueSession.items}
             scopeKey={shareScopeKey}
-            defaultLinkMode="direct"
+            defaultLinkMode="track"
             onClose={() => setQueueSession(null)}
           />
         )}

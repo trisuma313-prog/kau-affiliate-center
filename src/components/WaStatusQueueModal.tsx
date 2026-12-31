@@ -107,7 +107,7 @@ export default function WaStatusQueueModal({
   items,
   onClose,
   scopeKey,
-  defaultLinkMode = "direct",
+  defaultLinkMode = "track",
   heading = "Antrean Status WA (1 per 1)",
 }: WaStatusQueueModalProps) {
   const { markShared, markManyShared } = useShareTracker(scopeKey);
@@ -295,7 +295,18 @@ export default function WaStatusQueueModal({
 
           {/* Controls */}
           <div className="kau-queue-controls flex flex-wrap items-center justify-between gap-2 rounded-2xl border p-3">
-            <div className="flex items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <button
+                type="button"
+                onClick={() => setLinkMode("track")}
+                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
+                  linkMode === "track"
+                    ? "kau-queue-mode-track border"
+                    : "kau-queue-pill-idle border"
+                }`}
+              >
+                Link /go/ (Foto &amp; Klik)
+              </button>
               <button
                 type="button"
                 onClick={() => setLinkMode("direct")}
@@ -307,18 +318,12 @@ export default function WaStatusQueueModal({
               >
                 Link Asli Toko
               </button>
-              <button
-                type="button"
-                onClick={() => setLinkMode("track")}
-                className={`rounded-lg px-2.5 py-1 text-[11px] font-semibold transition ${
-                  linkMode === "track"
-                    ? "kau-queue-mode-track border"
-                    : "kau-queue-pill-idle border"
-                }`}
-              >
-                Link /go/ (Klik)
-              </button>
             </div>
+            {linkMode === "direct" && (
+              <p className="w-full text-[11px] text-amber-300">
+                Link toko langsung tidak mencatat klik produk di laporan. Disarankan pakai Link /go/.
+              </p>
+            )}
 
             <button
               type="button"

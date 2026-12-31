@@ -467,7 +467,7 @@ export default function ProductsPage() {
       await navigator.clipboard.writeText(trackedUrl);
       markShared(p.id, channel);
       flash(
-        `Link Pantau + Gambar "${p.name}" tersalin & ditandai Sudah Di-share!`
+        `Link ${p.marketplace || "Shopee"} (+ Foto WA /go/) "${p.name}" tersalin & ditandai Sudah Di-share!`
       );
     } catch {
       const fallback = window.prompt("Salin link pantau ini:", trackedUrl);
@@ -486,7 +486,7 @@ export default function ProductsPage() {
       await navigator.clipboard.writeText(link);
       markShared(p.id, channel);
       flash(
-        `Link langsung ${p.marketplace || "Shopee"} tersalin & ditandai Sudah Di-share.`
+        `Link mentah ${p.marketplace || "Shopee"} tersalin (tanpa foto WA & tanpa hitung klik).`
       );
     } catch {
       const fallback = window.prompt("Salin link ini:", link);
@@ -1053,11 +1053,12 @@ export default function ProductsPage() {
                       <div className="mt-4 flex flex-wrap items-center gap-2 border-t border-slate-800/70 pt-4">
                         <button
                           type="button"
-                          onClick={() => void copyDirectLink(p)}
+                          onClick={() => void copyTrackedPreviewLink(p)}
+                          title={`Salin link pintar /go/ (${p.marketplace || "Shopee"}) agar foto produk tampil di WA & klik tercatat`}
                           style={getMarketplaceButtonStyle(p.marketplace)}
                           className="rounded-xl px-3.5 py-2 text-xs font-bold shadow-sm transition hover:brightness-110 active:scale-[0.99]"
                         >
-                          {`Salin link (${p.marketplace || "Shopee"})`}
+                          {`Salin link (${p.marketplace || "Shopee"} + Foto)`}
                         </button>
                         <button
                           type="button"
@@ -1075,10 +1076,11 @@ export default function ProductsPage() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => void copyTrackedPreviewLink(p)}
-                          className="rounded-xl border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs font-semibold text-sky-300 transition hover:bg-sky-500/25"
+                          onClick={() => void copyDirectLink(p)}
+                          title="Salin link mentah toko langsung (tanpa foto preview WA & tanpa hitung klik)"
+                          className="rounded-xl border border-slate-700/80 bg-slate-900/70 px-3 py-2 text-xs font-medium text-slate-400 transition hover:border-amber-500/40 hover:text-amber-300"
                         >
-                          {"\u{1F517} Link Pantau + Gambar"}
+                          {"\u{1F517} Link Mentah (Tanpa Foto)"}
                         </button>
                         <Link
                           href={`/products/edit/${p.id}`}

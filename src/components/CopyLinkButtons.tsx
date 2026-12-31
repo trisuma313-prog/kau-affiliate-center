@@ -54,11 +54,16 @@ export default function CopyLinkButtons({
 
   function resolveLink(src: string): string {
     const cleanDirect = (affiliateUrl || "").trim();
-    if (cleanDirect) return cleanDirect;
-    const base =
+    const rawBase =
       process.env.NEXT_PUBLIC_SITE_URL ||
-      (typeof window !== "undefined" ? window.location.origin : "");
-    return `${base}/go/${productId}?src=${src}&campaign=${campaign}`;
+      (typeof window !== "undefined"
+        ? window.location.origin
+        : "https://kau-affiliate-center.vercel.app");
+    const base = rawBase.trim().replace(/\/+$/, "");
+    if (Number.isFinite(productId) && productId > 0 && base) {
+      return `${base}/go/${productId}?src=${encodeURIComponent(src)}&campaign=${encodeURIComponent(campaign)}`;
+    }
+    return cleanDirect;
   }
 
   function getWaDraft() {

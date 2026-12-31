@@ -461,7 +461,8 @@ export default function ProductsPage() {
         ? window.location.origin
         : "https://kau-affiliate-center.vercel.app";
     const srcParam = encodeURIComponent(source || "wa");
-    const trackedUrl = `${origin}/go/${p.id}?src=${srcParam}`;
+    const freshTag = Date.now().toString(36).slice(-4);
+    const trackedUrl = `${origin}/go/${p.id}?src=${srcParam}&v=${freshTag}`;
     const channel = sourceToChannel(source);
     try {
       await navigator.clipboard.writeText(trackedUrl);
@@ -504,7 +505,7 @@ export default function ProductsPage() {
       typeof window !== "undefined"
         ? window.location.origin
         : "https://kau-affiliate-center.vercel.app";
-    const trackedUrl = `${origin}/go/${p.id}?src=${encodeURIComponent(source || "wa")}`;
+    const trackedUrl = `${origin}/go/${p.id}?src=${encodeURIComponent(source || "wa")}&v=${Date.now().toString(36).slice(-4)}`;
     const channel = sourceToChannel(source);
 
     const descRaw = (

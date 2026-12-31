@@ -270,7 +270,7 @@ export default function AffiliateCatalog({
             const available = hasUrl(product.affiliate_url);
             const directUrl = directAffiliateLink(product);
             const trackUrl = `${getSiteOrigin()}/go/${product.id}`;
-            const waLink = `${trackUrl}?src=wa`;
+            const waLink = `${trackUrl}${trackUrl.includes("?") ? "&" : "?"}src=wa&v=9`;
             const waDraft = buildWaStatusCaption(extras, waLink);
             const img = safeImage(product.image_url);
             const clicks = getClickCount(product);

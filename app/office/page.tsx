@@ -674,7 +674,10 @@ export default function WebGL3DOfficePage() {
       const accType = String(access?.access_type ?? "").trim().toLowerCase();
       const accPlan = String(access?.plan_name ?? "").trim().toLowerCase();
       const isVipTier =
-        accType === "vip" || accType === "paid" || accPlan.includes("vip");
+        accType === "vip" ||
+        accType === "family_vip" ||
+        accType === "paid" ||
+        accPlan.includes("vip");
       const validPaid =
         access?.is_approved &&
         isVipTier &&

@@ -138,10 +138,24 @@ export default function ResearchRadarPage() {
     setItems(updated);
 
     if (usingCloud) {
-      await supabase
-        .from("research_requests")
-        .update({ votes: nextVotes })
-        .eq("id", item.id);
+      const { data: serverVotes, error } = await supabase.rpc(
+        "upvote_research_request",
+        { p_id: item.id }
+      );
+      if (!error && typeof serverVotes === "number") {
+        setItems((prev) =>
+          prev.map((it) =>
+            it.id === item.id ? { ...it, votes: serverVotes } : it
+          )
+        );
+      } else if (error) {
+        setItems((prev) =>
+          prev.map((it) =>
+            it.id === item.id ? { ...it, votes: item.votes } : it
+          )
+        );
+        setVotedIds((prev) => prev.filter((id) => id !== item.id));
+      }
     } else {
       saveLocalFallback(updated);
     }

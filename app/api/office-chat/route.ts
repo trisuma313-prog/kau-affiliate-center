@@ -217,6 +217,7 @@ export async function POST(req: NextRequest) {
     const planName = String(access?.plan_name ?? "").trim().toLowerCase();
     const isVipTier =
       accessType === "vip" ||
+      accessType === "family_vip" ||
       accessType === "paid" ||
       planName.includes("vip");
 

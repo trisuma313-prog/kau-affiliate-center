@@ -173,13 +173,8 @@ function buildCatalogSlugUrl(params: {
   source: string;
 }): string {
   const base = resolveShareOrigin(params.origin);
-  const nameSlug = slugifySegment(params.name) || "produk";
-  const storeSlug = slugifySegment(params.marketplace || "shopee");
-  const fullSlug =
-    storeSlug && !nameSlug.endsWith(storeSlug)
-      ? `${nameSlug}-${storeSlug}`
-      : nameSlug;
-  return `${base}/go/${params.productId}-${fullSlug}?src=${params.source}`;
+  const cleanSrc = encodeURIComponent((params.source || "wa").trim() || "wa");
+  return `${base}/go/${params.productId}?src=${cleanSrc}`;
 }
 
 function buildAutoBuyerDescription(params: {

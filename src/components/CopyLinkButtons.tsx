@@ -1,5 +1,6 @@
 "use client";
 
+import { cleanPlainShareUrl } from "../lib/sanitize-url";
 import { useState } from "react";
 import {
   buildSingleProductWaStatus,
@@ -81,7 +82,7 @@ export default function CopyLinkButtons({
   async function copy(src: string, channel: ShareChannel) {
     const link = resolveLink(src);
     try {
-      await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(cleanPlainShareUrl(link));
       markShared(productId, channel);
       onShared?.(channel);
       setCopied(src);

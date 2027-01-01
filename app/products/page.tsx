@@ -1,5 +1,6 @@
 "use client";
 
+import { cleanPlainShareUrl } from "../../src/lib/sanitize-url";
 import { MobileSelect } from "@/src/components/MobileSelect";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -464,7 +465,7 @@ export default function ProductsPage() {
     const trackedUrl = `${origin}/go/${p.id}?src=${srcParam}`;
     const channel = sourceToChannel(source);
     try {
-      await navigator.clipboard.writeText(trackedUrl);
+      await navigator.clipboard.writeText(cleanPlainShareUrl(trackedUrl));
       markShared(p.id, channel);
       flash(
         `Link ${p.marketplace || "Shopee"} (/go/ + lacak klik) "${p.name}" tersalin & ditandai Sudah Di-share!`
@@ -483,7 +484,7 @@ export default function ProductsPage() {
     }
     const channel = sourceToChannel(source);
     try {
-      await navigator.clipboard.writeText(link);
+      await navigator.clipboard.writeText(cleanPlainShareUrl(link));
       markShared(p.id, channel);
       flash(
         `Link mentah ${p.marketplace || "Shopee"} tersalin (tanpa pelacakan klik).`

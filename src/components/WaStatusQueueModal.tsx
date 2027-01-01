@@ -1,5 +1,6 @@
 "use client";
 
+import { cleanPlainShareUrl } from "../lib/sanitize-url";
 import { OG_IMAGE_VERSION } from "../lib/og-config";
 import { useMemo, useState } from "react";
 import {
@@ -223,6 +224,36 @@ export default function WaStatusQueueModal({
     showToast(`Semua ${queue.length} produk ditandai Sudah Di-share \u2713`);
   }
 
+  async function handleWebShareCard() {
+    if (!active) return;
+    const ogUrl = `${origin}/go/og/${active.id}.png?v=${OG_IMAGE_VERSION}`;
+    const safeText = active.text || "";
+    try {
+      const res = await fetch(ogUrl);
+      const blob = await res.blob();
+      const file = new File([blob], `kartu-produk-${active.id}.png`, { type: "image/png" });
+      if (
+        typeof navigator !== "undefined" &&
+        typeof navigator.canShare === "function" &&
+        navigator.canShare({ files: [file] })
+      ) {
+        await navigator.share({
+          files: [file],
+          text: safeText,
+        });
+        return;
+      }
+    } catch {
+      // Fallback ke salin teks + buka gambar jika Web Share API tidak tersedia / dibatalkan
+    }
+    try {
+      await navigator.clipboard.writeText(safeText);
+    } catch {
+      // Abaikan jika izin clipboard ditolak
+    }
+    window.open(ogUrl, "_blank", "noopener,noreferrer");
+  }
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-slate-950/80 p-0 backdrop-blur-sm sm:items-center sm:p-4"
@@ -390,6 +421,14 @@ export default function WaStatusQueueModal({
                   >
                     {"Unduh PNG \u2B07"}
                   </a>
+                  <button
+                    type="button"
+                    onClick={() => void handleWebShareCard()}
+                    className="rounded-md bg-amber-500/25 px-2 py-0.5 text-[10px] font-bold text-amber-200 transition hover:bg-amber-500/35"
+                    title="Bagikan langsung gambar kartu OG v9 + caption ke WhatsApp (optimal di HP)"
+                  >
+                    {"Bagikan Gambar + Link \u{1F4E4}"}
+                  </button>
                   {sentSet.has(active.id) && (
                     <span className="rounded-md bg-emerald-500/25 px-2 py-0.5 text-[10px] font-bold text-emerald-200">
                       {"Terkirim \u2713"}

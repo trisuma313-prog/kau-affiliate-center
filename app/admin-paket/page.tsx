@@ -1,4 +1,4 @@
-﻿"use client";
+"use client";
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
@@ -55,10 +55,13 @@ export default function AdminPaketPage() {
     setLoading(true);
     setErrorMsg(null);
     const { data: authData } = await supabase.auth.getUser();
-    const currentEmail = (authData.user?.email ?? "").toLowerCase();
+    const currentUser = authData.user;
+    const currentEmail = (currentUser?.email ?? "").trim().toLowerCase();
 
-    if (ADMIN_EMAIL && currentEmail !== ADMIN_EMAIL) {
-      router.replace("/office");
+    if (!currentUser || !ADMIN_EMAIL || currentEmail !== ADMIN_EMAIL) {
+      setAuthorizedAdmin(false);
+      setLoading(false);
+      router.replace(!currentUser ? "/login" : "/office");
       return;
     }
     setAuthorizedAdmin(true);

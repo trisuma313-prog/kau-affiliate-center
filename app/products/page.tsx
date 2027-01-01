@@ -1,6 +1,7 @@
 "use client";
 
 import { cleanPlainShareUrl } from "../../src/lib/sanitize-url";
+import { OG_IMAGE_VERSION } from "../../src/lib/og-config";
 import { MobileSelect } from "@/src/components/MobileSelect";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
@@ -549,6 +550,123 @@ export default function ProductsPage() {
     }
   }
 
+  async function shareProductCard(p: Product) {
+    const rawLink = (p.affiliate_url || "").trim();
+    if (!rawLink) {
+      flash("Link affiliate belum diisi. Klik Edit untuk menambahkannya.");
+      return;
+    }
+    const origin =
+      typeof window !== "undefined"
+        ? window.location.origin
+        : "https://kau-affiliate-center.vercel.app";
+    const srcParam = encodeURIComponent(source || "wa");
+    const trackedUrl = cleanPlainShareUrl(`${origin}/go/${p.id}?src=${srcParam}`);
+    const ogUrl = `${origin}/go/og/${p.id}.png?v=${OG_IMAGE_VERSION}`;
+    const channel = sourceToChannel(source);
+
+    const descRaw = (
+      p.ai_caption?.trim() ||
+      p.ai_description?.trim() ||
+      p.description?.trim() ||
+      ""
+    );
+
+    const shareText =
+      source === "wa"
+        ? buildSingleProductWaStatus({
+            id: String(p.id),
+            title: p.ai_hook?.trim() || p.name,
+            price:
+              p.price && p.price > 0
+                ? "Rp" + new Intl.NumberFormat("id-ID").format(p.price)
+                : undefined,
+            shortDesc: descRaw || undefined,
+            goUrl: trackedUrl,
+            marketplaceLabel: p.marketplace?.trim()
+              ? `${p.marketplace.trim()} (Resmi)`
+              : "Shopee (Resmi)",
+          }).text
+        : `${p.ai_hook?.trim() || `Rekomendasi ${p.marketplace || "Shopee"}: ${p.name}`}${descRaw ? `\n\n${descRaw}` : ""}\n\nLihat foto & harga promonya:\n${trackedUrl}`;
+
+    flash(`Menyiapkan kartu OG v${OG_IMAGE_VERSION} untuk "${p.name}"...`);
+
+    let blob: Blob | null = null;
+    try {
+      const res = await fetch(ogUrl);
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      blob = await res.blob();
+    } catch {
+      blob = null;
+    }
+
+    if (blob && blob.size > 0) {
+      const fileName = `kartu-produk-${p.id}.png`;
+      const file = new File([blob], fileName, {
+        type: blob.type || "image/png",
+      });
+      try {
+        if (
+          typeof navigator !== "undefined" &&
+          typeof navigator.canShare === "function" &&
+          navigator.canShare({ files: [file] }) &&
+          typeof navigator.share === "function"
+        ) {
+          await navigator.share({
+            files: [file],
+            text: shareText,
+          });
+          markShared(p.id, channel);
+          flash(`Kartu OG + link "${p.name}" berhasil dibagikan & ditandai Sudah Di-share!`);
+          return;
+        }
+      } catch (err) {
+        const errName =
+          err && typeof err === "object" && "name" in err
+            ? String((err as { name?: unknown }).name || "")
+            : "";
+        if (errName === "AbortError") {
+          return;
+        }
+      }
+
+      let copied = false;
+      try {
+        await navigator.clipboard.writeText(shareText);
+        copied = true;
+      } catch {
+        copied = false;
+      }
+      try {
+        const blobUrl = URL.createObjectURL(blob);
+        const a = document.createElement("a");
+        a.href = blobUrl;
+        a.download = fileName;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        window.setTimeout(() => URL.revokeObjectURL(blobUrl), 2000);
+      } catch {
+        window.open(ogUrl, "_blank", "noopener,noreferrer");
+      }
+      markShared(p.id, channel);
+      flash(
+        copied
+          ? `Kartu PNG "${p.name}" terunduh & teks tersalin — siap kirim ke WA!`
+          : `Kartu PNG "${p.name}" terunduh (salin teks lewat tombol Draf WA).`
+      );
+      return;
+    }
+
+    try {
+      await navigator.clipboard.writeText(shareText);
+      markShared(p.id, channel);
+      flash(`Gambar gagal dimuat, namun teks + link "${p.name}" sudah tersalin.`);
+    } catch {
+      window.prompt("Salin teks promosi ini:", shareText);
+    }
+  }
+
   async function handleDelete(p: Product) {
     const ok = window.confirm(
       `Hapus produk "${p.name}"? Tindakan ini tidak bisa dibatalkan.`
@@ -1074,6 +1192,14 @@ export default function ProductsPage() {
                           {source === "wa"
                             ? "\u26A1 Salin Draf WA"
                             : "\u26A1 Salin Paket Sosmed"}
+                        </button>
+                        <button
+                          type="button"
+                          onClick={() => void shareProductCard(p)}
+                          title={`Bagikan langsung gambar kartu OG v${OG_IMAGE_VERSION} + caption /go/ (optimal di HP & anti-throttle WA)`}
+                          className="rounded-xl border border-amber-500/45 bg-amber-500/15 px-3 py-2 text-xs font-semibold text-amber-200 transition hover:bg-amber-500/25 active:scale-[0.99]"
+                        >
+                          {"\u{1F4E4} Gambar + Link"}
                         </button>
                         <button
                           type="button"

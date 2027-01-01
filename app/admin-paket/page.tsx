@@ -261,11 +261,13 @@ export default function AdminPaketPage() {
     }
   }
 
-  if (!authorizedAdmin && loading) {
+  if (!authorizedAdmin) {
     return (
       <AuthGuard>
         <div className="min-h-screen bg-[#03050b] flex items-center justify-center text-sm text-slate-400">
-          Memverifikasi hak akses Super-Admin...
+          {loading
+            ? "Memverifikasi hak akses Super-Admin..."
+            : "Akses dibatasi. Mengalihkan..."}
         </div>
       </AuthGuard>
     );

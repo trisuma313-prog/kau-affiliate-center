@@ -17,8 +17,10 @@ export async function POST(req: Request) {
   const auth = await requireAuthUser(req);
   if (!auth.ok) return auth.response;
   try {
-    const { name, description } = await req.json();
-    const productText = `${name || ""} ${description || ""}`.trim();
+    const body = await req.json().catch(() => null);
+    const name = typeof body?.name === "string" ? body.name.slice(0, 200) : "";
+    const description = typeof body?.description === "string" ? body.description.slice(0, 300) : "";
+    const productText = `${name} ${description}`.trim();
 
     if (productText.length < 3) {
       return NextResponse.json({ category: "" });
@@ -62,10 +64,11 @@ Balas HANYA nama kategorinya saja, tanpa tanda kutip, tanpa penjelasan, tanpa ti
     );
 
     if (!res.ok) {
-      const errText = await res.text();
+      const errText = await res.text().catch(() => "");
+      console.error("[detect-category] Gemini API error:", res.status, errText.slice(0, 300));
       return NextResponse.json(
-        { error: `Gemini API error: ${errText}` },
-        { status: 500 }
+        { error: "Layanan deteksi kategori sedang sibuk. Silakan coba lagi." },
+        { status: 502 }
       );
     }
 

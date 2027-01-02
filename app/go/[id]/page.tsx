@@ -77,42 +77,6 @@ function resolveBaseUrl(reqHeaders: Headers): string {
   return DEFAULT_SITE_URL;
 }
 
-function isPrefetchRequest(reqHeaders: Headers): boolean {
-  const candidates = [
-    reqHeaders.get("purpose"),
-    reqHeaders.get("sec-purpose"),
-    reqHeaders.get("x-purpose"),
-    reqHeaders.get("x-moz"),
-    reqHeaders.get("next-router-prefetch"),
-    reqHeaders.get("x-middleware-prefetch"),
-  ];
-  return candidates.some((val) =>
-    val ? /prefetch|preview|1/i.test(val) : false
-  );
-}
-
-function isPreviewBot(userAgent: string): boolean {
-  const ua = userAgent.trim();
-  if (!ua) return false;
-
-  if (
-    /facebookexternalhit|facebookplatform|facebot|meta-externalagent|meta-externalfetcher|twitterbot|telegrambot|slackbot|linkedinbot|discordbot|pinterest|googlebot|bingbot|applebot|embedly|vkshare|qwantify|skypeuripreview|crawler|spider|headlesschrome|curl\/|wget\/|python-requests|go-http-client/i.test(
-      ua
-    )
-  ) {
-    return true;
-  }
-
-  if (/whatsapp/i.test(ua)) {
-    const looksLikeRealMobileBrowser =
-      /(applewebkit|chrome\/|crios\/|fxios\/|safari\/)/i.test(ua) &&
-      /(mobile|android|iphone|ipad)/i.test(ua);
-    return !looksLikeRealMobileBrowser;
-  }
-
-  return false;
-}
-
 function fixMojibake(raw: string): string {
   return raw
     .replace(/\u0393\u00C7\u00F6/g, "\u2014")
@@ -188,118 +152,6 @@ function buildHookDescription(
     return `${short} - Klik untuk cek harga promo & stok resmi ${store}!`;
   }
   return `Stok terbatas & ada promo aktif! Klik link ini untuk lihat detail, ulasan asli, dan checkout resmi di ${store}.`;
-}
-
-async function incrementClickCountSafe(
-  supabase: NonNullable<ReturnType<typeof getSupabaseServerClient>>,
-  productId: number,
-  initialCount: number | null
-): Promise<number | null> {
-  const usingServiceRole = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
-  let expectedCount: number | null = initialCount;
-
-  for (let attempt = 0; attempt < 3; attempt++) {
-    if (attempt > 0) {
-      const { data: latest, error: readErr } = await supabase
-        .from("products")
-        .select("click_count")
-        .eq("id", productId)
-        .maybeSingle();
-
-      if (readErr) {
-        console.error("[go/click] Gagal baca ulang click_count:", {
-          productId,
-          message: readErr.message,
-          code: readErr.code,
-          usingServiceRole,
-        });
-        return null;
-      }
-      expectedCount =
-        typeof latest?.click_count === "number" ? latest.click_count : null;
-    }
-
-    const nextCount = Number(expectedCount ?? 0) + 1;
-    const baseQuery = supabase
-      .from("products")
-      .update({ click_count: nextCount })
-      .eq("id", productId);
-
-    const guardedQuery =
-      expectedCount === null
-        ? baseQuery.is("click_count", null)
-        : baseQuery.eq("click_count", expectedCount);
-
-    const { data: updatedRows, error: updateErr } =
-      await guardedQuery.select("click_count");
-
-    if (updateErr) {
-      console.error("[go/click] Gagal update click_count:", {
-        productId,
-        message: updateErr.message,
-        code: updateErr.code,
-        usingServiceRole,
-      });
-      return null;
-    }
-
-    if (Array.isArray(updatedRows) && updatedRows.length > 0) {
-      return nextCount;
-    }
-  }
-
-  console.warn("[go/click] 0 baris terupdate (cek RLS / race condition):", {
-    productId,
-    usingServiceRole,
-  });
-  return null;
-}
-
-async function notifyTelegramMilestone(
-  supabase: ReturnType<typeof getSupabaseServerClient>,
-  product: {
-    id: number;
-    name?: string | null;
-    user_id?: string | null;
-    marketplace?: string | null;
-  },
-  newClickCount: number,
-  clickSource: string
-) {
-  if (!supabase || !CLICK_MILESTONES.includes(newClickCount)) return;
-  const botToken = process.env.BOT_TOKEN;
-  if (!botToken || !product.user_id) return;
-
-  try {
-    const { data: settings } = await supabase
-      .from("user_settings")
-      .select("telegram_chat_id")
-      .eq("user_id", product.user_id)
-      .maybeSingle();
-
-    const chatId = settings?.telegram_chat_id;
-    if (!chatId) return;
-
-    const text =
-      `\u{1F525} *MILESTONE KLIK!*\n\n` +
-      `Produk: *${product.name || `Produk #${product.id}`}*\n` +
-      `Toko: ${product.marketplace || "Shopee"}\n` +
-      `Sumber terakhir: \`${clickSource}\`\n` +
-      `Total: *${newClickCount} klik*\n\n` +
-      `\u{1F4A1} Produk ini sedang diminati! Segera ulangi share di WA/FB atau pasang paling atas di Bio Link.`;
-
-    await fetch(`https://api.telegram.org/bot${botToken}/sendMessage`, {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({
-        chat_id: chatId,
-        text,
-        parse_mode: "Markdown",
-      }),
-    });
-  } catch (err) {
-    console.error("Gagal kirim notifikasi milestone Telegram:", err);
-  }
 }
 
 export async function generateMetadata({
@@ -401,43 +253,12 @@ export default async function GoProductPage({
     );
   }
 
-  const reqHeaders = await headers();
-  const userAgent = reqHeaders.get("user-agent") || "";
-  const usingServiceRole = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
-
-  if (!isPreviewBot(userAgent) && !isPrefetchRequest(reqHeaders)) {
-    const initialCount =
-      typeof product.click_count === "number" ? product.click_count : null;
-
-    const [updatedClickCount, clickInsertRes] = await Promise.all([
-      incrementClickCountSafe(supabase, productId, initialCount),
-      supabase.from("clicks").insert({
-        product_id: productId,
-        source: clickSource,
-      }),
-    ]);
-
-    if (clickInsertRes.error) {
-      console.error("[go/click] Gagal insert tabel clicks:", {
-        productId,
-        message: clickInsertRes.error.message,
-        code: clickInsertRes.error.code,
-        usingServiceRole,
-      });
-    }
-
-    if (updatedClickCount !== null) {
-      await notifyTelegramMilestone(
-        supabase,
-        product,
-        updatedClickCount,
-        clickSource
-      );
-    }
-  }
-
+  // Pencatatan klik dipindah ke POST /api/track-click dari GoRedirectClient
+  // agar bot preview, prefetch Link, dan prerender browser tidak terbaca 2x.
   return (
     <GoRedirectClient
+      productId={productId}
+      clickSource={clickSource}
       productName={fixMojibake(String(product.name || "Produk Pilihan")).replace(/[\s|]+$/g, "").trim() || "Produk Pilihan"}
       marketplace={String(product.marketplace || "Shopee")}
       imageUrl={product.image_url ? String(product.image_url) : null}

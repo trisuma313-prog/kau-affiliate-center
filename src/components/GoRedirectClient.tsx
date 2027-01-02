@@ -1,8 +1,10 @@
-﻿"use client";
+"use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 interface GoRedirectClientProps {
+  productId?: number;
+  clickSource?: string;
   productName: string;
   marketplace: string;
   imageUrl: string | null;
@@ -13,6 +15,8 @@ interface GoRedirectClientProps {
 }
 
 export default function GoRedirectClient({
+  productId,
+  clickSource,
   productName,
   marketplace,
   imageUrl,
@@ -24,6 +28,59 @@ export default function GoRedirectClient({
   const hasVideo = Boolean(videoUrl && videoUrl.trim().length > 0);
   const [progress, setProgress] = useState(10);
   const [showManualHint, setShowManualHint] = useState(false);
+  const trackedRef = useRef(false);
+
+  useEffect(() => {
+    if (!productId || !Number.isInteger(productId) || productId <= 0) return;
+    if (trackedRef.current) return;
+
+    const src = (clickSource || "wa").toLowerCase().slice(0, 30);
+    const storageKey = `kau_click_${productId}_${src}`;
+
+    const sendClick = () => {
+      if (trackedRef.current) return;
+      try {
+        const lastRaw = window.sessionStorage.getItem(storageKey);
+        if (lastRaw) {
+          const elapsed = Date.now() - Number(lastRaw);
+          if (Number.isFinite(elapsed) && elapsed >= 0 && elapsed < 30000) {
+            trackedRef.current = true;
+            return;
+          }
+        }
+        window.sessionStorage.setItem(storageKey, String(Date.now()));
+      } catch {
+        // Abaikan jika sessionStorage dibatasi mode privat WebView
+      }
+
+      trackedRef.current = true;
+      const payload = JSON.stringify({ productId, source: src });
+      try {
+        fetch("/api/track-click", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: payload,
+          keepalive: true,
+          cache: "no-store",
+        }).catch(() => {
+          // Gagal log tidak boleh menghambat redirect ke marketplace
+        });
+      } catch {
+        // Abaikan
+      }
+    };
+
+    const doc = document as Document & { prerendering?: boolean };
+    if (doc.prerendering) {
+      const onActivate = () => sendClick();
+      document.addEventListener("prerenderingchange", onActivate, { once: true });
+      return () => {
+        document.removeEventListener("prerenderingchange", onActivate);
+      };
+    }
+
+    sendClick();
+  }, [productId, clickSource]);
 
   useEffect(() => {
     // Jika produk punya video, JANGAN auto-redirect agar pengunjung bisa menonton

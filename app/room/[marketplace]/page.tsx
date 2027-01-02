@@ -213,7 +213,7 @@ export default async function MarketplaceRoomPage({
                           {p.share_count || 0}x
                         </td>
                         <td className="p-3">
-                          <Link
+                          <Link prefetch={false}
                             href={`/go/${encodeURIComponent(p.id)}?src=room`}
                             target="_blank"
                             className={`font-medium ${rowTheme.link}`}

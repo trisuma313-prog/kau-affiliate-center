@@ -8,12 +8,46 @@ import { OG_IMAGE_VERSION } from "../../../src/lib/og-config";
 export const dynamic = "force-dynamic";
 
 const DEFAULT_SITE_URL = "https://kau-affiliate-center.vercel.app";
-const CLICK_MILESTONES = [10, 25, 50, 100, 250, 500];
 
 function parseProductId(rawId: string): number {
   const match = rawId.trim().match(/^(\d+)/);
   if (!match?.[1]) return NaN;
   return Number(match[1]);
+}
+
+function isHttpUrl(val: unknown): val is string {
+  return typeof val === "string" && /^https?:\/\//i.test(val.trim());
+}
+
+function sanitizeClickSource(raw?: string | null): string {
+  return (
+    String(raw || "wa")
+      .trim()
+      .toLowerCase()
+      .replace(/[^a-z0-9_-]/g, "")
+      .slice(0, 30) || "wa"
+  );
+}
+
+// Ambil Custom Link resmi per kanal dari source_links (bila diisi),
+// selain itu pakai affiliate_url utama secara UTUH tanpa memodifikasi URL marketplace.
+function resolveTargetUrl(
+  affiliateUrl: unknown,
+  sourceLinks: unknown,
+  clickSource: string
+): string | null {
+  if (
+    sourceLinks &&
+    typeof sourceLinks === "object" &&
+    !Array.isArray(sourceLinks)
+  ) {
+    const map = sourceLinks as Record<string, unknown>;
+    const candidate = map[clickSource];
+    if (isHttpUrl(candidate)) {
+      return candidate.trim();
+    }
+  }
+  return isHttpUrl(affiliateUrl) ? affiliateUrl.trim() : null;
 }
 
 function getSupabaseServerClient() {
@@ -38,7 +72,7 @@ const getProductById = cache(async (productId: number) => {
   const { data } = await supabase
     .from("products")
     .select(
-      "id, user_id, name, marketplace, description, image_url, video_url, price, affiliate_url, click_count"
+      "id, user_id, name, marketplace, description, image_url, video_url, price, affiliate_url, source_links, click_count"
     )
     .eq("id", productId)
     .maybeSingle();
@@ -143,15 +177,50 @@ function formatMetaTitle(rawName?: string | null, store = "Shopee"): string {
 
 function buildHookDescription(
   rawDesc?: string | null,
-  store = "Shopee"
+  store = "Shopee",
+  rawName?: string | null,
+  price?: number | null
 ): string {
-  const cleaned = fixMojibake(rawDesc || "").replace(/\s+/g, " ").replace(/[\s|]+$/g, "").trim();
-  if (cleaned.length >= 20) {
-    const short =
-      cleaned.length > 105 ? `${cleaned.slice(0, 102).trim()}...` : cleaned;
-    return `${short} - Klik untuk cek harga promo & stok resmi ${store}!`;
+  const pricePrefix =
+    typeof price === "number" && Number.isFinite(price) && price > 0
+      ? `Kisaran Rp ${Math.round(price).toLocaleString("id-ID")} \u2022 `
+      : "";
+
+  let cleaned = fixMojibake(rawDesc || "")
+    .replace(/\s+/g, " ")
+    .replace(/[\s|]+$/g, "")
+    .trim();
+
+  // Hapus pengulangan judul produk di awal deskripsi (tanpa RegExp agar aman untuk karakter [ / ])
+  const nameCandidates = [dedupeTitle(rawName || ""), fixMojibake(rawName || "").replace(/\s+/g, " ").trim()]
+    .filter((s) => s.length >= 6);
+
+  for (const candidate of nameCandidates) {
+    if (cleaned.toLowerCase().startsWith(candidate.toLowerCase())) {
+      cleaned = cleaned
+        .slice(candidate.length)
+        .replace(/^[\s\-–—:|•,.;]+/, "")
+        .trim();
+      break;
+    }
   }
-  return `Stok terbatas & ada promo aktif! Klik link ini untuk lihat detail, ulasan asli, dan checkout resmi di ${store}.`;
+
+  // Buang frasa pembuka template yang tidak menambah informasi di preview WA
+  cleaned = cleaned
+    .replace(
+      /^pilihan praktis kategori [^.:;]{2,45}(?:\buntuk\b)?[\s,.:;\u2013\u2014-]*/i,
+      ""
+    )
+    .trim();
+
+  if (cleaned.length >= 24 && !/\.\.\.$/.test(cleaned.slice(0, 60))) {
+    const maxBody = pricePrefix ? 82 : 102;
+    const short =
+      cleaned.length > maxBody ? `${cleaned.slice(0, maxBody - 3).trim()}...` : cleaned;
+    return `${pricePrefix}${short} - Cek promo resmi ${store}!`;
+  }
+
+  return `${pricePrefix}Cek varian, ulasan pembeli asli & promo aktif resmi ${store} sebelum stok habis!`;
 }
 
 export async function generateMetadata({
@@ -171,12 +240,21 @@ export async function generateMetadata({
   const product = await getProductById(productId);
   const store = String(product?.marketplace || "Shopee");
   const title = formatMetaTitle(product?.name, store);
-  const description = buildHookDescription(product?.description, store);
+  const priceNum =
+    typeof product?.price === "number" && Number.isFinite(product.price)
+      ? product.price
+      : null;
+  const description = buildHookDescription(
+    product?.description,
+    store,
+    product?.name,
+    priceNum
+  );
   const ogImageUrl = `${baseUrl}/go/og/${productId}.png?v=${OG_IMAGE_VERSION}`;
 
   const videoUrl =
     typeof product?.video_url === "string" &&
-    product.video_url.startsWith("http")
+    /^https?:\/\//i.test(product.video_url)
       ? product.video_url
       : null;
 
@@ -228,7 +306,7 @@ export default async function GoProductPage({
 }) {
   const { id } = await params;
   const sp = await searchParams;
-  const clickSource = (sp?.src || "wa").toLowerCase().slice(0, 30);
+  const clickSource = sanitizeClickSource(sp?.src);
 
   const productId = parseProductId(id);
   const supabase = getSupabaseServerClient();
@@ -242,8 +320,11 @@ export default async function GoProductPage({
   }
 
   const product = await getProductById(productId);
+  const targetUrl = product
+    ? resolveTargetUrl(product.affiliate_url, product.source_links, clickSource)
+    : null;
 
-  if (!product || !product.affiliate_url) {
+  if (!product || !targetUrl) {
     return (
       <div className="flex min-h-screen items-center justify-center bg-[#020617] p-6 text-center text-white">
         <p className="text-sm">
@@ -259,12 +340,16 @@ export default async function GoProductPage({
     <GoRedirectClient
       productId={productId}
       clickSource={clickSource}
-      productName={fixMojibake(String(product.name || "Produk Pilihan")).replace(/[\s|]+$/g, "").trim() || "Produk Pilihan"}
+      productName={
+        fixMojibake(String(product.name || "Produk Pilihan"))
+          .replace(/[\s|]+$/g, "")
+          .trim() || "Produk Pilihan"
+      }
       marketplace={String(product.marketplace || "Shopee")}
       imageUrl={product.image_url ? String(product.image_url) : null}
       videoUrl={product.video_url ? String(product.video_url) : null}
       price={typeof product.price === "number" ? product.price : null}
-      targetUrl={String(product.affiliate_url)}
+      targetUrl={targetUrl}
       redirectDelayMs={1000}
     />
   );

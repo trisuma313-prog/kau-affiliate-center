@@ -15,6 +15,7 @@ interface ProductRecord {
   price: number | null;
   commission_rate: number | null;
   affiliate_url: string;
+  source_links?: Record<string, string> | null;
   image_url: string | null;
   description: string | null;
   is_active: boolean | null;
@@ -139,6 +140,7 @@ export default function EditProductForm() {
   const [priceInput, setPriceInput] = useState("");
   const [commissionInput, setCommissionInput] = useState("");
   const [affiliateUrl, setAffiliateUrl] = useState("");
+  const [sourceLinks, setSourceLinks] = useState<Record<string, string>>({});
   const [imageUrl, setImageUrl] = useState("");
   const [aiPrompt, setAiPrompt] = useState("");
   const [description, setDescription] = useState("");
@@ -156,7 +158,7 @@ export default function EditProductForm() {
     supabase
       .from("products")
       .select(
-        "id, name, category, marketplace, price, commission_rate, affiliate_url, image_url, description, is_active"
+        "id, name, category, marketplace, price, commission_rate, affiliate_url, source_links, image_url, description, is_active"
       )
       .eq("id", productId)
       .single()
@@ -186,6 +188,17 @@ export default function EditProductForm() {
             : ""
         );
         setAffiliateUrl(item.affiliate_url || "");
+        setSourceLinks(
+          item.source_links &&
+            typeof item.source_links === "object" &&
+            !Array.isArray(item.source_links)
+            ? Object.fromEntries(
+                Object.entries(item.source_links)
+                  .filter(([, v]) => typeof v === "string" && v.trim().length > 0)
+                  .map(([k, v]) => [k.trim().toLowerCase(), String(v).trim()])
+              )
+            : {}
+        );
         setImageUrl(item.image_url || "");
         setDescription(item.description || "");
         setIsActive(item.is_active ?? true);
@@ -304,6 +317,18 @@ export default function EditProductForm() {
       return;
     }
 
+    const cleanedSourceLinks: Record<string, string> = {};
+    for (const [rawKey, rawVal] of Object.entries(sourceLinks)) {
+      const key = rawKey.trim().toLowerCase();
+      const val = rawVal.trim();
+      if (!key || !val) continue;
+      if (!/^https?:\/\//i.test(val)) {
+        setErrorMsg(`Custom Link kanal ${key.toUpperCase()} harus diawali http:// atau https://.`);
+        return;
+      }
+      cleanedSourceLinks[key] = val;
+    }
+
     setSaving(true);
 
     const payload = {
@@ -313,6 +338,7 @@ export default function EditProductForm() {
       price: parseNumberOrNull(priceInput) ?? 0,
       commission_rate: parseNumberOrNull(commissionInput),
       affiliate_url: cleanUrl,
+      source_links: cleanedSourceLinks,
       image_url: imageUrl.trim() || null,
       description: description.trim() || null,
       is_active: isActive,
@@ -500,6 +526,41 @@ export default function EditProductForm() {
                 Link ini disimpan sebagai tujuan asli dan otomatis dibungkus link pintar /go/[id] saat dibagikan agar foto produk &amp; pelacakan klik selalu aktif di WhatsApp.
               </p>
             </div>
+
+            <details className="rounded-2xl border border-slate-800 bg-slate-950/50 p-3.5 sm:col-span-2">
+              <summary className="cursor-pointer select-none text-xs font-semibold text-amber-300">
+                Custom Link Resmi per Kanal (Opsional · Sub_id Shopee)
+              </summary>
+              <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+                Kosongkan jika memakai link utama di atas. Isi hanya dengan Custom Link resmi ber-Sub_id dari dashboard Shopee Affiliate — aplikasi tidak pernah mengubah URL marketplace.
+              </p>
+              <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                {[
+                  { key: "wa", label: "WhatsApp (src=wa)" },
+                  { key: "fb", label: "Facebook (src=fb)" },
+                  { key: "tt", label: "TikTok (src=tt)" },
+                  { key: "bio", label: "Bio Link (src=bio)" },
+                ].map((ch) => (
+                  <div key={ch.key} className="space-y-1">
+                    <label className="block text-[11px] font-medium text-slate-400">
+                      {ch.label}
+                    </label>
+                    <input
+                      type="url"
+                      value={sourceLinks[ch.key] || ""}
+                      onChange={(e) =>
+                        setSourceLinks((prev) => ({
+                          ...prev,
+                          [ch.key]: e.target.value,
+                        }))
+                      }
+                      className={fieldClass}
+                      placeholder="https://s.shopee.co.id/..."
+                    />
+                  </div>
+                ))}
+              </div>
+            </details>
           </div>
         </section>
 

@@ -485,16 +485,16 @@ async function renderPngBanner(
                   display: "flex",
                   alignItems: "center",
                   alignSelf: "flex-start",
-                  backgroundColor: "rgba(245, 158, 11, 0.18)",
-                  border: "2px solid rgba(251, 191, 36, 0.7)",
+                  backgroundColor: "rgba(245, 158, 11, 0.22)",
+                  border: "2px solid rgba(251, 191, 36, 0.85)",
                   borderRadius: "999px",
-                  padding: "8px 18px",
-                  fontSize: "19px",
+                  padding: "7px 18px",
+                  fontSize: "20px",
                   fontWeight: "bold",
-                  color: "#fbbf24",
+                  color: "#fde68a",
                   letterSpacing: "1.4px",
                   textTransform: "uppercase",
-                  marginBottom: "18px",
+                  marginBottom: "16px",
                 },
               },
               `RESMI ${safeStore}`
@@ -505,11 +505,11 @@ async function renderPngBanner(
                 style: {
                   display: "flex",
                   width: "428px",
-                  fontSize: "32px",
+                  fontSize: "34px",
                   fontWeight: "bold",
-                  lineHeight: 1.24,
+                  lineHeight: 1.2,
                   color: "#ffffff",
-                  marginBottom: "18px",
+                  marginBottom: "16px",
                 },
               },
               safeTitle
@@ -519,10 +519,16 @@ async function renderPngBanner(
               {
                 style: {
                   display: "flex",
-                  width: "428px",
-                  fontSize: "27px",
+                  alignItems: "center",
+                  alignSelf: "flex-start",
+                  maxWidth: "428px",
+                  backgroundColor: "rgba(16, 185, 129, 0.16)",
+                  border: "2px solid rgba(52, 211, 153, 0.45)",
+                  borderRadius: "12px",
+                  padding: "6px 14px",
+                  fontSize: "28px",
                   fontWeight: "bold",
-                  color: "#34d399",
+                  color: "#6ee7b7",
                   marginBottom: "14px",
                 },
               },
@@ -534,11 +540,12 @@ async function renderPngBanner(
                 style: {
                   display: "flex",
                   width: "428px",
-                  fontSize: "17px",
-                  color: "#cbd5e1",
+                  fontSize: "20px",
+                  fontWeight: "bold",
+                  color: "#e2e8f0",
                 },
               },
-              "Ketuk untuk lihat detail & checkout resmi"
+              "Cek Promo & Checkout Resmi"
             )
           )
         )

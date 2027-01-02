@@ -132,7 +132,7 @@ export default function NewProductPage() {
   const [detectingCategoryAi, setDetectingCategoryAi] = useState(false);
 
   const [marketplace, setMarketplace] = useState("Shopee");
-  const [sourceLinks] = useState<Record<string, string>>({});
+  const [sourceLinks, setSourceLinks] = useState<Record<string, string>>({});
   const [imageUrl, setImageUrl] = useState("");
   const [price, setPrice] = useState("");
   const [commissionRate, setCommissionRate] = useState("");
@@ -552,6 +552,14 @@ if (existing) {
       existingDesc: description,
     });
 
+    for (const [rawKey, rawVal] of Object.entries(sourceLinks)) {
+      const val = rawVal.trim();
+      if (val && !/^https?:\/\//i.test(val)) {
+        setErrorMsg(`Custom Link kanal ${rawKey.toUpperCase()} harus diawali http:// atau https://.`);
+        return;
+      }
+    }
+
     setSaving(true);
     const { data: userData } = await supabase.auth.getUser();
 
@@ -562,7 +570,11 @@ if (existing) {
         category_id: selected?.id ?? null,
         marketplace: resolvedMarketplace,
         affiliate_url: affiliateUrl.trim(),
-        source_links: sourceLinks,
+        source_links: Object.fromEntries(
+          Object.entries(sourceLinks)
+            .map(([k, v]) => [k.trim().toLowerCase(), v.trim()])
+            .filter(([k, v]) => Boolean(k) && /^https?:\/\//i.test(v))
+        ),
         image_url: imageUrl.trim() || null,
         commission_note: commissionNote.trim() || autoNote,
         price: priceNum,
@@ -798,6 +810,41 @@ if (existing) {
                   </div>
                 </div>
               </div>
+
+              <details className="rounded-2xl border border-slate-800 bg-slate-950/60 p-4">
+                <summary className="cursor-pointer select-none text-xs font-semibold text-amber-300">
+                  Custom Link Resmi per Kanal (Opsional · Sub_id Shopee)
+                </summary>
+                <p className="mt-2 text-[11px] leading-relaxed text-slate-400">
+                  Kosongkan jika memakai link utama. Isi hanya dengan Custom Link resmi ber-Sub_id dari dashboard Shopee Affiliate agar komisi per kanal tercatat rapi tanpa mengubah URL Shopee.
+                </p>
+                <div className="mt-3 grid gap-3 sm:grid-cols-2">
+                  {[
+                    { key: "wa", label: "WhatsApp (src=wa)" },
+                    { key: "fb", label: "Facebook (src=fb)" },
+                    { key: "tt", label: "TikTok (src=tt)" },
+                    { key: "bio", label: "Bio Link (src=bio)" },
+                  ].map((ch) => (
+                    <div key={ch.key} className="space-y-1">
+                      <label className="block text-[11px] font-medium text-slate-400">
+                        {ch.label}
+                      </label>
+                      <input
+                        type="url"
+                        value={sourceLinks[ch.key] || ""}
+                        onChange={(e) =>
+                          setSourceLinks((prev) => ({
+                            ...prev,
+                            [ch.key]: e.target.value,
+                          }))
+                        }
+                        placeholder="https://s.shopee.co.id/..."
+                        className={inputClass}
+                      />
+                    </div>
+                  ))}
+                </div>
+              </details>
 
               {/* STEP 3: GAMBAR IKLAN WHATSAPP */}
               <div className="space-y-3 rounded-2xl border border-slate-800 bg-slate-950/60 p-4">

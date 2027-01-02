@@ -96,71 +96,6 @@ function shouldDedupe(key: string): boolean {
   return false;
 }
 
-async function incrementClickCountSafe(
-  supabase: NonNullable<ReturnType<typeof getSupabaseServerClient>>,
-  productId: number,
-  initialCount: number | null
-): Promise<number | null> {
-  const usingServiceRole = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
-  let expectedCount: number | null = initialCount;
-
-  for (let attempt = 0; attempt < 3; attempt++) {
-    if (attempt > 0) {
-      const { data: latest, error: readErr } = await supabase
-        .from("products")
-        .select("click_count")
-        .eq("id", productId)
-        .maybeSingle();
-
-      if (readErr) {
-        console.error("[track-click] Gagal baca ulang click_count:", {
-          productId,
-          message: readErr.message,
-          code: readErr.code,
-          usingServiceRole,
-        });
-        return null;
-      }
-      expectedCount =
-        typeof latest?.click_count === "number" ? latest.click_count : null;
-    }
-
-    const nextCount = Number(expectedCount ?? 0) + 1;
-    const baseQuery = supabase
-      .from("products")
-      .update({ click_count: nextCount })
-      .eq("id", productId);
-
-    const guardedQuery =
-      expectedCount === null
-        ? baseQuery.is("click_count", null)
-        : baseQuery.eq("click_count", expectedCount);
-
-    const { data: updatedRows, error: updateErr } =
-      await guardedQuery.select("click_count");
-
-    if (updateErr) {
-      console.error("[track-click] Gagal update click_count:", {
-        productId,
-        message: updateErr.message,
-        code: updateErr.code,
-        usingServiceRole,
-      });
-      return null;
-    }
-
-    if (Array.isArray(updatedRows) && updatedRows.length > 0) {
-      return nextCount;
-    }
-  }
-
-  console.warn("[track-click] 0 baris terupdate (cek RLS / race condition):", {
-    productId,
-    usingServiceRole,
-  });
-  return null;
-}
-
 async function notifyTelegramMilestone(
   supabase: NonNullable<ReturnType<typeof getSupabaseServerClient>>,
   product: {
@@ -259,38 +194,47 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ ok: false, error: "Produk tidak ditemukan." }, { status: 404 });
   }
 
-  const initialCount =
-    typeof product.click_count === "number" ? product.click_count : null;
+  const prevCount = Number(product.click_count ?? 0);
   const usingServiceRole = Boolean(process.env.SUPABASE_SERVICE_ROLE_KEY);
 
-  const [updatedClickCount, clickInsertRes] = await Promise.all([
-    incrementClickCountSafe(supabase, productId, initialCount),
-    supabase.from("clicks").insert({
-      product_id: productId,
-      source: clickSource,
-    }),
-  ]);
+  // Satu sumber kebenaran: INSERT ke public.clicks otomatis menaikkan
+  // products.click_count +1 lewat trigger DB trg_sync_product_click_count.
+  const { error: insertErr } = await supabase.from("clicks").insert({
+    product_id: productId,
+    source: clickSource,
+  });
 
-  if (clickInsertRes.error) {
+  if (insertErr) {
     console.error("[track-click] Gagal insert tabel clicks:", {
       productId,
-      message: clickInsertRes.error.message,
-      code: clickInsertRes.error.code,
+      message: insertErr.message,
+      code: insertErr.code,
       usingServiceRole,
     });
+    return NextResponse.json({ ok: false, error: "Gagal mencatat klik." }, { status: 500 });
   }
 
-  if (updatedClickCount !== null) {
+  const { data: refreshed } = await supabase
+    .from("products")
+    .select("click_count")
+    .eq("id", productId)
+    .maybeSingle();
+
+  const newClickCount =
+    typeof refreshed?.click_count === "number" ? refreshed.click_count : null;
+
+  if (newClickCount !== null && newClickCount > prevCount) {
     await notifyTelegramMilestone(
       supabase,
       product,
-      updatedClickCount,
+      newClickCount,
       clickSource
     );
   }
 
   return NextResponse.json({
     ok: true,
-    counted: !clickInsertRes.error || updatedClickCount !== null,
+    counted: true,
+    clickCount: newClickCount,
   });
 }
